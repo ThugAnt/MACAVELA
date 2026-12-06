@@ -1,0 +1,51 @@
+name: Apply code update
+
+on:
+  push:
+    paths:
+      - '.github/workflows/apply-code.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rebuild archive
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('apply-code.0.b64')
+          data = list(p.read_text())
+          assert data[143] == 'g', data[143]
+          data[143] = 'j'
+          p.write_text(''.join(data))
+          PY
+          sha256sum -c <<'SUMS'
+          370187ae2a2c021899caf32f8458cf77053793c38b031d4ab0b443ec1743f635  apply-code.0.b64
+          6fb6652220891b3bd60911d5c781b760de28fc7ad1ff694191acf5178a666958  apply-code.1.b64
+          c7502c0439c26c9d09d8300edd69ac3fefb98257e77bb80c87bcbdd8f3608230  apply-code.2.b64
+          595cf8791c721e94db4fc7e2c9903fa95d06db543542e60cc7fce16d0bc82470  apply-code.3.b64
+          15baf1506fd725717bf9b7cd6b7bac26a47a23e19971649c8da049668abb2e6d  apply-code.4.b64
+          246185a6bd43b3169f66953e3583680b71b5bd20e734ad885eaf6e6a3a2f033e  apply-code.5.b64
+          b326ad5f712eb82eeb20021abe18f708e7a452d3d05ed266f4a47225b0d7396a  apply-code.6.b64
+          SUMS
+          cat apply-code.0.b64 apply-code.1.b64 apply-code.2.b64 apply-code.3.b64 apply-code.4.b64 apply-code.5.b64 apply-code.6.b64 > /tmp/code.b64
+          ACTUAL=$(base64 -d /tmp/code.b64 | sha256sum | cut -d' ' -f1)
+          echo "archive=$ACTUAL"
+          test "$ACTUAL" = "0a8a67b36fce620aa9a2203bb1f5124188c2e784f748568b078ad4faa66e55de"
+          base64 -d /tmp/code.b64 | tar xJf - -C .
+      - name: Commit code
+        run: |
+          git config user.name "MACAVELA"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A -- lib
+          if git diff --cached --quiet; then
+            echo "No changes"
+            exit 0
+          fi
+          git commit -m "Çek detalları, kart görünüşü, bələdçi vəsiqəsi və ayarlar"
+          git push

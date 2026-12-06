@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../core/async_view.dart';
-import '../../core/money.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
+import 'receipt_tile.dart';
 
+/// Çeklər bölməsi: keçmiş əməliyyatlar. Çekə toxunduqda detallar açılır.
 class ArchiveScreen extends StatelessWidget {
   const ArchiveScreen({super.key});
 
@@ -14,34 +16,39 @@ class ArchiveScreen extends StatelessWidget {
       child: AsyncView<List<GuideTransaction>>(
         load: Repository.transactions,
         builder: (context, items) {
-          if (items.isEmpty) {
-            return const Center(child: Text('Hələ əməliyyat yoxdur.'));
-          }
-          return ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final t = items[i];
-              return ListTile(
-                title: Text(t.businessName),
-                subtitle:
-                    Text('${formatDateTime(t.createdAt)} • ${t.statusLabel}'),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      t.commission?.toString() ?? '—',
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    Text(
-                      'Alış: ${t.grossAmount}',
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ],
+          final sorted = <GuideTransaction>[...items]
+            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                child: Text(
+                  context.tr('receipts.header'),
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
-              );
-            },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                child: Text(
+                  context.tr('receipts.hint'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+              Expanded(
+                child: sorted.isEmpty
+                    ? Center(child: Text(context.tr('receipts.empty')))
+                    : ListView.separated(
+                        itemCount: sorted.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (context, i) =>
+                            ReceiptListTile(transaction: sorted[i]),
+                      ),
+              ),
+            ],
           );
         },
       ),

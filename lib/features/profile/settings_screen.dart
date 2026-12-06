@@ -1,0 +1,112 @@
+import 'package:flutter/material.dart';
+
+import '../../core/app_settings.dart';
+import 'terms_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  Future<void> _chooseLanguage(BuildContext context) async {
+    final settings = AppSettings.instance;
+    final selected = await showDialog<AppLanguage>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(dialogContext.tr('settings.language')),
+        children: [
+          for (final language in AppLanguage.values)
+            SimpleDialogOption(
+              onPressed: () => Navigator.of(dialogContext).pop(language),
+              child: Row(
+                children: [
+                  Icon(
+                    settings.language.value == language
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_unchecked,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(language.label),
+                  const Spacer(),
+                  Text(
+                    language.code,
+                    style: Theme.of(dialogContext).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+    if (selected != null) settings.language.value = selected;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = AppSettings.instance;
+
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('settings.title'))),
+      body: ListView(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.translate),
+            title: Text(context.tr('settings.language')),
+            subtitle: Text(
+              '${context.appLanguage.label} (${context.appLanguage.code})',
+            ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => _chooseLanguage(context),
+          ),
+          const Divider(),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: settings.themeMode,
+            builder: (context, mode, _) => SwitchListTile(
+              secondary: const Icon(Icons.dark_mode_outlined),
+              title: Text(context.tr('settings.dark')),
+              subtitle: Text(context.tr('settings.darkHint')),
+              value: mode == ThemeMode.dark,
+              onChanged: (on) => settings.themeMode.value =
+                  on ? ThemeMode.dark : ThemeMode.light,
+            ),
+          ),
+          ValueListenableBuilder<bool>(
+            valueListenable: settings.notifications,
+            builder: (context, enabled, _) => SwitchListTile(
+              secondary: const Icon(Icons.notifications_outlined),
+              title: Text(context.tr('settings.notifications')),
+              subtitle: Text(
+                context.tr(
+                  enabled
+                      ? 'settings.notificationsOn'
+                      : 'settings.notificationsOff',
+                ),
+              ),
+              value: enabled,
+              onChanged: (on) => settings.notifications.value = on,
+            ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: Text(context.tr('settings.terms')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const TermsScreen(),
+                ),
+              );
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(context.tr('settings.about')),
+            subtitle: Text(
+              context.tr('profile.version', {'version': '0.1.0'}),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

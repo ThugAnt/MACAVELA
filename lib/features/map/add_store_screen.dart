@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/app_settings.dart';
 import '../../core/money.dart';
 import '../../data/admin_store_store.dart';
 import '../../models/business.dart';
@@ -114,9 +115,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mağaza əlavə et'),
+        title: Text(context.tr('add.title')),
         actions: [
-          TextButton(onPressed: _save, child: const Text('Yadda saxla')),
+          TextButton(onPressed: _save, child: Text(context.tr('add.save'))),
         ],
       ),
       body: Form(
@@ -134,8 +135,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Bu mağaza yalnız admin sessiyasında yaddaşda saxlanılır; '
-                        'tətbiq bağlananda silinir və serverə göndərilmir.',
+                        context.tr('add.note'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -147,45 +147,48 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             TextFormField(
               controller: _name,
               textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'Mağaza adı',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.name'),
+                border: const OutlineInputBorder(),
               ),
-              validator: (value) =>
-                  (value == null || value.trim().isEmpty) ? 'Ad yazın' : null,
+              validator: (value) => (value == null || value.trim().isEmpty)
+                  ? context.tr('add.nameRequired')
+                  : null,
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _info,
               maxLines: 3,
-              decoration: const InputDecoration(
-                labelText: 'Mağaza məlumatı',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.info'),
+                border: const OutlineInputBorder(),
                 alignLabelWithHint: true,
               ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _address,
-              decoration: const InputDecoration(
-                labelText: 'Ünvan (küçə, bina)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.address'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _commission,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Komissiya faizi',
+              decoration: InputDecoration(
+                labelText: context.tr('add.commission'),
                 suffixText: '%',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
               validator: (value) {
                 final raw = (value ?? '').trim().replaceAll(',', '.');
                 final number = double.tryParse(raw);
-                if (number == null) return 'Rəqəm yazın (məsələn 12)';
-                if (number < 0 || number > 100) return '0–100 arası olmalıdır';
+                if (number == null) return context.tr('add.commissionInvalid');
+                if (number < 0 || number > 100) {
+                  return context.tr('add.commissionRange');
+                }
                 return null;
               },
             ),
@@ -193,17 +196,20 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             TextFormField(
               controller: _cover,
               keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Mağaza şəkli (ünvan)',
-                helperText: 'https:// ilə başlayan şəkil ünvanı',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.cover'),
+                helperText: context.tr('add.coverHelper'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 20),
-            Text('Məkan', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              context.tr('add.location'),
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 6),
             Text(
-              'Xəritəni sürüşdürün — mərkəzdəki nişan mağazanın yeri olacaq.',
+              context.tr('add.locationHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -254,8 +260,10 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             ValueListenableBuilder<LatLng>(
               valueListenable: _picked,
               builder: (context, point, _) => Text(
-                'Seçilmiş məkan: ${point.latitude.toStringAsFixed(5)}, '
-                '${point.longitude.toStringAsFixed(5)}',
+                context.tr('add.picked', {
+                  'lat': point.latitude.toStringAsFixed(5),
+                  'lng': point.longitude.toStringAsFixed(5),
+                }),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
@@ -263,13 +271,13 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             Row(
               children: [
                 Expanded(
-                  child: Text('Məhsullar',
+                  child: Text(context.tr('add.products'),
                       style: Theme.of(context).textTheme.titleMedium),
                 ),
                 TextButton.icon(
                   onPressed: _addProductRow,
                   icon: const Icon(Icons.add),
-                  label: const Text('Məhsul'),
+                  label: Text(context.tr('add.addProduct')),
                 ),
               ],
             ),
@@ -283,12 +291,14 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                       Row(
                         children: [
                           Expanded(
-                            child: Text('Məhsul ${i + 1}',
-                                style: Theme.of(context).textTheme.labelLarge),
+                            child: Text(
+                              context.tr('add.productN', {'n': '${i + 1}'}),
+                              style: Theme.of(context).textTheme.labelLarge,
+                            ),
                           ),
                           if (_products.length > 1)
                             IconButton(
-                              tooltip: 'Sil',
+                              tooltip: context.tr('add.delete'),
                               onPressed: () => _removeProductRow(i),
                               icon: const Icon(Icons.delete_outline),
                             ),
@@ -296,9 +306,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                       ),
                       TextFormField(
                         controller: _products[i].name,
-                        decoration: const InputDecoration(
-                          labelText: 'Məhsulun adı',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.tr('add.productName'),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -306,16 +316,16 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                         controller: _products[i].price,
                         keyboardType:
                             const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
-                          labelText: 'Qiymət',
+                        decoration: InputDecoration(
+                          labelText: context.tr('add.price'),
                           suffixText: 'AZN',
-                          border: OutlineInputBorder(),
+                          border: const OutlineInputBorder(),
                         ),
                         validator: (value) {
                           final raw = (value ?? '').trim().replaceAll(',', '.');
                           if (raw.isEmpty) return null;
                           return double.tryParse(raw) == null
-                              ? 'Qiymət rəqəmlə yazılmalıdır'
+                              ? context.tr('add.priceInvalid')
                               : null;
                         },
                       ),
@@ -323,9 +333,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                       TextFormField(
                         controller: _products[i].image,
                         keyboardType: TextInputType.url,
-                        decoration: const InputDecoration(
-                          labelText: 'Məhsul şəkli (ünvan)',
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.tr('add.productImage'),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                     ],
@@ -335,9 +345,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             const SizedBox(height: 8),
             FilledButton(
               onPressed: _save,
-              child: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12),
-                child: Text('Mağazanı əlavə et'),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(context.tr('add.submit')),
               ),
             ),
           ],

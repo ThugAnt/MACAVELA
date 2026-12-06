@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
 
@@ -79,7 +80,7 @@ class BusinessSheet extends StatelessWidget {
                       child: FilledButton.icon(
                         onPressed: () => onRoute(true),
                         icon: const Icon(Icons.directions_walk),
-                        label: const Text('Piyada yol'),
+                        label: Text(context.tr('sheet.walkingRoute')),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -87,7 +88,7 @@ class BusinessSheet extends StatelessWidget {
                       child: OutlinedButton.icon(
                         onPressed: () => onRoute(false),
                         icon: const Icon(Icons.directions_car),
-                        label: const Text('Maşınla'),
+                        label: Text(context.tr('sheet.driving')),
                       ),
                     ),
                   ],
@@ -99,7 +100,7 @@ class BusinessSheet extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Məşhur və çox satan məhsullar',
+                        context.tr('sheet.popular'),
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
@@ -113,7 +114,7 @@ class BusinessSheet extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
-                      'Bu mağaza üçün məhsul məlumatı hələ əlavə edilməyib.',
+                      context.tr('sheet.noProducts'),
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
                   )
@@ -168,7 +169,7 @@ class BusinessSheet extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Komissiya',
+              context.tr('sheet.commission'),
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
@@ -231,8 +232,8 @@ class BusinessSheet extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   product.salesCount > 0
-                      ? '${product.salesCount} satış'
-                      : 'Yeni məhsul',
+                      ? context.tr('sheet.sales', {'count': '${product.salesCount}'})
+                      : context.tr('sheet.newProduct'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ],

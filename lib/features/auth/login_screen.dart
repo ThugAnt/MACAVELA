@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_settings.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -24,7 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _submit() async {
     if (_id.text.trim().isEmpty || _pw.text.isEmpty) {
-      setState(() => _error = 'Bütün sahələri doldurun.');
+      setState(() => _error = context.tr('login.emptyFields'));
       return;
     }
     setState(() {
@@ -62,23 +63,26 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                   ),
                   const SizedBox(height: 8),
-                  const Text('Bələdçi girişi', textAlign: TextAlign.center),
+                  Text(
+                    context.tr('login.subtitle'),
+                    textAlign: TextAlign.center,
+                  ),
                   const SizedBox(height: 32),
                   TextField(
                     controller: _id,
                     keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Telefon və ya e-poçt',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.tr('login.identifier'),
+                      border: const OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 12),
                   TextField(
                     controller: _pw,
                     obscureText: true,
-                    decoration: const InputDecoration(
-                      labelText: 'Parol',
-                      border: OutlineInputBorder(),
+                    decoration: InputDecoration(
+                      labelText: context.tr('login.password'),
+                      border: const OutlineInputBorder(),
                     ),
                     onSubmitted: (_) => _submit(),
                   ),
@@ -89,7 +93,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   if (!ApiClient.instance.isConfigured) ...[
                     const SizedBox(height: 12),
                     Text(
-                      'Server ünvanı təyin olunmayıb (API_BASE_URL).',
+                      context.tr('login.notConfigured'),
                       style: TextStyle(color: scheme.error),
                     ),
                   ],
@@ -102,13 +106,13 @@ class _LoginScreenState extends State<LoginScreen> {
                             width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Daxil ol'),
+                        : Text(context.tr('login.submit')),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Yeni bələdçi hesabları administrator təsdiqi ilə yaradılır.',
+                  Text(
+                    context.tr('login.note'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 12),
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ],
               ),

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_settings.dart';
+import '../../core/money.dart';
+import '../../data/guide_profile.dart';
+import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -9,20 +13,64 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isAdmin = ApiClient.instance.isAdmin;
+    final profile = GuideProfile.current;
+
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
         children: [
-          ListTile(
-            leading: Icon(
-              isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
-              color: isAdmin ? scheme.primary : null,
-            ),
-            title: Text(isAdmin ? 'Administrator' : 'Bələdçi'),
-            subtitle: Text(
-              isAdmin
-                  ? 'Test rejimi: admin123 hesabı'
-                  : 'Server hesabı ilə daxil olunub',
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: scheme.primaryContainer,
+                child: Icon(
+                  isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      context.tr(
+                        isAdmin ? 'profile.adminNote' : 'profile.guideNote',
+                      ),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _IdentityCard(profile: profile),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.settings_outlined, color: scheme.primary),
+              title: Text(
+                context.tr('profile.settings'),
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(context.tr('profile.settingsHint')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                );
+              },
             ),
           ),
           if (isAdmin) ...[
@@ -36,11 +84,13 @@ class ProfileScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.science_outlined,
-                            color: scheme.onSecondaryContainer),
+                        Icon(
+                          Icons.science_outlined,
+                          color: scheme.onSecondaryContainer,
+                        ),
                         const SizedBox(width: 8),
                         Text(
-                          'Admin test rejimi',
+                          context.tr('profile.adminModeTitle'),
                           style: TextStyle(
                             color: scheme.onSecondaryContainer,
                             fontWeight: FontWeight.bold,
@@ -50,9 +100,7 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Xəritədəki tərəfdaşlar, balans və arxiv nümunə '
-                      'məlumatlardır. Onlar serverə göndərilmir və real hesab '
-                      'kimi sayılmır.',
+                      context.tr('profile.adminModeBody'),
                       style: TextStyle(color: scheme.onSecondaryContainer),
                     ),
                   ],
@@ -61,15 +109,282 @@ class ProfileScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 8),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('MACAVELA'),
-            subtitle: Text('Versiya 0.1.0'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('MACAVELA'),
+            subtitle: Text(
+              context.tr('profile.version', {'version': '0.1.0'}),
+            ),
           ),
           const SizedBox(height: 16),
           FilledButton.tonal(
             onPressed: () => ApiClient.instance.logout(),
-            child: const Text('Çıxış'),
+            child: Text(context.tr('profile.logout')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Şəxsiyyət vəsiqəsi formatında bələdçi məlumatları.
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({required this.profile});
+
+  final GuideProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFE7C46A);
+    final white = Colors.white.withValues(alpha: 0.92);
+    final muted = Colors.white.withValues(alpha: 0.62);
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF102A46), Color(0xFF061527)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.verified_user_outlined, color: gold, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr('profile.idCountry'),
+                      style: TextStyle(
+                        color: gold,
+                        fontSize: 10,
+                        letterSpacing: 1.3,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.tr('profile.idTitle'),
+                      style: TextStyle(
+                        color: white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 78,
+                height: 98,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(
+                  Icons.person,
+                  size: 52,
+                  color: Colors.white.withValues(alpha: 0.55),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      profile.fullName,
+                      style: TextStyle(
+                        color: white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _CardLine(
+                      label: context.tr('profile.birthYear'),
+                      value: '${profile.birthYear}',
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                    _CardLine(
+                      label: context.tr('profile.fin'),
+                      value: profile.fin,
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                    _CardLine(
+                      label: context.tr('profile.idNumber'),
+                      value: profile.idNumber,
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.16), height: 26),
+          _CardLine(
+            label: context.tr('profile.phone'),
+            value: profile.phone,
+            labelColor: muted,
+            valueColor: white,
+          ),
+          _CardLine(
+            label: context.tr('profile.email'),
+            value: profile.email,
+            labelColor: muted,
+            valueColor: white,
+          ),
+          _CardLine(
+            label: context.tr('profile.experience'),
+            value: context.tr('profile.experienceValue', {
+              'since': '${profile.experienceSince}',
+              'years': '${profile.experienceYears}',
+            }),
+            labelColor: muted,
+            valueColor: white,
+          ),
+          _CardLine(
+            label: context.tr('profile.languages'),
+            value: profile.languages.join(', '),
+            labelColor: muted,
+            valueColor: white,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.event_available, color: gold, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('profile.validity'),
+                            style: TextStyle(color: muted, fontSize: 11),
+                          ),
+                          const SizedBox(height: 2),
+                          ValueListenableBuilder<DateTime>(
+                            valueListenable: GuideValidity.validUntil,
+                            builder: (context, date, _) => Text(
+                              formatDate(date),
+                              style: TextStyle(
+                                color: white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _extendOnDate(context),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(context.tr('profile.extend')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.tr('profile.extendHint'),
+                  style: TextStyle(color: muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _extendOnDate(BuildContext context) {
+    if (GuideValidity.extendOneYear()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('profile.extended'))),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('profile.extendOnlyJan1'))),
+      );
+    }
+  }
+}
+
+class _CardLine extends StatelessWidget {
+  const _CardLine({
+    required this.label,
+    required this.value,
+    required this.labelColor,
+    required this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color labelColor;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 132,
+            child: Text(
+              label,
+              style: TextStyle(color: labelColor, fontSize: 11),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
           ),
         ],
       ),

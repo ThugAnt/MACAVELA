@@ -4,6 +4,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/api_client.dart';
+import '../../core/app_settings.dart';
 import '../../data/admin_store_store.dart';
 import '../../data/repository.dart';
 import '../../models/business.dart';
@@ -87,7 +88,7 @@ class _MapScreenState extends State<MapScreen> {
     try {
       final serviceOn = await Geolocator.isLocationServiceEnabled();
       if (!serviceOn) {
-        throw const _LocationException('Cihazda məkan xidməti söndürülüb.');
+        throw _LocationException(context.tr('map.locationServiceOff'));
       }
 
       var permission = await Geolocator.checkPermission();
@@ -95,11 +96,10 @@ class _MapScreenState extends State<MapScreen> {
         permission = await Geolocator.requestPermission();
       }
       if (permission == LocationPermission.deniedForever) {
-        throw const _LocationException(
-            'Məkan icazəsi bloklanıb. Tətbiq tənzimləmələrindən icazə verin.');
+        throw _LocationException(context.tr('map.locationBlocked'));
       }
       if (permission == LocationPermission.denied) {
-        throw const _LocationException('Məkan icazəsi verilmədi.');
+        throw _LocationException(context.tr('map.locationDenied'));
       }
 
       final position = await Geolocator.getCurrentPosition(
@@ -128,7 +128,7 @@ class _MapScreenState extends State<MapScreen> {
     } catch (_) {
       if (!mounted) return;
       setState(() => _locating = false);
-      _snack('Mövcud məkanı almaq alınmadı. Yenidən cəhd edin.');
+      _snack(context.tr('map.locationFailed'));
     }
   }
 
@@ -148,8 +148,7 @@ class _MapScreenState extends State<MapScreen> {
       if (_me == null) {
         setState(() {
           _route = null;
-          _routeError =
-              'Yol xəttini çəkmək üçün əvvəlcə "yerimi tap" ilə məkanınızı təyin edin.';
+          _routeError = context.tr('map.needLocation');
         });
         return;
       }
@@ -194,8 +193,8 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _onMapTap(TapPosition tapPosition, LatLng point) {
-    _buildRoute(point, 'Seçilmiş məkan');
+  void _onMapLongPress(TapPosition tapPosition, LatLng point) {
+    _buildRoute(point, context.tr('map.selectedPlace'));
   }
 
   void _openBusiness(Business business) {
@@ -233,7 +232,7 @@ class _MapScreenState extends State<MapScreen> {
     );
     if (added == true) {
       await _load();
-      _snack('Mağaza əlavə edildi.');
+      _snack(context.tr('map.storeAdded'));
     }
   }
 
@@ -252,7 +251,7 @@ class _MapScreenState extends State<MapScreen> {
               initialZoom: 12,
               minZoom: 3,
               maxZoom: 19,
-              onTap: _onMapTap,
+              onLongPress: _onMapLongPress,
             ),
             children: [
               TileLayer(
@@ -368,14 +367,14 @@ class _MapScreenState extends State<MapScreen> {
         if (ApiClient.instance.isAdmin)
           FloatingActionButton.small(
             heroTag: 'add-store',
-            tooltip: 'Mağaza əlavə et (admin)',
+            tooltip: context.tr('map.addStore'),
             onPressed: _addStore,
             child: const Icon(Icons.add_business_outlined),
           ),
         const SizedBox(height: 8),
         FloatingActionButton(
           heroTag: 'my-location',
-          tooltip: 'Yerimi tap',
+          tooltip: context.tr('map.myLocation'),
           onPressed: _locating ? null : () => _locate(),
           child: _locating
               ? const SizedBox(
@@ -393,14 +392,15 @@ class _MapScreenState extends State<MapScreen> {
     final plan = _route;
     final String subtitle;
     if (_routeLoading) {
-      subtitle = 'Yol xətti hesablanır…';
+      subtitle = context.tr('map.routeCalculating');
     } else if (_routeError != null) {
       subtitle = _routeError!;
     } else if (plan != null) {
-      subtitle = '${_walking ? 'Piyada' : 'Maşınla'} • ${plan.distanceText} • '
-          '${plan.durationText}';
+      subtitle =
+          '${context.tr(_walking ? 'map.walking' : 'map.driving')} • '
+          '${plan.distanceText} • ${plan.durationText}';
     } else {
-      subtitle = 'Rejim seçin: piyada və ya maşınla.';
+      subtitle = context.tr('map.chooseMode');
     }
 
     return Card(
@@ -420,7 +420,7 @@ class _MapScreenState extends State<MapScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        _destinationLabel ?? 'Seçilmiş məkan',
+                        _destinationLabel ?? context.tr('map.selectedPlace'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(context)
@@ -440,7 +440,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yolu bağla',
+                  tooltip: context.tr('map.closeRoute'),
                   onPressed: _clearRoute,
                   icon: const Icon(Icons.close),
                 ),
@@ -448,16 +448,16 @@ class _MapScreenState extends State<MapScreen> {
             ),
             const SizedBox(height: 8),
             SegmentedButton<bool>(
-              segments: const [
+              segments: [
                 ButtonSegment<bool>(
                   value: true,
-                  icon: Icon(Icons.directions_walk),
-                  label: Text('Piyada'),
+                  icon: const Icon(Icons.directions_walk),
+                  label: Text(context.tr('map.walking')),
                 ),
                 ButtonSegment<bool>(
                   value: false,
-                  icon: Icon(Icons.directions_car),
-                  label: Text('Maşınla'),
+                  icon: const Icon(Icons.directions_car),
+                  label: Text(context.tr('map.driving')),
                 ),
               ],
               selected: <bool>{_walking},
@@ -489,7 +489,7 @@ class _MapScreenState extends State<MapScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Mağazalar yüklənir…',
+                  context.tr('map.loadingStores'),
                   style: Theme.of(context).textTheme.bodyMedium,
                 ),
               ),
@@ -508,12 +508,12 @@ class _MapScreenState extends State<MapScreen> {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Mağazalar yüklənmədi: $_error',
+                  context.tr('map.loadFailed', {'error': _error ?? ''}),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
               IconButton(
-                tooltip: 'Yenidən yoxla',
+                tooltip: context.tr('map.refresh'),
                 onPressed: _load,
                 icon: const Icon(Icons.refresh),
               ),
@@ -531,14 +531,13 @@ class _MapScreenState extends State<MapScreen> {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                _businesses.isEmpty
-                    ? 'Xəritə onlayn. Hələ mağaza yoxdur.'
-                    : '${_businesses.length} mağaza xəritədə göstərilir.',
+                '${_businesses.isEmpty ? context.tr('map.onlineEmpty') : context.tr('map.storeCount', {'count': '${_businesses.length}'})} '
+                '${context.tr('map.longPressHint')}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
             IconButton(
-              tooltip: 'Yenilə',
+              tooltip: context.tr('map.refresh'),
               onPressed: _load,
               icon: const Icon(Icons.refresh),
             ),

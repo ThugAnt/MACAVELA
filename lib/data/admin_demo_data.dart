@@ -300,11 +300,11 @@ class AdminDemoData {
   ];
 
   static const GuideBalance balance = GuideBalance(
-    totalEarned: Money(482000),
-    available: Money(125000),
-    pending: Money(43050),
-    paid: Money(280000),
-    cancelled: Money(33950),
+    totalEarned: Money(19984),
+    available: Money(3554),
+    pending: Money(1589),
+    paid: Money(16130),
+    cancelled: Money(300),
   );
 
   static List<GuideTransaction> get transactions => [
@@ -315,6 +315,52 @@ class AdminDemoData {
           grossAmount: const Money(12000),
           commission: const Money(1200),
           createdAt: DateTime(2026, 12, 5, 14, 30),
+          touristName: 'Emily Carter (Böyük Britaniya)',
+          cardLast8: '54127834',
+          items: [
+            ReceiptItem(
+              name: 'Səfər plov',
+              quantity: 2,
+              unitPrice: Money(1650),
+            ),
+            ReceiptItem(
+              name: 'Lülə kabab',
+              quantity: 3,
+              unitPrice: Money(1400),
+            ),
+            ReceiptItem(
+              name: 'Şərab (stəkan)',
+              quantity: 3,
+              unitPrice: Money(1500),
+            ),
+          ],
+        ),
+        GuideTransaction(
+          id: 'demo-tx-11',
+          businessName: 'Milli Mətbəx Restoranı',
+          status: 'pending',
+          grossAmount: const Money(4250),
+          commission: const Money(425),
+          createdAt: DateTime(2026, 12, 4, 11, 25),
+          touristName: 'Nora Fischer (Avstriya)',
+          cardLast8: '45397761',
+          items: [
+            ReceiptItem(
+              name: 'Şah plov',
+              quantity: 1,
+              unitPrice: Money(1650),
+            ),
+            ReceiptItem(
+              name: 'Lülə kabab',
+              quantity: 1,
+              unitPrice: Money(1400),
+            ),
+            ReceiptItem(
+              name: 'Ayran',
+              quantity: 2,
+              unitPrice: Money(600),
+            ),
+          ],
         ),
         GuideTransaction(
           id: 'demo-tx-2',
@@ -323,6 +369,54 @@ class AdminDemoData {
           grossAmount: const Money(6450),
           commission: const Money(516),
           createdAt: DateTime(2026, 12, 3, 19, 10),
+          touristName: 'Lukas Meyer (Almaniya)',
+          cardLast8: '40091287',
+          items: [
+            ReceiptItem(
+              name: 'Səhər yeməyi',
+              quantity: 2,
+              unitPrice: Money(2250),
+            ),
+            ReceiptItem(
+              name: 'Kapuçino',
+              quantity: 3,
+              unitPrice: Money(650),
+            ),
+          ],
+        ),
+        GuideTransaction(
+          id: 'demo-tx-7',
+          businessName: 'Lokum Dükanı',
+          status: 'pending',
+          grossAmount: const Money(5400),
+          commission: const Money(648),
+          createdAt: DateTime(2026, 12, 2, 12, 5),
+          touristName: 'Hans Weber (Almaniya)',
+          cardLast8: '40278890',
+          items: [
+            ReceiptItem(
+              name: 'Qızılgül lokumu (500 q)',
+              quantity: 3,
+              unitPrice: Money(1800),
+            ),
+          ],
+        ),
+        GuideTransaction(
+          id: 'demo-tx-8',
+          businessName: 'Milli Xalça Mağazası',
+          status: 'paid',
+          grossAmount: const Money(85000),
+          commission: const Money(11900),
+          createdAt: DateTime(2026, 11, 30, 15, 45),
+          touristName: 'Olivia Brown (ABŞ)',
+          cardLast8: '44853321',
+          items: [
+            ReceiptItem(
+              name: 'Qarabağ xalçası (2x3 m)',
+              quantity: 1,
+              unitPrice: Money(85000),
+            ),
+          ],
         ),
         GuideTransaction(
           id: 'demo-tx-3',
@@ -331,6 +425,20 @@ class AdminDemoData {
           grossAmount: const Money(24000),
           commission: const Money(2880),
           createdAt: DateTime(2026, 11, 28, 11, 5),
+          touristName: 'Anna Petrova (Rusiya)',
+          cardLast8: '45397761',
+          items: [
+            ReceiptItem(
+              name: 'İpək şərf',
+              quantity: 2,
+              unitPrice: Money(9500),
+            ),
+            ReceiptItem(
+              name: 'Suvenir dəsti',
+              quantity: 1,
+              unitPrice: Money(5000),
+            ),
+          ],
         ),
         GuideTransaction(
           id: 'demo-tx-4',
@@ -339,6 +447,20 @@ class AdminDemoData {
           grossAmount: const Money(8500),
           commission: const Money(765),
           createdAt: DateTime(2026, 11, 24, 18, 40),
+          touristName: 'Sara Əliyeva (Azərbaycan)',
+          cardLast8: '53264907',
+          items: [
+            ReceiptItem(
+              name: 'Uşaq oyuncağı',
+              quantity: 1,
+              unitPrice: Money(4500),
+            ),
+            ReceiptItem(
+              name: 'Kitab',
+              quantity: 2,
+              unitPrice: Money(2000),
+            ),
+          ],
         ),
         GuideTransaction(
           id: 'demo-tx-5',
@@ -347,6 +469,37 @@ class AdminDemoData {
           grossAmount: const Money(4500),
           commission: null,
           createdAt: DateTime(2026, 11, 20, 9, 15),
+          touristName: 'John Smith (ABŞ)',
+          cardLast8: '41112345',
+          items: [
+            ReceiptItem(
+              name: 'Latte',
+              quantity: 2,
+              unitPrice: Money(750),
+            ),
+            ReceiptItem(
+              name: 'Tort',
+              quantity: 2,
+              unitPrice: Money(1500),
+            ),
+          ],
+        ),
+        GuideTransaction(
+          id: 'demo-tx-9',
+          businessName: 'Quru Çay Mağazası',
+          status: 'rejected',
+          grossAmount: const Money(3200),
+          commission: null,
+          createdAt: DateTime(2026, 11, 18, 10, 20),
+          touristName: 'Marta Rossi (İtaliya)',
+          cardLast8: '40002211',
+          items: [
+            ReceiptItem(
+              name: 'Çay dəsti (2 armudu stəkan)',
+              quantity: 1,
+              unitPrice: Money(3200),
+            ),
+          ],
         ),
         GuideTransaction(
           id: 'demo-tx-6',
@@ -355,6 +508,37 @@ class AdminDemoData {
           grossAmount: const Money(3000),
           commission: const Money(300),
           createdAt: DateTime(2026, 11, 15, 16, 20),
+          touristName: 'Marta Rossi (İtaliya)',
+          cardLast8: '55550123',
+          items: [
+            ReceiptItem(
+              name: 'Çay',
+              quantity: 2,
+              unitPrice: Money(500),
+            ),
+            ReceiptItem(
+              name: 'Qatmer',
+              quantity: 2,
+              unitPrice: Money(1000),
+            ),
+          ],
+        ),
+        GuideTransaction(
+          id: 'demo-tx-10',
+          businessName: 'Milli Aksesuar Mağazası',
+          status: 'paid',
+          grossAmount: const Money(9000),
+          commission: const Money(1350),
+          createdAt: DateTime(2026, 11, 12, 13, 15),
+          touristName: 'Sofia Almeida (Portuqaliya)',
+          cardLast8: '49165502',
+          items: [
+            ReceiptItem(
+              name: 'İpək kəlağayı',
+              quantity: 2,
+              unitPrice: Money(4500),
+            ),
+          ],
         ),
       ];
 }

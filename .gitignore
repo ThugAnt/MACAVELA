@@ -1,0 +1,15 @@
+.dart_tool/
+.packages
+.pub-cache/
+build/
+pubspec.lock
+/android/
+*.iml
+.gradle/
+local.properties
+*.jks
+*.keystore
+key.properties
+.idea/
+.vscode/
+.DS_Store

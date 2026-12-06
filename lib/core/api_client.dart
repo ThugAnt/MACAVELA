@@ -22,13 +22,22 @@ class ApiClient {
   /// flutter run --dart-define=API_BASE_URL=https://...
   static const String baseUrl = String.fromEnvironment('API_BASE_URL');
 
+  /// Administrator üçün lokal giriş. Bu iki dəyər backend-ə sorğu
+  /// göndərmədən birbaşa tətbiqə giriş verir.
+  static const String adminIdentifier = 'admin123';
+  static const String adminPassword = 'admin456';
+
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _tokenKey = 'access_token';
 
   final ValueNotifier<bool> loggedIn = ValueNotifier<bool>(false);
   String? _token;
+  bool _admin = false;
 
   bool get isConfigured => baseUrl.isNotEmpty;
+
+  /// Administrator girişi ilə daxil olunubsa true.
+  bool get isAdmin => _admin;
 
   Future<void> loadToken() async {
     try {
@@ -40,6 +49,13 @@ class ApiClient {
   }
 
   Future<void> login(String identifier, String password) async {
+    if (identifier == adminIdentifier && password == adminPassword) {
+      _admin = true;
+      _token = null;
+      loggedIn.value = true;
+      return;
+    }
+
     final dynamic data;
     try {
       data = await _send('POST', '/auth/login',
@@ -51,6 +67,7 @@ class ApiClient {
       rethrow;
     }
     final token = (data as Map<String, dynamic>)['access_token'] as String;
+    _admin = false;
     _token = token;
     try {
       await _storage.write(key: _tokenKey, value: token);
@@ -61,6 +78,7 @@ class ApiClient {
   }
 
   Future<void> logout() async {
+    _admin = false;
     _token = null;
     try {
       await _storage.delete(key: _tokenKey);

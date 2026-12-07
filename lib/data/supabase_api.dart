@@ -40,18 +40,24 @@ class Api {
 
     Map<String, dynamic>? profile;
     try {
-      profile = await _db.from('profiles').select().eq('id', uid).maybeSingle();
+      final row = await _db
+          .from('profiles')
+          .select()
+          .eq('id', uid)
+          .maybeSingle();
+      profile = row;
     } catch (_) {
       profile = null;
     }
 
     Map<String, dynamic>? guide;
     try {
-      guide = await _db
+      final row = await _db
           .from('guides')
           .select()
           .eq('user_id', uid)
           .maybeSingle();
+      guide = row;
     } catch (_) {
       guide = null;
     }
@@ -72,10 +78,26 @@ class Api {
   static Future<List<Biz>> businesses() async {
     final rows = await _db.from('businesses').select().eq('status', 'active');
 
+    final Map<String, List<BizProduct>> products = {};
+    try {
+      final productRows = await _db.from('business_products').select();
+      for (final p in productRows) {
+        final bid = (p['business_id'] ?? '').toString();
+        if (bid.isEmpty) continue;
+        products
+            .putIfAbsent(bid, () => <BizProduct>[])
+            .add(BizProduct.fromJson(p));
+      }
+    } catch (_) {
+      // Məhsul cədvəli yoxdur — obyektlər məhsulsuz göstərilir.
+    }
+
     final rules = <String, CommissionRule>{};
     try {
-      final ruleRows =
-          await _db.from('commission_rules').select().eq('is_active', true);
+      final ruleRows = await _db
+          .from('commission_rules')
+          .select()
+          .eq('is_active', true);
       final picked = <String, CommissionRule>{};
       for (final r in ruleRows) {
         final rule = CommissionRule.fromJson(r);
@@ -92,10 +114,14 @@ class Api {
     }
 
     final list = rows
-        .map<Biz>((r) => Biz.fromJson(
-              r,
-              rule: rules[(r['id'] ?? '').toString()],
-            ))
+        .map<Biz>((r) {
+          final id = (r['id'] ?? '').toString();
+          return Biz.fromJson(
+            r,
+            rule: rules[id],
+            products: products[id] ?? const <BizProduct>[],
+          );
+        })
         .toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
@@ -119,7 +145,48 @@ class Api {
         .order('created_at', ascending: false);
 
     final list = rows.map<Txn>(Txn.fromJson).toList();
-    return _withCommission(list);
+    return _withItems(await _withCommission(list));
+  }
+
+  /// Çek məhsullarını `transaction_items` cədvəlindən əlavə edir.
+  static Future<List<Txn>> _withItems(List<Txn> list) async {
+    if (list.isEmpty) return list;
+    final Map<String, List<TxnItem>> items = {};
+    try {
+      final rows = await _db
+          .from('transaction_items')
+          .select()
+          .inFilter('transaction_id', list.map((t) => t.id).toList());
+      for (final r in rows) {
+        final txId = (r['transaction_id'] ?? '').toString();
+        if (txId.isEmpty) continue;
+        items.putIfAbsent(txId, () => <TxnItem>[]).add(TxnItem.fromJson(r));
+      }
+    } catch (_) {
+      return list;
+    }
+    return list
+        .map((t) => items.containsKey(t.id)
+            ? t.copyWith(items: items[t.id])
+            : t)
+        .toList();
+  }
+
+  /// Bir çeki id ilə oxuyur (QR ilə çek axtarışı üçün).
+  static Future<Txn?> transactionById(String id) async {
+    try {
+      final row = await _db
+          .from('transactions')
+          .select('*, businesses(name)')
+          .eq('id', id)
+          .maybeSingle();
+      if (row == null) return null;
+      final list =
+          await _withItems(await _withCommission([Txn.fromJson(row)]));
+      return list.isEmpty ? null : list.first;
+    } catch (_) {
+      return null;
+    }
   }
 
   /// Komissiya məbləğlərini `commission_entries` cədvəlindən əlavə edir.
@@ -149,6 +216,8 @@ class Api {
     required Biz business,
     required double amount,
     required String receiptRef,
+    String touristName = '',
+    String cardLast8 = '',
   }) async {
     final uid = userId;
     if (uid == null) throw Exception('Sessiya bitib');
@@ -157,8 +226,31 @@ class Api {
       'business_id': business.id,
       'gross_amount': amount,
       'receipt_ref': receiptRef.trim(),
+      'tourist_name': touristName.trim(),
+      'card_last8': cardLast8.trim(),
       'status': 'pending',
     });
+  }
+
+  /// Profil məlumatlarını (ad, telefon) yeniləyir.
+  static Future<void> updateProfile({
+    required String fullName,
+    required String phone,
+  }) async {
+    final uid = userId;
+    if (uid == null) throw Exception('Sessiya bitib');
+    final data = {
+      'full_name': fullName.trim(),
+      'phone': phone.trim(),
+    };
+    final updated = await _db
+        .from('profiles')
+        .update(data)
+        .eq('id', uid)
+        .select();
+    if (updated.isEmpty) {
+      await _db.from('profiles').insert({'id': uid, ...data});
+    }
   }
 
   static Future<void> requestPayout(double amount) async {
@@ -212,9 +304,13 @@ class Api {
         .inFilter('business_id', businessIds)
         .order('created_at', ascending: false);
 
-    final list = rows.map<Txn>(Txn.fromJson).toList();
+    final list = rows
+        .map<Txn>(Txn.fromJson)
+        .map((t) => t.copyWith(businessName: t.businessName))
+        .toList();
     if (list.isEmpty) return list;
 
+    // Bələdçi adı və kodu
     final guideIds = rows
         .map((e) => (e['guide_id'] ?? '').toString())
         .where((e) => e.isNotEmpty)
@@ -240,14 +336,13 @@ class Api {
         names[(p['id'] ?? '').toString()] = (p['full_name'] ?? '').toString();
       }
     } catch (_) {
-      // Ad/kod gəlmədi — əməliyyatlar yenə göstərilir.
+      // Ad/kol gəlmədi — əməliyyatlar yenə göstərilir.
     }
 
     return rows.map((r) {
       final t = Txn.fromJson(r);
       final gid = (r['guide_id'] ?? '').toString();
-      return t.copyWith(
-          guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
+      return t.copyWith(guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
     }).toList();
   }
 

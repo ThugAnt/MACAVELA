@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
+import '../../data/app_events.dart';
 import '../../data/guide_profile.dart';
+import '../notifications/notifications_screen.dart';
 import 'settings_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -55,6 +57,60 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 16),
           _IdentityCard(profile: profile),
           const SizedBox(height: 16),
+          Card(
+            child: ValueListenableBuilder<int>(
+              valueListenable: AppEvents.unread,
+              builder: (context, unread, _) => ListTile(
+                leading: Icon(
+                  Icons.notifications_outlined,
+                  color: scheme.primary,
+                ),
+                title: Text(
+                  context.tr('notifications.title'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  unread == 0
+                      ? context.tr('notifications.emptyShort')
+                      : context.tr('notifications.unread', {
+                          'count': '$unread',
+                        }),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (unread > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$unread',
+                          style: TextStyle(
+                            color: scheme.onPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
           Card(
             child: ListTile(
               leading: Icon(Icons.settings_outlined, color: scheme.primary),

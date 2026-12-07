@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
+import '../../data/app_events.dart';
 import '../../data/cash_out_store.dart';
 
 /// Kart məlumatları bölməsindəki nağdlaşdırma:
@@ -133,6 +134,10 @@ class _CashOutScreenState extends State<CashOutScreen> {
       return;
     }
     CashOutStore.complete(request);
+    AppEvents.add(AppEventKind.cashOut, <String, String>{
+      'amount': request.amount.toString(),
+      'card': request.maskedCard,
+    });
     setState(() {
       _error = null;
       _done = true;

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'prefs.dart';
+
 /// Tətbiqdə mövcud olan dillər.
 enum AppLanguage {
   az('Azərbaycan', 'AZ'),
@@ -12,17 +14,47 @@ enum AppLanguage {
   final String code;
 }
 
-/// İstifadəçi ayarları. Admin sessiyası kimi yaddaşda saxlanılır.
+/// İstifadəçi ayarları.
+///
+/// Dil, görünüş və bildiriş ayarı telefonda saxlanılır: tətbiq
+/// bağlanıb açılanda seçimlər itmir.
 class AppSettings {
-  AppSettings._();
+  AppSettings._() {
+    language.addListener(_persist);
+    themeMode.addListener(_persist);
+    notifications.addListener(_persist);
+  }
 
   static final AppSettings instance = AppSettings._();
+
+  static const String _languageKey = 'settings_language';
+  static const String _themeKey = 'settings_theme';
+  static const String _notificationsKey = 'settings_notifications';
 
   final ValueNotifier<AppLanguage> language =
       ValueNotifier<AppLanguage>(AppLanguage.az);
   final ValueNotifier<ThemeMode> themeMode =
       ValueNotifier<ThemeMode>(ThemeMode.light);
   final ValueNotifier<bool> notifications = ValueNotifier<bool>(true);
+
+  /// Saxlanmış seçimləri oxuyur. `Prefs.init()`-dan sonra çağırılmalıdır.
+  Future<void> load() async {
+    final languageCode = Prefs.getString(_languageKey);
+    for (final value in AppLanguage.values) {
+      if (value.name == languageCode) language.value = value;
+    }
+    themeMode.value =
+        Prefs.getString(_themeKey) == ThemeMode.dark.name
+            ? ThemeMode.dark
+            : ThemeMode.light;
+    notifications.value = Prefs.getBool(_notificationsKey, fallback: true);
+  }
+
+  void _persist() {
+    Prefs.setString(_languageKey, language.value.name);
+    Prefs.setString(_themeKey, themeMode.value.name);
+    Prefs.setBool(_notificationsKey, notifications.value);
+  }
 }
 
 /// Dil dəyişdikdə bütün ekranların yenilənməsi üçün.
@@ -1215,6 +1247,208 @@ class AppStrings {
       AppLanguage.az: 'Bağla',
       AppLanguage.en: 'Close',
       AppLanguage.ru: 'Закрыть',
+    },
+
+    // Skan tarixçəsi və kodun mənası
+    'scanner.history': {
+      AppLanguage.az: 'Skan tarixçəsi',
+      AppLanguage.en: 'Scan history',
+      AppLanguage.ru: 'История сканирований',
+    },
+    'scanner.historyEmpty': {
+      AppLanguage.az: 'Hələ heç bir kod oxunmayıb.',
+      AppLanguage.en: 'No codes have been scanned yet.',
+      AppLanguage.ru: 'Коды ещё не сканировались.',
+    },
+    'scanner.clearHistory': {
+      AppLanguage.az: 'Tarixçəni təmizlə',
+      AppLanguage.en: 'Clear the history',
+      AppLanguage.ru: 'Очистить историю',
+    },
+    'scanner.clearHistoryAsk': {
+      AppLanguage.az: 'Bütün skan tarixçəsi silinsin?',
+      AppLanguage.en: 'Delete the whole scan history?',
+      AppLanguage.ru: 'Удалить всю историю сканирований?',
+    },
+    'scanner.historyCleared': {
+      AppLanguage.az: 'Skan tarixçəsi təmizləndi.',
+      AppLanguage.en: 'Scan history cleared.',
+      AppLanguage.ru: 'История сканирований очищена.',
+    },
+    'scanner.clear': {
+      AppLanguage.az: 'Təmizlə',
+      AppLanguage.en: 'Clear',
+      AppLanguage.ru: 'Очистить',
+    },
+    'scanner.cancel': {
+      AppLanguage.az: 'Ləğv et',
+      AppLanguage.en: 'Cancel',
+      AppLanguage.ru: 'Отмена',
+    },
+    'scanner.openLink': {
+      AppLanguage.az: 'Linki aç',
+      AppLanguage.en: 'Open the link',
+      AppLanguage.ru: 'Открыть ссылку',
+    },
+    'scanner.openLinkFailed': {
+      AppLanguage.az: 'Linki açmaq alınmadı.',
+      AppLanguage.en: 'Could not open the link.',
+      AppLanguage.ru: 'Не удалось открыть ссылку.',
+    },
+    'scanner.openReceipt': {
+      AppLanguage.az: 'Çeki aç',
+      AppLanguage.en: 'Open the receipt',
+      AppLanguage.ru: 'Открыть чек',
+    },
+    'scanner.copy': {
+      AppLanguage.az: 'Kopyala',
+      AppLanguage.en: 'Copy',
+      AppLanguage.ru: 'Копировать',
+    },
+    'scanner.copied': {
+      AppLanguage.az: 'Kopyalandı.',
+      AppLanguage.en: 'Copied.',
+      AppLanguage.ru: 'Скопировано.',
+    },
+    'scanner.qrTypeLink': {
+      AppLanguage.az: 'Keçid (link)',
+      AppLanguage.en: 'Link',
+      AppLanguage.ru: 'Ссылка',
+    },
+    'scanner.qrTypeStore': {
+      AppLanguage.az: 'Mağaza kodu',
+      AppLanguage.en: 'Store code',
+      AppLanguage.ru: 'Код магазина',
+    },
+    'scanner.qrTypeReceipt': {
+      AppLanguage.az: 'Çek kodu',
+      AppLanguage.en: 'Receipt code',
+      AppLanguage.ru: 'Код чека',
+    },
+    'scanner.qrTypeWifi': {
+      AppLanguage.az: 'Wi-Fi şəbəkəsi',
+      AppLanguage.en: 'Wi-Fi network',
+      AppLanguage.ru: 'Сеть Wi-Fi',
+    },
+    'scanner.qrTypeContact': {
+      AppLanguage.az: 'Kontakt',
+      AppLanguage.en: 'Contact',
+      AppLanguage.ru: 'Контакт',
+    },
+    'scanner.qrTypePhone': {
+      AppLanguage.az: 'Telefon nömrəsi',
+      AppLanguage.en: 'Phone number',
+      AppLanguage.ru: 'Номер телефона',
+    },
+    'scanner.qrTypeEmail': {
+      AppLanguage.az: 'E-poçt',
+      AppLanguage.en: 'Email',
+      AppLanguage.ru: 'Эл. почта',
+    },
+    'scanner.qrTypeText': {
+      AppLanguage.az: 'Mətn',
+      AppLanguage.en: 'Text',
+      AppLanguage.ru: 'Текст',
+    },
+
+    // Bildirişlər
+    'notifications.title': {
+      AppLanguage.az: 'Bildirişlər',
+      AppLanguage.en: 'Notifications',
+      AppLanguage.ru: 'Уведомления',
+    },
+    'notifications.empty': {
+      AppLanguage.az: 'Hələ bildiriş yoxdur.',
+      AppLanguage.en: 'No notifications yet.',
+      AppLanguage.ru: 'Уведомлений пока нет.',
+    },
+    'notifications.emptyShort': {
+      AppLanguage.az: 'Yeni bildiriş yoxdur',
+      AppLanguage.en: 'No new notifications',
+      AppLanguage.ru: 'Новых уведомлений нет',
+    },
+    'notifications.unread': {
+      AppLanguage.az: '{count} oxunmamış bildiriş',
+      AppLanguage.en: '{count} unread notifications',
+      AppLanguage.ru: '{count} непрочитанных',
+    },
+    'notifications.markAllRead': {
+      AppLanguage.az: 'Hamısını oxunmuş et',
+      AppLanguage.en: 'Mark all as read',
+      AppLanguage.ru: 'Отметить всё прочитанным',
+    },
+    'notifications.clear': {
+      AppLanguage.az: 'Bildirişləri təmizlə',
+      AppLanguage.en: 'Clear notifications',
+      AppLanguage.ru: 'Очистить уведомления',
+    },
+    'notifications.newReceiptTitle': {
+      AppLanguage.az: 'Yeni komissiya',
+      AppLanguage.en: 'New commission',
+      AppLanguage.ru: 'Новая комиссия',
+    },
+    'notifications.newReceiptBody': {
+      AppLanguage.az:
+          '{store}: {amount} alış üçün komissiya {commission}.',
+      AppLanguage.en:
+          '{store}: commission {commission} for a {amount} purchase.',
+      AppLanguage.ru:
+          '{store}: комиссия {commission} за покупку {amount}.',
+    },
+    'notifications.cashOutTitle': {
+      AppLanguage.az: 'Nağdlaşdırma tamamlandı',
+      AppLanguage.en: 'Cash out completed',
+      AppLanguage.ru: 'Вывод средств выполнен',
+    },
+    'notifications.cashOutBody': {
+      AppLanguage.az: '{amount} kartınıza göndərildi.',
+      AppLanguage.en: '{amount} was sent to your card.',
+      AppLanguage.ru: '{amount} отправлено на вашу карту.',
+    },
+    'notifications.inAppNote': {
+      AppLanguage.az:
+          'Bildirişlər tətbiq daxilində göstərilir və telefonda saxlanılır. Telefon bağlı olanda gələn bildiriş (real push) üçün server qoşulmalıdır.',
+      AppLanguage.en:
+          'Notifications are shown inside the app and saved on the phone. Notifications that arrive while the app is closed (real push) need a connected server.',
+      AppLanguage.ru:
+          'Уведомления показываются внутри приложения и сохраняются на телефоне. Для уведомлений при закрытом приложении (настоящий push) нужен сервер.',
+    },
+
+    // Çek filtrləri
+    'receipts.count': {
+      AppLanguage.az: '{count} çek',
+      AppLanguage.en: '{count} receipts',
+      AppLanguage.ru: 'Чеков: {count}',
+    },
+    'receipts.filterAll': {
+      AppLanguage.az: 'Hamısı',
+      AppLanguage.en: 'All',
+      AppLanguage.ru: 'Все',
+    },
+    'receipts.periodAll': {
+      AppLanguage.az: 'Bütün dövr',
+      AppLanguage.en: 'All time',
+      AppLanguage.ru: 'Всё время',
+    },
+    'receipts.periodMonth': {
+      AppLanguage.az: 'Bu ay',
+      AppLanguage.en: 'This month',
+      AppLanguage.ru: 'Этот месяц',
+    },
+    'receipts.periodQuarter': {
+      AppLanguage.az: 'Son 3 ay',
+      AppLanguage.en: 'Last 3 months',
+      AppLanguage.ru: 'Последние 3 месяца',
+    },
+    'receipts.periodYear': {
+      AppLanguage.az: 'Bu il',
+      AppLanguage.en: 'This year',
+      AppLanguage.ru: 'Этот год',
+    },
+    'receipts.sortAmount': {
+      AppLanguage.az: 'Məbləğə görə',
+      AppLanguage.en: 'By amount',
+      AppLanguage.ru: 'По сумме',
     },
   };
 }

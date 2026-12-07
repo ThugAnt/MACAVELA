@@ -3,12 +3,15 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../core/async_view.dart';
 import '../../core/money.dart';
+import '../../data/app_events.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
 import 'receipt_pdf.dart';
 import 'receipt_tile.dart';
 
-/// Çeklər bölməsi: keçmiş əməliyyatlar, axtarış və PDF yükləmə.
+enum _Period { all, month, quarter, year }
+
+/// Çeklər bölməsi: keçmiş əməliyyatlar, axtarış, filtrlər və PDF yükləmə.
 class ArchiveScreen extends StatefulWidget {
   const ArchiveScreen({super.key});
 
@@ -19,6 +22,9 @@ class ArchiveScreen extends StatefulWidget {
 class _ArchiveScreenState extends State<ArchiveScreen> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
+  String? _status;
+  _Period _period = _Period.all;
+  bool _byAmount = false;
   bool _exporting = false;
 
   @override
@@ -27,10 +33,19 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     super.dispose();
   }
 
+  Future<List<GuideTransaction>> _load() async {
+    final items = await Repository.transactions();
+    await AppEvents.checkNewReceipts(items);
+    return items;
+  }
+
   List<GuideTransaction> _filter(List<GuideTransaction> items) {
     final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return items;
+    final now = DateTime.now();
     return items.where((t) {
+      if (_status != null && t.status != _status) return false;
+      if (!_inPeriod(t.createdAt, now)) return false;
+      if (query.isEmpty) return true;
       final haystack = <String>[
         t.businessName,
         t.touristName,
@@ -44,6 +59,15 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
       ].join(' ').toLowerCase();
       return haystack.contains(query);
     }).toList();
+  }
+
+  bool _inPeriod(DateTime date, DateTime now) {
+    return switch (_period) {
+      _Period.all => true,
+      _Period.month => date.year == now.year && date.month == now.month,
+      _Period.quarter => date.isAfter(now.subtract(const Duration(days: 90))),
+      _Period.year => date.year == now.year,
+    };
   }
 
   Future<void> _export(List<GuideTransaction> items) async {
@@ -78,11 +102,19 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
   Widget build(BuildContext context) {
     return SafeArea(
       child: AsyncView<List<GuideTransaction>>(
-        load: Repository.transactions,
+        load: _load,
         builder: (context, items) {
-          final sorted = <GuideTransaction>[...items]
-            ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+          final sorted = <GuideTransaction>[...items]..sort(
+              _byAmount
+                  ? (a, b) => b.grossAmount.qepik.compareTo(a.grossAmount.qepik)
+                  : (a, b) => b.createdAt.compareTo(a.createdAt),
+            );
           final filtered = _filter(sorted);
+          final statuses = <String>{
+            for (final t in items) t.status,
+          }.toList()
+            ..sort();
+
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -98,6 +130,12 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                             .headlineSmall
                             ?.copyWith(fontWeight: FontWeight.bold),
                       ),
+                    ),
+                    Text(
+                      context.tr('receipts.count', {
+                        'count': '${filtered.length}',
+                      }),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                     IconButton(
                       tooltip: context.tr('receipts.pdfAll'),
@@ -123,7 +161,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: TextField(
                   controller: _search,
                   onChanged: (value) => setState(() => _query = value),
@@ -150,13 +188,16 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   ),
                 ),
               ),
+              _filters(context, statuses),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
                         child: Padding(
                           padding: const EdgeInsets.all(24),
                           child: Text(
-                            _query.trim().isEmpty
+                            _query.trim().isEmpty &&
+                                    _status == null &&
+                                    _period == _Period.all
                                 ? context.tr('receipts.empty')
                                 : context.tr('receipts.noMatch'),
                             textAlign: TextAlign.center,
@@ -177,4 +218,70 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
       ),
     );
   }
+
+  Widget _filters(BuildContext context, List<String> statuses) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              ChoiceChip(
+                label: Text(context.tr('receipts.filterAll')),
+                selected: _status == null,
+                onSelected: (_) => setState(() => _status = null),
+              ),
+              for (final status in statuses) ...[
+                const SizedBox(width: 8),
+                ChoiceChip(
+                  label: Text(context.tr('status.$status')),
+                  selected: _status == status,
+                  onSelected: (on) =>
+                      setState(() => _status = on ? status : null),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Row(
+            children: [
+              for (final period in _Period.values) ...[
+                ChoiceChip(
+                  label: Text(context.tr(_periodKey(period))),
+                  selected: _period == period,
+                  onSelected: (_) => setState(() => _period = period),
+                ),
+                const SizedBox(width: 8),
+              ],
+              FilterChip(
+                avatar: Icon(
+                  _byAmount
+                      ? Icons.sort
+                      : Icons.sort_outlined,
+                  size: 18,
+                ),
+                label: Text(context.tr('receipts.sortAmount')),
+                selected: _byAmount,
+                onSelected: (on) => setState(() => _byAmount = on),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+      ],
+    );
+  }
+
+  String _periodKey(_Period period) => switch (period) {
+        _Period.all => 'receipts.periodAll',
+        _Period.month => 'receipts.periodMonth',
+        _Period.quarter => 'receipts.periodQuarter',
+        _Period.year => 'receipts.periodYear',
+      };
 }

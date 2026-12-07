@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
+import '../../data/scan_history.dart';
 import '../../models/business.dart';
 import 'nfc_reader.dart';
 import 'qr_scanner_view.dart';
+import 'scan_history_screen.dart';
 import 'terminal_purchase.dart';
 import 'terminal_receipt_sheet.dart';
 
@@ -113,6 +115,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
       business: business,
       cardNumber: GuideProfile.current.cardNumber,
     );
+    await ScanHistory.add(
+      ScanEntry(
+        id: 'nfc-${DateTime.now().microsecondsSinceEpoch}',
+        kind: ScanKind.nfc,
+        code: purchase.maskedCard,
+        title: purchase.storeName,
+        typeLabel: 'NFC',
+        at: purchase.at,
+      ),
+    );
+    if (!mounted) return;
     await showTerminalReceiptSheet(context, purchase);
   }
 
@@ -157,6 +170,17 @@ class _ScannerScreenState extends State<ScannerScreen> {
                       ),
                     ],
                   ),
+                ),
+                IconButton(
+                  tooltip: context.tr('scanner.history'),
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ScanHistoryScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.history),
                 ),
               ],
             ),

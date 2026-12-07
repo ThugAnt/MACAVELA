@@ -1,0 +1,51 @@
+# MACAVELA backend (Supabase)
+
+Bu qovluq mobil tətbiqin gözlədiyi API-ni Supabase üzərində qurur.
+Mobil kodda dəyişiklik lazım deyil — tətbiq `API_BASE_URL` ünvanına
+`/auth/login`, `/businesses`, `/guide/balance`, `/guide/transactions`
+sorğuları göndərir.
+
+| Fayl | Nə edir |
+|---|---|
+| `schema.sql` | Cədvəllər, komissiya/balans funksiyaları, təhlükəsizlik (RLS) |
+| `seed.sql` | Demo bələdçi, 5 mağaza, çeklər |
+| `functions/api/index.ts` | API-nin özü (Supabase Edge Function) |
+
+## Quraşdırma (bir dəfə)
+
+1. **Baza:** Supabase → SQL Editor → `schema.sql`-i yapışdır → Run.
+2. **Test məlumatı:** eyni qaydada `seed.sql` → Run.
+3. **İstifadəçi:** SQL Editor-də öz hesabını yarat:
+   ```sql
+   select public.create_guide('ali', 'gucluParol123', 'Əli Məmmədov');
+   ```
+   (Demo hesab: `demo` / `demo1234`.)
+4. **Server:** Edge Functions → Deploy a new function → adı **`api`** →
+   `functions/api/index.ts`-i yapışdır → **Verify JWT söndür** → Deploy.
+5. **Secret:** Project Settings → Edge Functions → Secrets →
+   `JWT_SECRET` = uzun təsadüfi sətir.
+6. **Yoxla:** brauzerdə aç
+   `https://<layihə>.supabase.co/functions/v1/api/health`
+   → `{"ok":true,...}` görməlisən.
+7. **Tətbiq:** GitHub → Settings → Secrets and variables → Actions →
+   Variables → `API_BASE_URL` =
+   `https://<layihə>.supabase.co/functions/v1/api`
+   Sonra "Build Android APK" işini yenidən başlat.
+
+## Biznes qaydaları (dəyişmək üçün yer)
+
+- **Komissiya** yalnız serverdə hesablanır: `review_transaction()`
+  funksiyası çekin `commission_percent_applied` sahəsini dondurur.
+  Faiz `businesses.commission_percent`-dən götürülür.
+- **Balans** heç yerdə saxlanmır; `guide_balance()` hər dəfə çeklərdən
+  hesablayır: `available` = təsdiqlənmiş, `pending` = gözləyən,
+  `paid` = ödənilmiş, `cancelled` = rədd/geri qaytarılmış.
+- **Pul** bazada qəpik (tam ədəd), API-də `"10.00"` sətri kimi.
+- Çekin statusu dəyişməlidirsə, yalnız `review_transaction()` və
+  `mark_transaction_paid()` funksiyaları ilə.
+
+## Nə hələ yoxdur
+
+- Nağdlaşdırma endpoint-i (`payouts` cədvəli var, API yox).
+- Push bildirişlər (Firebase lazımdır).
+- Admin panel (hazırda admin əməliyyatları SQL ilə aparılır).

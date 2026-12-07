@@ -1,1 +1,302 @@
-@@SB_API@@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../models/sb_models.dart';
+
+/// Supabase ilə bütün əlaqə burada saxlanılır.
+class Api {
+  Api._();
+
+  static SupabaseClient get _db => Supabase.instance.client;
+
+  static User? get user => _db.auth.currentUser;
+  static String? get userId => _db.auth.currentUser?.id;
+  static Session? get session => _db.auth.currentSession;
+
+  // ---------------- Giriş / qeydiyyat ----------------
+
+  static Future<void> signIn(String email, String password) async {
+    await _db.auth.signInWithPassword(email: email.trim(), password: password);
+  }
+
+  static Future<void> signUp({
+    required String email,
+    required String password,
+    required String fullName,
+    String phone = '',
+  }) async {
+    await _db.auth.signUp(
+      email: email.trim(),
+      password: password,
+      data: {'full_name': fullName.trim(), 'phone': phone.trim()},
+    );
+  }
+
+  static Future<void> signOut() => _db.auth.signOut();
+
+  /// Cari istifadəçinin profili + bələdçi məlumatı.
+  static Future<GuideInfo> me() async {
+    final uid = userId;
+    if (uid == null) return const GuideInfo();
+
+    Map<String, dynamic>? profile;
+    try {
+      profile = await _db.from('profiles').select().eq('id', uid).maybeSingle();
+    } catch (_) {
+      profile = null;
+    }
+
+    Map<String, dynamic>? guide;
+    try {
+      guide = await _db
+          .from('guides')
+          .select()
+          .eq('user_id', uid)
+          .maybeSingle();
+    } catch (_) {
+      guide = null;
+    }
+
+    final meta = _db.auth.currentUser?.userMetadata ?? const {};
+    return GuideInfo(
+      fullName: (profile?['full_name'] ?? meta['full_name'] ?? '').toString(),
+      phone: (profile?['phone'] ?? meta['phone'] ?? '').toString(),
+      email: (profile?['email'] ?? _db.auth.currentUser?.email ?? '').toString(),
+      role: (profile?['role'] ?? 'guide').toString(),
+      guideCode: (guide?['guide_code'] ?? '').toString(),
+      verification: (guide?['verification'] ?? 'pending').toString(),
+    );
+  }
+
+  // ---------------- Obyektlər və komissiya ----------------
+
+  static Future<List<Biz>> businesses() async {
+    final rows = await _db.from('businesses').select().eq('status', 'active');
+
+    final rules = <String, CommissionRule>{};
+    try {
+      final ruleRows =
+          await _db.from('commission_rules').select().eq('is_active', true);
+      final picked = <String, CommissionRule>{};
+      for (final r in ruleRows) {
+        final rule = CommissionRule.fromJson(r);
+        if (!rule.isActiveNow) continue;
+        final bizId = (r['business_id'] ?? '').toString();
+        final current = picked[bizId];
+        if (current == null || rule.version >= current.version) {
+          picked[bizId] = rule;
+        }
+      }
+      rules.addAll(picked);
+    } catch (_) {
+      // Komissiya qaydası oxunmadı — obyektlər yenə göstərilir.
+    }
+
+    final list = rows
+        .map<Biz>((r) => Biz.fromJson(
+              r,
+              rule: rules[(r['id'] ?? '').toString()],
+            ))
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return list;
+  }
+
+  // ---------------- Bələdçi: balans, əməliyyatlar ----------------
+
+  static Future<Balance> balance() async {
+    final rows = await _db.from('guide_balance').select();
+    if (rows.isEmpty) return const Balance();
+    return Balance.fromJson(rows.first);
+  }
+
+  static Future<List<Txn>> guideTransactions() async {
+    final uid = userId;
+    if (uid == null) return const [];
+    final rows = await _db
+        .from('transactions')
+        .select('*, businesses(name)')
+        .eq('guide_id', uid)
+        .order('created_at', ascending: false);
+
+    final list = rows.map<Txn>(Txn.fromJson).toList();
+    return _withCommission(list);
+  }
+
+  /// Komissiya məbləğlərini `commission_entries` cədvəlindən əlavə edir.
+  static Future<List<Txn>> _withCommission(List<Txn> list) async {
+    if (list.isEmpty) return list;
+    final ids = list.map((t) => t.id).toList();
+    final Map<String, double> sums = {};
+    try {
+      final entries = await _db
+          .from('commission_entries')
+          .select()
+          .inFilter('transaction_id', ids);
+      for (final e in entries) {
+        final txId = (e['transaction_id'] ?? '').toString();
+        sums[txId] = (sums[txId] ?? 0) + asDouble(e['amount']);
+      }
+    } catch (_) {
+      return list;
+    }
+    return list.map((t) {
+      final sum = sums[t.id];
+      return sum == null ? t : t.copyWith(commission: sum);
+    }).toList();
+  }
+
+  static Future<void> createTransaction({
+    required Biz business,
+    required double amount,
+    required String receiptRef,
+  }) async {
+    final uid = userId;
+    if (uid == null) throw Exception('Sessiya bitib');
+    await _db.from('transactions').insert({
+      'guide_id': uid,
+      'business_id': business.id,
+      'gross_amount': amount,
+      'receipt_ref': receiptRef.trim(),
+      'status': 'pending',
+    });
+  }
+
+  static Future<void> requestPayout(double amount) async {
+    final uid = userId;
+    if (uid == null) throw Exception('Sessiya bitib');
+    await _db.from('payouts').insert({
+      'guide_id': uid,
+      'amount': amount,
+      'status': 'requested',
+    });
+  }
+
+  /// Çıxarış sorğularının tarixçəsi (varsa).
+  static Future<List<Map<String, dynamic>>> payouts() async {
+    final uid = userId;
+    if (uid == null) return const [];
+    try {
+      return await _db
+          .from('payouts')
+          .select()
+          .eq('guide_id', uid)
+          .order('created_at', ascending: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  // ---------------- Obyekt nümayəndəsi ----------------
+
+  static Future<List<Biz>> myBusinesses() async {
+    final uid = userId;
+    if (uid == null) return const [];
+    final links = await _db
+        .from('business_users')
+        .select('business_id')
+        .eq('user_id', uid);
+    final ids = links
+        .map((e) => (e['business_id'] ?? '').toString())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (ids.isEmpty) return const [];
+    final rows = await _db.from('businesses').select().inFilter('id', ids);
+    return rows.map<Biz>(Biz.fromJson).toList();
+  }
+
+  static Future<List<Txn>> businessTransactions(List<String> businessIds) async {
+    if (businessIds.isEmpty) return const [];
+    final rows = await _db
+        .from('transactions')
+        .select('*, businesses(name)')
+        .inFilter('business_id', businessIds)
+        .order('created_at', ascending: false);
+
+    final list = rows.map<Txn>(Txn.fromJson).toList();
+    if (list.isEmpty) return list;
+
+    final guideIds = rows
+        .map((e) => (e['guide_id'] ?? '').toString())
+        .where((e) => e.isNotEmpty)
+        .toSet()
+        .toList();
+
+    final Map<String, String> names = {};
+    final Map<String, String> codes = {};
+    try {
+      final guides = await _db
+          .from('guides')
+          .select('user_id, guide_code')
+          .inFilter('user_id', guideIds);
+      for (final g in guides) {
+        codes[(g['user_id'] ?? '').toString()] =
+            (g['guide_code'] ?? '').toString();
+      }
+      final profiles = await _db
+          .from('profiles')
+          .select('id, full_name')
+          .inFilter('id', guideIds);
+      for (final p in profiles) {
+        names[(p['id'] ?? '').toString()] = (p['full_name'] ?? '').toString();
+      }
+    } catch (_) {
+      // Ad/kod gəlmədi — əməliyyatlar yenə göstərilir.
+    }
+
+    return rows.map((r) {
+      final t = Txn.fromJson(r);
+      final gid = (r['guide_id'] ?? '').toString();
+      return t.copyWith(
+          guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
+    }).toList();
+  }
+
+  /// Serverdə komissiya hesablayır. Mobil tətbiq hesablamır.
+  static Future<void> approve(String txId, double eligibleAmount) async {
+    await _db.rpc('approve_transaction', params: {
+      'p_tx': txId,
+      'p_eligible': eligibleAmount,
+    });
+  }
+
+  static Future<void> reject(String txId, String reason) async {
+    await _db.rpc('reject_transaction', params: {
+      'p_tx': txId,
+      'p_reason': reason,
+    });
+  }
+
+  /// Server xətalarını istifadəçiyə oxunaqlı göstərir.
+  static String errorText(Object e) {
+    if (e is PostgrestException) {
+      final msg = e.message;
+      final code = e.code;
+      if (code == '23505' || msg.toLowerCase().contains('duplicate')) {
+        return 'Bu qəbz artıq daxil edilib.';
+      }
+      if (msg.toLowerCase().contains('commission')) {
+        return 'Bu obyekt üçün aktiv komissiya qaydası yoxdur.';
+      }
+      if (msg.toLowerCase().contains('jwt') ||
+          code == '401' ||
+          code == 'PGRST301') {
+        return 'Sessiya bitib. Yenidən daxil olun.';
+      }
+      return msg.isEmpty ? 'Server xətası.' : msg;
+    }
+    if (e is AuthException) {
+      final m = e.message.toLowerCase();
+      if (m.contains('invalid login')) return 'E-poçt və ya parol yanlışdır.';
+      if (m.contains('already registered')) {
+        return 'Bu e-poçt artıq qeydiyyatdan keçib.';
+      }
+      if (m.contains('password')) return 'Parol ən azı 6 simvol olmalıdır.';
+      return e.message;
+    }
+    final s = e.toString();
+    if (s.contains('SocketException') || s.contains('Failed host lookup')) {
+      return 'Şəbəkə xətası. İnternet bağlantısını yoxlayın.';
+    }
+    return s.replaceFirst('Exception: ', '');
+  }
+}

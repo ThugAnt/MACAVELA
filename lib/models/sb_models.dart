@@ -1,1 +1,293 @@
-@@SB_MODELS@@
+// Supabase bazasındakı cədvəllərə uyğun modellər.
+
+/// Pul məbləğini "10.00 AZN" kimi göstərir. Hesablama aparılmır.
+String moneyText(Object? value) {
+  final d = _toDouble(value);
+  return '${d.toStringAsFixed(2)} AZN';
+}
+
+double _toDouble(Object? v) {
+  if (v == null) return 0;
+  if (v is num) return v.toDouble();
+  return double.tryParse(v.toString()) ?? 0;
+}
+
+double asDouble(Object? v) => _toDouble(v);
+
+/// Komissiya qaydası: `commission_rules` sətri.
+class CommissionRule {
+  const CommissionRule({
+    required this.type,
+    required this.value,
+    this.version = 0,
+    this.validFrom,
+    this.validTo,
+  });
+
+  final String type; // percent | fixed
+  final double value;
+  final int version;
+  final DateTime? validFrom;
+  final DateTime? validTo;
+
+  bool get isActiveNow {
+    final now = DateTime.now();
+    if (validFrom != null && validFrom!.isAfter(now)) return false;
+    if (validTo != null && validTo!.isBefore(now)) return false;
+    return true;
+  }
+
+  /// "Komissiya: 10%" və ya "Komissiya: 5.00 AZN"
+  String get label {
+    if (type == 'fixed') return 'Komissiya: ${value.toStringAsFixed(2)} AZN';
+    final text = value == value.roundToDouble()
+        ? value.toStringAsFixed(0)
+        : value.toStringAsFixed(1);
+    return 'Komissiya: $text%';
+  }
+
+  factory CommissionRule.fromJson(Map<String, dynamic> j) => CommissionRule(
+        type: (j['type'] ?? 'percent').toString(),
+        value: asDouble(j['value']),
+        version: (j['version'] as num?)?.toInt() ?? 0,
+        validFrom: DateTime.tryParse('${j['valid_from'] ?? ''}'),
+        validTo: DateTime.tryParse('${j['valid_to'] ?? ''}'),
+      );
+}
+
+/// Obyekt: `businesses` sətri (+ ən son aktiv komissiya qaydası).
+class Biz {
+  const Biz({
+    required this.id,
+    required this.name,
+    required this.category,
+    required this.address,
+    required this.latitude,
+    required this.longitude,
+    this.description = '',
+    this.workingHours = '',
+    this.phone = '',
+    this.photoUrl = '',
+    this.status = 'active',
+    this.rule,
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String address;
+  final double latitude;
+  final double longitude;
+  final String description;
+  final String workingHours;
+  final String phone;
+  final String photoUrl;
+  final String status;
+  final CommissionRule? rule;
+
+  String get commissionLabel => rule?.label ?? 'Komissiya təyin olunmayıb';
+
+  String get categoryLabel {
+    switch (category) {
+      case 'restaurant':
+        return 'Restoran';
+      case 'shop':
+        return 'Mağaza';
+      case 'souvenir':
+        return 'Suvenir';
+      case 'transport':
+        return 'Nəqliyyat';
+      default:
+        return 'Digər';
+    }
+  }
+
+  factory Biz.fromJson(Map<String, dynamic> j, {CommissionRule? rule}) => Biz(
+        id: j['id'].toString(),
+        name: (j['name'] ?? '').toString(),
+        category: (j['category'] ?? 'other').toString(),
+        address: (j['address'] ?? '').toString(),
+        latitude: asDouble(j['latitude']),
+        longitude: asDouble(j['longitude']),
+        description: (j['description'] ?? '').toString(),
+        workingHours: (j['working_hours'] ?? '').toString(),
+        phone: (j['phone'] ?? '').toString(),
+        photoUrl: (j['photo_url'] ?? '').toString(),
+        status: (j['status'] ?? 'active').toString(),
+        rule: rule,
+      );
+}
+
+/// Əməliyyat: `transactions` sətri.
+class Txn {
+  const Txn({
+    required this.id,
+    required this.businessId,
+    required this.businessName,
+    required this.gross,
+    this.eligible,
+    required this.status,
+    this.receiptRef = '',
+    this.rejectReason = '',
+    this.createdAt,
+    this.guideName = '',
+    this.guideCode = '',
+    this.commission,
+  });
+
+  final String id;
+  final String businessId;
+  final String businessName;
+  final double gross;
+  final double? eligible;
+  final String status;
+  final String receiptRef;
+  final String rejectReason;
+  final DateTime? createdAt;
+  final String guideName;
+  final String guideCode;
+
+  /// Serverin hesabladığı komissiya (mobil tətbiqdə hesablanmır).
+  final double? commission;
+
+  String get statusLabel {
+    switch (status) {
+      case 'pending':
+        return 'Gözləyir';
+      case 'approved':
+        return 'Təsdiqlənib';
+      case 'rejected':
+        return 'Rədd edilib';
+      case 'reversed':
+        return 'Geri çevrilib';
+      default:
+        return status;
+    }
+  }
+
+  factory Txn.fromJson(Map<String, dynamic> j) {
+    final biz = j['businesses'];
+    return Txn(
+      id: j['id'].toString(),
+      businessId: (j['business_id'] ?? '').toString(),
+      businessName: biz is Map && biz['name'] != null
+          ? biz['name'].toString()
+          : 'Obyekt',
+      gross: asDouble(j['gross_amount']),
+      eligible: j['eligible_amount'] == null
+          ? null
+          : asDouble(j['eligible_amount']),
+      status: (j['status'] ?? 'pending').toString(),
+      receiptRef: (j['receipt_ref'] ?? '').toString(),
+      rejectReason: (j['reject_reason'] ?? '').toString(),
+      createdAt: DateTime.tryParse('${j['created_at'] ?? ''}'),
+    );
+  }
+
+  Txn copyWith({
+    String? businessName,
+    String? guideName,
+    String? guideCode,
+    double? commission,
+  }) =>
+      Txn(
+        id: id,
+        businessId: businessId,
+        businessName: businessName ?? this.businessName,
+        gross: gross,
+        eligible: eligible,
+        status: status,
+        receiptRef: receiptRef,
+        rejectReason: rejectReason,
+        createdAt: createdAt,
+        guideName: guideName ?? this.guideName,
+        guideCode: guideCode ?? this.guideCode,
+        commission: commission ?? this.commission,
+      );
+}
+
+/// `guide_balance` görünüşü.
+class Balance {
+  const Balance({
+    this.totalEarned = 0,
+    this.paid = 0,
+    this.requested = 0,
+    this.cancelled = 0,
+    this.pendingCount = 0,
+    this.pendingGross = 0,
+    this.available = 0,
+  });
+
+  final double totalEarned;
+  final double paid;
+  final double requested;
+  final double cancelled;
+  final int pendingCount;
+  final double pendingGross;
+  final double available;
+
+  factory Balance.fromJson(Map<String, dynamic> j) => Balance(
+        totalEarned: asDouble(j['total_earned']),
+        paid: asDouble(j['paid_amount']),
+        requested: asDouble(j['requested_amount']),
+        cancelled: asDouble(j['cancelled_amount']),
+        pendingCount: (j['pending_count'] as num?)?.toInt() ?? 0,
+        pendingGross: asDouble(j['pending_gross']),
+        available: asDouble(j['available_balance']),
+      );
+}
+
+/// `guides` + `profiles` məlumatı.
+class GuideInfo {
+  const GuideInfo({
+    this.fullName = '',
+    this.phone = '',
+    this.email = '',
+    this.role = 'guide',
+    this.guideCode = '',
+    this.verification = 'pending',
+  });
+
+  final String fullName;
+  final String phone;
+  final String email;
+  final String role;
+  final String guideCode;
+  final String verification;
+
+  bool get verified => verification == 'verified';
+
+  String get verificationLabel {
+    switch (verification) {
+      case 'verified':
+        return 'Təsdiqlənib';
+      case 'rejected':
+        return 'Rədd edilib';
+      default:
+        return 'Təsdiq gözləyir';
+    }
+  }
+
+  GuideInfo copyWith({
+    String? fullName,
+    String? phone,
+    String? email,
+    String? role,
+    String? guideCode,
+    String? verification,
+  }) =>
+      GuideInfo(
+        fullName: fullName ?? this.fullName,
+        phone: phone ?? this.phone,
+        email: email ?? this.email,
+        role: role ?? this.role,
+        guideCode: guideCode ?? this.guideCode,
+        verification: verification ?? this.verification,
+      );
+}
+
+String dateText(DateTime? d) {
+  if (d == null) return '';
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(d.day)}.${two(d.month)}.${d.year} ${two(d.hour)}:${two(d.minute)}';
+}

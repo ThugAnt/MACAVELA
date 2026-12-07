@@ -1,0 +1,38 @@
+name: Kodu tətbiq et
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Hissələrin hazırlığını yoxla
+        id: check
+        run: |
+          if [ -f .github/apply/part_1.b64 ] && [ -f .github/apply/part_2.b64 ] && [ -f .github/apply/part_3.b64 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Yamağı tətbiq et
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          cat .github/apply/part_1.b64 .github/apply/part_2.b64 .github/apply/part_3.b64 | tr -d '\n' | base64 -d | gunzip > /tmp/code.patch
+          wc -c /tmp/code.patch
+          git apply --whitespace=nowarn /tmp/code.patch
+          git config user.name "macavela-bot"
+          git config user.email "bot@macavela.az"
+          git add -A
+          git commit -m "Nağdlaşdırma, PDF çeklər, çek və xəritə axtarışı"
+          git push

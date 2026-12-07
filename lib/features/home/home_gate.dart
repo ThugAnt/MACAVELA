@@ -8,6 +8,7 @@ import '../auth/auth_screen.dart';
 import '../business/business_screen.dart';
 import '../map/map_home_screen.dart';
 import '../profile/guide_profile_screen.dart';
+import '../scanner/scan_screen.dart';
 import '../wallet/wallet_screen.dart';
 
 /// Giriş vəziyyətinə və istifadəçi roluna görə ekran seçir.
@@ -19,8 +20,8 @@ class HomeGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
-        final session = snapshot.data?.session ??
-            Supabase.instance.client.auth.currentSession;
+        final session =
+            snapshot.data?.session ?? Supabase.instance.client.auth.currentSession;
         if (session == null) return const AuthScreen();
         return _RoleLoader(key: ValueKey(session.user.id));
       },
@@ -73,7 +74,7 @@ class _RoleLoaderState extends State<_RoleLoader> {
   }
 }
 
-/// Bələdçi ekranları: Xəritə, Kartım, Arxiv, Profil.
+/// Bələdçi ekranları: Xəritə, Kartım, Skaner, Arxiv, Profil.
 class GuideShell extends StatefulWidget {
   const GuideShell({super.key, required this.me, required this.onRefreshMe});
 
@@ -93,8 +94,9 @@ class _GuideShellState extends State<GuideShell> {
   Widget build(BuildContext context) {
     final pages = <Widget>[
       MapHomeScreen(readOnly: !_verified, me: widget.me),
-      WalletScreen(onRefreshMe: widget.onRefreshMe),
-      const GuideArchiveScreen(),
+      WalletScreen(me: widget.me, onRefreshMe: widget.onRefreshMe),
+      ScanScreen(readOnly: !_verified),
+      GuideArchiveScreen(),
       GuideProfileScreen(me: widget.me, onRefreshMe: widget.onRefreshMe),
     ];
 
@@ -108,6 +110,8 @@ class _GuideShellState extends State<GuideShell> {
               icon: Icon(Icons.map_outlined), label: 'Xəritə'),
           NavigationDestination(
               icon: Icon(Icons.credit_card_outlined), label: 'Kartım'),
+          NavigationDestination(
+              icon: Icon(Icons.qr_code_scanner), label: 'Skaner'),
           NavigationDestination(
               icon: Icon(Icons.receipt_long_outlined), label: 'Arxiv'),
           NavigationDestination(

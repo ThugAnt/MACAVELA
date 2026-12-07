@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
+import 'txn_pdf.dart';
 
 /// Bələdçinin bütün əməliyyatları və komissiya nəticələri.
 class GuideArchiveScreen extends StatefulWidget {
@@ -13,7 +14,14 @@ class GuideArchiveScreen extends StatefulWidget {
 
 class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
   late Future<List<Txn>> _future = Api.guideTransactions();
+  final TextEditingController _search = TextEditingController();
   String _filter = 'all';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   void _reload() => setState(() => _future = Api.guideTransactions());
 
@@ -62,11 +70,40 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
             );
           }
           final all = snap.data ?? const <Txn>[];
-          final items =
-              _filter == 'all' ? all : all.where((t) => t.status == _filter).toList();
+          final q = _search.text.trim().toLowerCase();
+          final items = all.where((t) {
+            if (_filter != 'all' && t.status != _filter) return false;
+            if (q.isEmpty) return true;
+            return t.businessName.toLowerCase().contains(q) ||
+                t.receiptRef.toLowerCase().contains(q) ||
+                t.touristName.toLowerCase().contains(q);
+          }).toList();
 
           return Column(
             children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
+                child: TextField(
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  decoration: InputDecoration(
+                    hintText: 'Obyekt, qəbz və ya turist axtar',
+                    prefixIcon: const Icon(Icons.search),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () {
+                              _search.clear();
+                              setState(() {});
+                            },
+                          ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 4),
@@ -92,7 +129,11 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
               ),
               Expanded(
                 child: items.isEmpty
-                    ? const Center(child: Text('Əməliyyat yoxdur.'))
+                    ? Center(
+                        child: Text(all.isEmpty
+                            ? 'Əməliyyat yoxdur.'
+                            : 'Axtarışa uyğun nəticə yoxdur.'),
+                      )
                     : RefreshIndicator(
                         onRefresh: () async => _reload(),
                         child: ListView.separated(
@@ -111,7 +152,8 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
                                     style: const TextStyle(
                                         fontWeight: FontWeight.w600)),
                                 subtitle: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                   children: [
                                     const SizedBox(height: 2),
                                     Text(dateText(t.createdAt)),
@@ -157,35 +199,74 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
       showDragHandle: true,
       builder: (_) => Padding(
         padding: const EdgeInsets.fromLTRB(22, 4, 22, 30),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(t.businessName,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 16),
-            _row('Alış məbləği', moneyText(t.gross)),
-            if (t.eligible != null)
-              _row('Hesaba alınan', moneyText(t.eligible)),
-            _row(
-              'Komissiya',
-              t.commission == null
-                  ? 'Hələ hesablanmayıb'
-                  : moneyText(t.commission),
-            ),
-            _row('Status', t.statusLabel, valueColor: color),
-            if (t.receiptRef.isNotEmpty) _row('Qəbz', t.receiptRef),
-            if (t.rejectReason.isNotEmpty) _row('Rədd səbəbi', t.rejectReason),
-            _row('Tarix', dateText(t.createdAt)),
-            const SizedBox(height: 8),
-            Text(
-              'Komissiya məbləği serverdə hesablanır.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(t.businessName,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 16),
+              _row('Alış məbləği', moneyText(t.gross)),
+              if (t.eligible != null)
+                _row('Hesaba alınan', moneyText(t.eligible)),
+              _row(
+                'Komissiya',
+                t.commission == null
+                    ? 'Hələ hesablanmayıb'
+                    : moneyText(t.commission),
+              ),
+              _row('Status', t.statusLabel, valueColor: color),
+              if (t.receiptRef.isNotEmpty) _row('Qəbz', t.receiptRef),
+              if (t.touristName.isNotEmpty) _row('Turist', t.touristName),
+              if (t.cardLast8.isNotEmpty) _row('Kart', t.maskedCard),
+              if (t.rejectReason.isNotEmpty)
+                _row('Rədd səbəbi', t.rejectReason),
+              _row('Tarix', dateText(t.createdAt)),
+              if (t.items.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+                Text('Məhsullar',
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                for (final item in t.items)
+                  _row(
+                    '${item.name} × ${item.quantity}',
+                    moneyText(item.total),
+                  ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Komissiya məbləği serverdə hesablanır.',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    try {
+                      await TxnPdf.share(t);
+                    } catch (e) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                        content: Text('PDF hazırlanmadı: ${Api.errorText(e)}'),
+                      ));
+                    }
+                  },
+                  icon: const Icon(Icons.picture_as_pdf_outlined),
+                  label: const Text('PDF kimi yüklə'),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -200,7 +281,8 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
               child: Text(label,
                   style: TextStyle(color: Theme.of(context).hintColor))),
           Text(value,
-              style: TextStyle(fontWeight: FontWeight.w600, color: valueColor)),
+              style: TextStyle(
+                  fontWeight: FontWeight.w600, color: valueColor)),
         ],
       ),
     );

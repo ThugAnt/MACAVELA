@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 
 import '../core/api_client.dart';
+import '../core/prefs.dart';
 
 /// Bələdçinin şəxsi və peşəkar məlumatları (vəsiqə üçün).
 class GuideProfile {
@@ -68,8 +69,15 @@ class GuideProfile {
 class GuideValidity {
   GuideValidity._();
 
+  static const String _key = 'guide_valid_until_v1';
+
   static final ValueNotifier<DateTime> validUntil =
       ValueNotifier<DateTime>(DateTime(2028, 1, 1));
+
+  static Future<void> load() async {
+    final saved = DateTime.tryParse(Prefs.getString(_key) ?? '');
+    if (saved != null) validUntil.value = saved;
+  }
 
   static bool get canExtendToday {
     final now = DateTime.now();
@@ -80,8 +88,9 @@ class GuideValidity {
   static bool extendOneYear() {
     if (!canExtendToday) return false;
     final current = validUntil.value;
-    validUntil.value =
-        DateTime(current.year + 1, current.month, current.day);
+    final next = DateTime(current.year + 1, current.month, current.day);
+    validUntil.value = next;
+    Prefs.setString(_key, next.toIso8601String());
     return true;
   }
 }

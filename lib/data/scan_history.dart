@@ -15,6 +15,7 @@ class ScanEntry {
     required this.title,
     required this.at,
     this.typeLabel = '',
+    this.receiptId = '',
   });
 
   final String id;
@@ -29,6 +30,9 @@ class ScanEntry {
   /// Barkod/QR növü və ya boş.
   final String typeLabel;
 
+  /// Oxunan kod çekə aiddirsə, həmin çekin id-si.
+  final String receiptId;
+
   final DateTime at;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
@@ -37,6 +41,7 @@ class ScanEntry {
         'code': code,
         'title': title,
         'type': typeLabel,
+        'receipt': receiptId,
         'at': at.toIso8601String(),
       };
 
@@ -46,6 +51,7 @@ class ScanEntry {
         code: j['code']?.toString() ?? '',
         title: j['title']?.toString() ?? '',
         typeLabel: j['type']?.toString() ?? '',
+        receiptId: j['receipt']?.toString() ?? '',
         at: DateTime.tryParse(j['at']?.toString() ?? '')?.toLocal() ??
             DateTime.now(),
       );

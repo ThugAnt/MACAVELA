@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
+import '../../core/app_settings.dart';
+import '../../core/money.dart';
+import '../../data/app_events.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
@@ -87,8 +91,82 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   void _reload() => setState(() => _future = _load());
 
+  /// Admin rejimində bildirişlər serverdən deyil, telefondakı hadisələrdən
+  /// (yeni çek, nağdlaşdırma) gəlir.
+  Widget _localScreen(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(context.tr('notifications.title')),
+        actions: [
+          ValueListenableBuilder<List<AppEvent>>(
+            valueListenable: AppEvents.items,
+            builder: (context, items, _) => IconButton(
+              tooltip: context.tr('notifications.markAllRead'),
+              onPressed: items.isEmpty ? null : AppEvents.markAllRead,
+              icon: const Icon(Icons.done_all),
+            ),
+          ),
+        ],
+      ),
+      body: ValueListenableBuilder<List<AppEvent>>(
+        valueListenable: AppEvents.items,
+        builder: (context, items, _) {
+          if (items.isEmpty) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.notifications_none,
+                        size: 48, color: scheme.onSurfaceVariant),
+                    const SizedBox(height: 12),
+                    Text(
+                      context.tr('notifications.empty'),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+          return ListView.separated(
+            itemCount: items.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
+            itemBuilder: (context, i) {
+              final e = items[i];
+              final cash = e.kind == AppEventKind.cashOut;
+              final color = cash ? scheme.primary : scheme.secondary;
+              return ListTile(
+                leading: CircleAvatar(
+                  backgroundColor: color.withValues(alpha: 0.12),
+                  child: Icon(
+                    cash ? Icons.payments_outlined : Icons.receipt_long,
+                    color: color,
+                  ),
+                ),
+                title: Text(
+                  context.tr(e.titleKey, e.params),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(context.tr(e.bodyKey, e.params)),
+                trailing: Text(
+                  formatDateTime(e.at),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (ApiClient.instance.isAdmin) return _localScreen(context);
+
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(

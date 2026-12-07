@@ -74,7 +74,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       ? value.toStringAsFixed(0)
       : value.toStringAsFixed(1);
 
-  void _save() {
+  Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     final commission =
@@ -92,7 +92,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       ));
     }
 
-    AdminStores.add(Business(
+    await AdminStores.add(Business(
       id: 'admin-${DateTime.now().millisecondsSinceEpoch}',
       name: _name.text.trim(),
       category: 'Admin mağazası',
@@ -106,6 +106,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       products: products,
     ));
 
+    if (!mounted) return;
     Navigator.of(context).pop(true);
   }
 
@@ -135,7 +136,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        context.tr('add.note'),
+                        'Bu mağaza telefonun yaddaşında saxlanılır və xəritədə dərhal görünür.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),

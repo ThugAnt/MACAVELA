@@ -24,8 +24,8 @@ class ApiClient {
   /// flutter run --dart-define=API_BASE_URL=https://...
   static const String baseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// Administrator ucun lokal giris. Bu iki deyer backend-e sorqu
-  /// gondermeden birbasa tetbiqe giris verir.
+  /// Administrator üçün lokal giriş. Bu iki dəyər backend-ə sorğu
+  /// göndərmədən birbaşa tətbiqə giriş verir.
   static const String adminIdentifier = 'admin123';
   static const String adminPassword = 'admin456';
 
@@ -39,7 +39,7 @@ class ApiClient {
 
   bool get isConfigured => baseUrl.isNotEmpty;
 
-  /// Administrator girisi ile daxil olunubsa true.
+  /// Administrator girişi ilə daxil olunubsa true.
   bool get isAdmin => _admin;
 
   Future<void> loadToken() async {
@@ -52,8 +52,8 @@ class ApiClient {
     loggedIn.value = _token != null || _admin;
   }
 
-  /// Administrator girisi: servere sorqu gonderilmir. Secim telefonda
-  /// saxlanilir ki, tetbiq baglanib acilanda admin sessiyasi qalsin.
+  /// Administrator girişi: serverə sorğu göndərilmir. Seçim telefonda
+  /// saxlanılır ki, tətbiq bağlanıb açılanda admin sessiyası qalsın.
   Future<void> loginAdmin() async {
     _admin = true;
     _token = null;
@@ -73,7 +73,7 @@ class ApiClient {
           body: {'identifier': identifier, 'password': password});
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
-        throw ApiException('Istifadeci adi ve ya parol yanlisdir.');
+        throw ApiException('İstifadəçi adı və ya parol yanlışdır.');
       }
       rethrow;
     }
@@ -83,7 +83,7 @@ class ApiClient {
     try {
       await _storage.write(key: _tokenKey, value: token);
     } catch (_) {
-      // Token yaddasa yazila bilmedi; sessiya yalniz bu acilis ucun qüvvededir.
+      // Token yaddaşa yazıla bilmədi; sessiya yalnız bu açılış üçün qüvvədədir.
     }
     loggedIn.value = true;
   }
@@ -103,7 +103,7 @@ class ApiClient {
   Future<dynamic> _send(String method, String path,
       {Map<String, dynamic>? body}) async {
     if (!isConfigured) {
-      throw ApiException('Server unvani teyin olunmayib.');
+      throw ApiException('Server ünvanı təyin olunmayıb.');
     }
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{
@@ -123,26 +123,26 @@ class ApiClient {
             .timeout(const Duration(seconds: 15));
       }
     } catch (_) {
-      throw ApiException('Sebeke xetasi. Internet baglantini yoxlayin.');
+      throw ApiException('Şəbəkə xətası. İnternet bağlantısını yoxlayın.');
     }
 
     if (res.statusCode == 401) {
       if (path != '/auth/login') {
         await logout();
-        throw ApiException('Sessiya bitib. Yeniden daxil olun.',
+        throw ApiException('Sessiya bitib. Yenidən daxil olun.',
             statusCode: 401);
       }
-      throw ApiException('Giris redd edildi.', statusCode: 401);
+      throw ApiException('Giriş rədd edildi.', statusCode: 401);
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw ApiException('Server xetasi (${res.statusCode}).',
+      throw ApiException('Server xətası (${res.statusCode}).',
           statusCode: res.statusCode);
     }
     if (res.body.isEmpty) return null;
     try {
       return jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
-      throw ApiException('Serverden gozlenilmez cavab geldi.');
+      throw ApiException('Serverdən gözlənilməz cavab gəldi.');
     }
   }
 }

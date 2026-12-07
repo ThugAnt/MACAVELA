@@ -130,7 +130,7 @@ class _RoleLoaderState extends State<_RoleLoader> {
           return BusinessScreen(me: me);
         }
         if (me.role == 'admin' || me.role == 'super_admin') {
-          return const AdminShell();
+          return const _AdminNoticeScreen();
         }
         return GuideShell(me: me, onRefreshMe: _reload);
       },
@@ -181,6 +181,42 @@ class _GuideShellState extends State<GuideShell> {
           NavigationDestination(
               icon: Icon(Icons.person_outline), label: 'Profil'),
         ],
+      ),
+    );
+  }
+}
+
+class _AdminNoticeScreen extends StatelessWidget {
+  const _AdminNoticeScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.desktop_windows_outlined, size: 64),
+              const SizedBox(height: 20),
+              Text('Admin paneli',
+                  style: Theme.of(context).textTheme.headlineSmall),
+              const SizedBox(height: 12),
+              const Text(
+                'Admin paneli veb versiyada hazırlanır. Bu müddətdə admin '
+                'əməliyyatları Supabase Table Editor vasitəsilə aparılır.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                onPressed: () => Api.signOut(),
+                icon: const Icon(Icons.logout),
+                label: const Text('Çıxış'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import 'core/api_client.dart';
 import 'core/app_settings.dart';
 import 'features/archive/archive_screen.dart';
-import 'features/auth/login_screen.dart';
 import 'features/balance/balance_screen.dart';
+import 'features/home/home_gate.dart';
 import 'features/map/map_screen.dart';
 import 'features/profile/profile_screen.dart';
 import 'features/scanner/scanner_screen.dart';
@@ -41,11 +40,7 @@ class MacavelaApp extends StatelessWidget {
             ),
           ),
           themeMode: mode,
-          home: ValueListenableBuilder<bool>(
-            valueListenable: ApiClient.instance.loggedIn,
-            builder: (context, loggedIn, _) =>
-                loggedIn ? const HomeShell() : const LoginScreen(),
-          ),
+          home: const HomeGate(),
         ),
       ),
     );

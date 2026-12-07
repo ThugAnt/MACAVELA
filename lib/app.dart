@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/app_settings.dart';
-import 'features/archive/archive_screen.dart';
-import 'features/balance/balance_screen.dart';
 import 'features/home/home_gate.dart';
-import 'features/map/map_screen.dart';
-import 'features/profile/profile_screen.dart';
-import 'features/scanner/scanner_screen.dart';
 
 class MacavelaApp extends StatelessWidget {
   const MacavelaApp({super.key});
@@ -42,65 +37,6 @@ class MacavelaApp extends StatelessWidget {
           themeMode: mode,
           home: const HomeGate(),
         ),
-      ),
-    );
-  }
-}
-
-class HomeShell extends StatefulWidget {
-  const HomeShell({super.key});
-
-  @override
-  State<HomeShell> createState() => _HomeShellState();
-}
-
-class _HomeShellState extends State<HomeShell> {
-  int _index = 0;
-
-  Widget _page() {
-    switch (_index) {
-      case 0:
-        return const MapScreen();
-      case 1:
-        return const BalanceScreen();
-      case 2:
-        return const ScannerScreen();
-      case 3:
-        return const ArchiveScreen();
-      default:
-        return const ProfileScreen();
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      body: _page(),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-            icon: const Icon(Icons.map_outlined),
-            label: context.tr('nav.map'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.credit_card_outlined),
-            label: context.tr('nav.wallet'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.qr_code_scanner),
-            label: context.tr('nav.scanner'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.receipt_long_outlined),
-            label: context.tr('nav.receipts'),
-          ),
-          NavigationDestination(
-            icon: const Icon(Icons.person_outline),
-            label: context.tr('nav.profile'),
-          ),
-        ],
       ),
     );
   }

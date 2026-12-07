@@ -1,0 +1,33 @@
+name: Yamaqi tetbiq et
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Yamaqi berpa et
+        run: |
+          cat patch_part_* > /tmp/p.b64
+          base64 -d /tmp/p.b64 > /tmp/p.gz
+          gunzip -c /tmp/p.gz > /tmp/changes.patch
+          wc -c /tmp/changes.patch
+
+      - name: Tetbiq et
+        run: |
+          git apply --exclude=pubspec.lock --exclude=analysis_options.yaml --whitespace=nowarn /tmp/changes.patch
+
+      - name: Commit ve push
+        run: |
+          rm -f patch_part_* apply-code.yml .github/workflows/apply-code.yml
+          git config user.name "macavela-bot"
+          git config user.email "bot@macavela.az"
+          git add -A
+          git commit -m "Skan tarixcesi, qalici yaddas, QR menasi, cek filtreleri, barkod ve bildirisler"
+          git push

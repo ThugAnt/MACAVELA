@@ -82,6 +82,11 @@ class AppStrings {
       AppLanguage.en: 'Receipts',
       AppLanguage.ru: 'Чеки',
     },
+    'nav.scanner': {
+      AppLanguage.az: 'Skaner',
+      AppLanguage.en: 'Scanner',
+      AppLanguage.ru: 'Сканер',
+    },
     'nav.profile': {
       AppLanguage.az: 'Profil',
       AppLanguage.en: 'Profile',
@@ -993,9 +998,9 @@ class AppStrings {
 
     // Xəritədə məkan axtarışı
     'map.searchHint': {
-      AppLanguage.az: 'Məkan axtar: mağaza, kateqoriya, ünvan',
-      AppLanguage.en: 'Search places: store, category, address',
-      AppLanguage.ru: 'Поиск мест: магазин, категория, адрес',
+      AppLanguage.az: 'Məkan və ya mağaza axtar',
+      AppLanguage.en: 'Search a place or a store',
+      AppLanguage.ru: 'Поиск места или магазина',
     },
     'map.searchClear': {
       AppLanguage.az: 'Axtarışı təmizlə',
@@ -1006,6 +1011,210 @@ class AppStrings {
       AppLanguage.az: 'Uyğun məkan tapılmadı.',
       AppLanguage.en: 'No matching place was found.',
       AppLanguage.ru: 'Подходящих мест не найдено.',
+    },
+    'map.storesSection': {
+      AppLanguage.az: 'Tərəfdaş mağazalar',
+      AppLanguage.en: 'Partner stores',
+      AppLanguage.ru: 'Партнёрские магазины',
+    },
+    'map.placesSection': {
+      AppLanguage.az: 'Xəritədəki məkanlar',
+      AppLanguage.en: 'Places on the map',
+      AppLanguage.ru: 'Места на карте',
+    },
+    'map.placeSearching': {
+      AppLanguage.az: 'Məkanlar axtarılır…',
+      AppLanguage.en: 'Searching places…',
+      AppLanguage.ru: 'Поиск мест…',
+    },
+    'map.placeSearchFailed': {
+      AppLanguage.az: 'Onlayn məkan axtarışı əlçatmazdır.',
+      AppLanguage.en: 'Online place search is unavailable.',
+      AppLanguage.ru: 'Онлайн-поиск мест недоступен.',
+    },
+    'map.placeRoute': {
+      AppLanguage.az: 'Yol göstər',
+      AppLanguage.en: 'Show the route',
+      AppLanguage.ru: 'Показать маршрут',
+    },
+    'map.placeClose': {
+      AppLanguage.az: 'Məkanı bağla',
+      AppLanguage.en: 'Close the place',
+      AppLanguage.ru: 'Закрыть место',
+    },
+
+    // Skaner (QR / NFC)
+    'scanner.title': {
+      AppLanguage.az: 'QR və NFC skaner',
+      AppLanguage.en: 'QR and NFC scanner',
+      AppLanguage.ru: 'QR и NFC сканер',
+    },
+    'scanner.subtitle': {
+      AppLanguage.az: 'Mağazanın terminalı ilə əlaqə üçün',
+      AppLanguage.en: 'To connect with the store terminal',
+      AppLanguage.ru: 'Для связи с терминалом магазина',
+    },
+    'scanner.tabNfc': {
+      AppLanguage.az: 'NFC',
+      AppLanguage.en: 'NFC',
+      AppLanguage.ru: 'NFC',
+    },
+    'scanner.tabCamera': {
+      AppLanguage.az: 'Kamera',
+      AppLanguage.en: 'Camera',
+      AppLanguage.ru: 'Камера',
+    },
+    'scanner.cardNumber': {
+      AppLanguage.az: 'Kart nömrəsi',
+      AppLanguage.en: 'Card number',
+      AppLanguage.ru: 'Номер карты',
+    },
+    'scanner.cardHolder': {
+      AppLanguage.az: 'Kart sahibi',
+      AppLanguage.en: 'Card holder',
+      AppLanguage.ru: 'Владелец карты',
+    },
+    'scanner.validThru': {
+      AppLanguage.az: 'Qüvvədədir',
+      AppLanguage.en: 'Valid thru',
+      AppLanguage.ru: 'Действует до',
+    },
+    'scanner.noPayment': {
+      AppLanguage.az:
+          'Bu tətbiqdə ödəniş edilmir — kart yalnız mağazanın terminalında oxunur.',
+      AppLanguage.en:
+          'No payment happens in this app — the card is only read at the store terminal.',
+      AppLanguage.ru:
+          'В приложении нет оплаты — карта только считывается на терминале магазина.',
+    },
+    'scanner.nfcChecking': {
+      AppLanguage.az: 'NFC yoxlanılır…',
+      AppLanguage.en: 'Checking NFC…',
+      AppLanguage.ru: 'Проверка NFC…',
+    },
+    'scanner.nfcReady': {
+      AppLanguage.az: 'NFC hazırdır',
+      AppLanguage.en: 'NFC is ready',
+      AppLanguage.ru: 'NFC готов',
+    },
+    'scanner.nfcDisabled': {
+      AppLanguage.az:
+          'Cihazda NFC söndürülüb. Telefonun tənzimləmələrindən yandırın.',
+      AppLanguage.en:
+          'NFC is turned off on the device. Turn it on in the phone settings.',
+      AppLanguage.ru:
+          'NFC отключён на устройстве. Включите его в настройках телефона.',
+    },
+    'scanner.nfcUnsupported': {
+      AppLanguage.az: 'Bu cihaz NFC dəstəkləmir.',
+      AppLanguage.en: 'This device does not support NFC.',
+      AppLanguage.ru: 'Это устройство не поддерживает NFC.',
+    },
+    'scanner.nfcFailed': {
+      AppLanguage.az: 'Kart oxunmadı: {error}',
+      AppLanguage.en: 'Could not read the card: {error}',
+      AppLanguage.ru: 'Не удалось прочитать карту: {error}',
+    },
+    'scanner.readCard': {
+      AppLanguage.az: 'Kartı oxut',
+      AppLanguage.en: 'Read the card',
+      AppLanguage.ru: 'Считать карту',
+    },
+    'scanner.reading': {
+      AppLanguage.az: 'Oxunur… dayandırmaq üçün toxunun',
+      AppLanguage.en: 'Reading… tap to stop',
+      AppLanguage.ru: 'Считывание… нажмите, чтобы остановить',
+    },
+    'scanner.noStore': {
+      AppLanguage.az: 'Terminal üçün mağaza məlumatı tapılmadı.',
+      AppLanguage.en: 'No store data was found for the terminal.',
+      AppLanguage.ru: 'Данные магазина для терминала не найдены.',
+    },
+    'scanner.cameraHint': {
+      AppLanguage.az: 'QR kodu çərçivənin içinə yerləşdirin',
+      AppLanguage.en: 'Place the QR code inside the frame',
+      AppLanguage.ru: 'Поместите QR-код внутрь рамки',
+    },
+    'scanner.cameraDenied': {
+      AppLanguage.az:
+          'Kameraya icazə verilmədi və ya kamera açılmadı. Tətbiq tənzimləmələrindən icazə verin.',
+      AppLanguage.en:
+          'Camera permission was denied or the camera did not open. Allow it in the app settings.',
+      AppLanguage.ru:
+          'Доступ к камере запрещён или камера не открылась. Разрешите доступ в настройках приложения.',
+    },
+    'scanner.qrDetected': {
+      AppLanguage.az: 'QR kod oxundu',
+      AppLanguage.en: 'QR code scanned',
+      AppLanguage.ru: 'QR-код считан',
+    },
+    'scanner.scanAgain': {
+      AppLanguage.az: 'Yenidən skan et',
+      AppLanguage.en: 'Scan again',
+      AppLanguage.ru: 'Сканировать снова',
+    },
+    'scanner.torchOn': {
+      AppLanguage.az: 'İşığı yandır',
+      AppLanguage.en: 'Turn the light on',
+      AppLanguage.ru: 'Включить подсветку',
+    },
+    'scanner.torchOff': {
+      AppLanguage.az: 'İşığı söndür',
+      AppLanguage.en: 'Turn the light off',
+      AppLanguage.ru: 'Выключить подсветку',
+    },
+    'scanner.purchaseTitle': {
+      AppLanguage.az: 'Alış məlumatı',
+      AppLanguage.en: 'Purchase details',
+      AppLanguage.ru: 'Данные покупки',
+    },
+    'scanner.demoBadge': {
+      AppLanguage.az: 'NÜMUNƏ',
+      AppLanguage.en: 'SAMPLE',
+      AppLanguage.ru: 'ПРИМЕР',
+    },
+    'scanner.demoNote': {
+      AppLanguage.az:
+          'Nümunə məlumat: real POS terminalı hələ qoşulmayıb. Terminal qoşulandan sonra kart oxunanda yalnız həmin alışın məlumatı avtomatik gələcək.',
+      AppLanguage.en:
+          'Sample data: a real POS terminal is not connected yet. Once it is, reading the card will bring the details of that purchase only.',
+      AppLanguage.ru:
+          'Примерные данные: реальный POS-терминал пока не подключён. После подключения при считывании карты придут данные только этой покупки.',
+    },
+    'scanner.store': {
+      AppLanguage.az: 'Mağaza',
+      AppLanguage.en: 'Store',
+      AppLanguage.ru: 'Магазин',
+    },
+    'scanner.amount': {
+      AppLanguage.az: 'Alış məbləği',
+      AppLanguage.en: 'Purchase amount',
+      AppLanguage.ru: 'Сумма покупки',
+    },
+    'scanner.commission': {
+      AppLanguage.az: 'Komissiya',
+      AppLanguage.en: 'Commission',
+      AppLanguage.ru: 'Комиссия',
+    },
+    'scanner.bonus': {
+      AppLanguage.az: 'Bonus balı',
+      AppLanguage.en: 'Bonus points',
+      AppLanguage.ru: 'Бонусные баллы',
+    },
+    'scanner.card': {
+      AppLanguage.az: 'Kart',
+      AppLanguage.en: 'Card',
+      AppLanguage.ru: 'Карта',
+    },
+    'scanner.time': {
+      AppLanguage.az: 'Vaxt',
+      AppLanguage.en: 'Time',
+      AppLanguage.ru: 'Время',
+    },
+    'scanner.close': {
+      AppLanguage.az: 'Bağla',
+      AppLanguage.en: 'Close',
+      AppLanguage.ru: 'Закрыть',
     },
   };
 }

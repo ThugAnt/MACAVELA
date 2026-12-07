@@ -7,6 +7,7 @@ import 'features/auth/login_screen.dart';
 import 'features/balance/balance_screen.dart';
 import 'features/map/map_screen.dart';
 import 'features/profile/profile_screen.dart';
+import 'features/scanner/scanner_screen.dart';
 
 class MacavelaApp extends StatelessWidget {
   const MacavelaApp({super.key});
@@ -68,6 +69,8 @@ class _HomeShellState extends State<HomeShell> {
       case 1:
         return const BalanceScreen();
       case 2:
+        return const ScannerScreen();
+      case 3:
         return const ArchiveScreen();
       default:
         return const ProfileScreen();
@@ -89,6 +92,10 @@ class _HomeShellState extends State<HomeShell> {
           NavigationDestination(
             icon: const Icon(Icons.credit_card_outlined),
             label: context.tr('nav.wallet'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.qr_code_scanner),
+            label: context.tr('nav.scanner'),
           ),
           NavigationDestination(
             icon: const Icon(Icons.receipt_long_outlined),

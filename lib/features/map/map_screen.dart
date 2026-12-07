@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -10,6 +12,7 @@ import '../../data/repository.dart';
 import '../../models/business.dart';
 import 'add_store_screen.dart';
 import 'business_sheet.dart';
+import 'place_search.dart';
 import 'routing_service.dart';
 
 class MapScreen extends StatefulWidget {
@@ -44,6 +47,13 @@ class _MapScreenState extends State<MapScreen> {
   final FocusNode _searchFocus = FocusNode();
   String _search = '';
 
+  Timer? _searchDebounce;
+  int _searchTicket = 0;
+  List<PlaceResult> _places = const <PlaceResult>[];
+  bool _placesLoading = false;
+  String? _placesError;
+  PlaceResult? _selectedPlace;
+
   LatLng? _destination;
   String? _destinationLabel;
   bool _walking = false;
@@ -60,6 +70,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocus.dispose();
     super.dispose();
@@ -83,9 +94,69 @@ class _MapScreenState extends State<MapScreen> {
   void _selectPlace(Business business) {
     _searchController.text = business.name;
     _searchFocus.unfocus();
-    setState(() => _search = business.name);
+    setState(() {
+      _search = business.name;
+      _selectedPlace = null;
+    });
     _map.move(LatLng(business.latitude, business.longitude), 16);
     _openBusiness(business);
+  }
+
+  /// Axtarış yazıldıqca həm mağazalar, həm də onlayn məkanlar axtarılır.
+  void _onSearchChanged(String value) {
+    setState(() => _search = value);
+    _searchDebounce?.cancel();
+    final query = value.trim();
+    final ticket = ++_searchTicket;
+
+    if (query.length < 2) {
+      setState(() {
+        _places = const <PlaceResult>[];
+        _placesLoading = false;
+        _placesError = null;
+      });
+      return;
+    }
+
+    _searchDebounce = Timer(const Duration(milliseconds: 600), () {
+      _searchPlaces(query, ticket);
+    });
+  }
+
+  Future<void> _searchPlaces(String query, int ticket) async {
+    setState(() {
+      _placesLoading = true;
+      _placesError = null;
+    });
+    try {
+      final results = await PlaceSearch.suggest(
+        query,
+        language: context.appLanguage.code.toLowerCase(),
+      );
+      if (!mounted || ticket != _searchTicket) return;
+      setState(() {
+        _places = results;
+        _placesLoading = false;
+      });
+    } catch (e) {
+      if (!mounted || ticket != _searchTicket) return;
+      setState(() {
+        _places = const <PlaceResult>[];
+        _placesLoading = false;
+        _placesError = e.toString();
+      });
+    }
+  }
+
+  /// Seçilmiş məkanı xəritədə göstərir və məlumat kartını açır.
+  void _selectPlaceResult(PlaceResult place) {
+    _searchController.text = place.name;
+    _searchFocus.unfocus();
+    setState(() {
+      _search = place.name;
+      _selectedPlace = place;
+    });
+    _map.move(LatLng(place.latitude, place.longitude), 16);
   }
 
   Future<void> _load() async {
@@ -333,6 +404,23 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                       ),
                     ),
+                  if (_selectedPlace != null)
+                    Marker(
+                      point: LatLng(
+                        _selectedPlace!.latitude,
+                        _selectedPlace!.longitude,
+                      ),
+                      width: 46,
+                      height: 46,
+                      child: Icon(
+                        Icons.place,
+                        color: scheme.secondary,
+                        size: 42,
+                        shadows: const <Shadow>[
+                          Shadow(color: Colors.black45, blurRadius: 6),
+                        ],
+                      ),
+                    ),
                   if (_destination != null)
                     Marker(
                       point: _destination!,
@@ -383,6 +471,10 @@ class _MapScreenState extends State<MapScreen> {
                   _statusBanner(scheme),
                   const Spacer(),
                   Align(alignment: Alignment.centerRight, child: _controls(scheme)),
+                  if (_selectedPlace != null) ...[
+                    const SizedBox(height: 12),
+                    _placeCard(scheme),
+                  ],
                   if (_destination != null) ...[
                     const SizedBox(height: 12),
                     _routeCard(scheme),
@@ -407,11 +499,15 @@ class _MapScreenState extends State<MapScreen> {
           controller: _searchController,
           focusNode: _searchFocus,
           textInputAction: TextInputAction.search,
-          onChanged: (value) => setState(() => _search = value),
-          onSubmitted: (_) {
-            final matches = _searchResults;
-            if (matches.isNotEmpty) _selectPlace(matches.first);
-          },
+                            onChanged: _onSearchChanged,
+                  onSubmitted: (_) {
+                    final matches = _searchResults;
+                    if (matches.isNotEmpty) {
+                      _selectPlace(matches.first);
+                    } else if (_places.isNotEmpty) {
+                      _selectPlaceResult(_places.first);
+                    }
+                  },
           decoration: InputDecoration(
             hintText: context.tr('map.searchHint'),
             prefixIcon: const Icon(Icons.search),
@@ -437,40 +533,162 @@ class _MapScreenState extends State<MapScreen> {
         if (showSuggestions)
           Card(
             margin: const EdgeInsets.only(top: 6),
-            child: results.isEmpty
-                ? ListTile(
-                    dense: true,
-                    leading: const Icon(Icons.search_off),
-                    title: Text(context.tr('map.searchEmpty')),
-                  )
-                : Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (final business in results)
-                        ListTile(
-                          dense: true,
-                          leading: Icon(
-                            Icons.storefront,
-                            color: scheme.primary,
-                          ),
-                          title: Text(
-                            business.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Text(
-                            [business.category, business.address]
-                                .where((e) => e.isNotEmpty)
-                                .join(' • '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          onTap: () => _selectPlace(business),
-                        ),
-                    ],
-                  ),
+            child: _suggestions(scheme, results),
           ),
       ],
+    );
+  }
+
+  /// Təkliflər: əvvəl tərəfdaş mağazalar, sonra xəritədəki bütün məkanlar.
+  Widget _suggestions(ColorScheme scheme, List<Business> results) {
+    final places = _places;
+    if (results.isEmpty &&
+        places.isEmpty &&
+        !_placesLoading &&
+        _placesError == null) {
+      return ListTile(
+        dense: true,
+        leading: const Icon(Icons.search_off),
+        title: Text(context.tr('map.searchEmpty')),
+      );
+    }
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: 320),
+      child: ListView(
+        shrinkWrap: true,
+        padding: EdgeInsets.zero,
+        children: <Widget>[
+          if (results.isNotEmpty) ...<Widget>[
+            _sectionLabel(context.tr('map.storesSection')),
+            for (final business in results)
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.storefront, color: scheme.primary),
+                title: Text(
+                  business.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  [business.category, business.address]
+                      .where((e) => e.isNotEmpty)
+                      .join(' • '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => _selectPlace(business),
+              ),
+          ],
+          if (_placesLoading)
+            ListTile(
+              dense: true,
+              leading: const SizedBox(
+                height: 18,
+                width: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              title: Text(context.tr('map.placeSearching')),
+            )
+          else if (places.isNotEmpty) ...<Widget>[
+            _sectionLabel(context.tr('map.placesSection')),
+            for (final place in places)
+              ListTile(
+                dense: true,
+                leading: Icon(Icons.place_outlined, color: scheme.secondary),
+                title: Text(
+                  place.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                subtitle: Text(
+                  place.detail,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () => _selectPlaceResult(place),
+              ),
+          ],
+          if (!_placesLoading && _placesError != null)
+            ListTile(
+              dense: true,
+              leading: Icon(Icons.cloud_off, color: scheme.error),
+              title: Text(
+                context.tr('map.placeSearchFailed'),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _sectionLabel(String text) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Text(
+        text,
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              fontWeight: FontWeight.bold,
+              letterSpacing: 0.6,
+            ),
+      ),
+    );
+  }
+
+  Widget _placeCard(ColorScheme scheme) {
+    final place = _selectedPlace!;
+    return Card(
+      elevation: 4,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+        child: Row(
+          children: <Widget>[
+            Icon(Icons.place, color: scheme.secondary, size: 30),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    place.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    <String>[
+                      if (place.detail.isNotEmpty) place.detail,
+                      '${place.latitude.toStringAsFixed(5)}, '
+                          '${place.longitude.toStringAsFixed(5)}',
+                    ].join(' • '),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: context.tr('map.placeRoute'),
+              onPressed: () => _buildRoute(
+                LatLng(place.latitude, place.longitude),
+                place.name,
+              ),
+              icon: const Icon(Icons.directions),
+            ),
+            IconButton(
+              tooltip: context.tr('map.placeClose'),
+              onPressed: () => setState(() => _selectedPlace = null),
+              icon: const Icon(Icons.close),
+            ),
+          ],
+        ),
+      ),
     );
   }
 

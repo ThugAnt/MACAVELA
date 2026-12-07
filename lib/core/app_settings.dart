@@ -803,5 +803,209 @@ class AppStrings {
       AppLanguage.ru:
           'Приложение MACAVELA позволяет гидам отслеживать комиссию, полученную от партнёрских магазинов.\n\n1. Баланс и данные чеков в приложении носят информационный характер; официальные расчёты выполняются на сервере.\n\n2. Аккаунт гида активируется только после одобрения администратором. Защита и правильное использование личных данных — обязанность пользователя.\n\n3. Показываются только последние 8 цифр платёжной карты туриста; полные данные карты не хранятся.\n\n4. Используя приложение, вы соглашаетесь с правилами оплаты, комиссии и конфиденциальности.',
     },
+
+    // Nağdlaşdırma
+    'cashout.title': {
+      AppLanguage.az: 'Nağdlaşdırma',
+      AppLanguage.en: 'Cash out',
+      AppLanguage.ru: 'Вывод средств',
+    },
+    'cashout.button': {
+      AppLanguage.az: 'Nağdlaşdırma',
+      AppLanguage.en: 'Cash out',
+      AppLanguage.ru: 'Вывести средства',
+    },
+    'cashout.cardInfo': {
+      AppLanguage.az: 'Kart məlumatları',
+      AppLanguage.en: 'Card details',
+      AppLanguage.ru: 'Данные карты',
+    },
+    'cashout.amount': {
+      AppLanguage.az: 'Məbləğ (AZN)',
+      AppLanguage.en: 'Amount (AZN)',
+      AppLanguage.ru: 'Сумма (AZN)',
+    },
+    'cashout.cardNumber': {
+      AppLanguage.az: 'Kart nömrəsi (16 rəqəm)',
+      AppLanguage.en: 'Card number (16 digits)',
+      AppLanguage.ru: 'Номер карты (16 цифр)',
+    },
+    'cashout.expiry': {
+      AppLanguage.az: 'Bitmə müddəti (AA/İİ)',
+      AppLanguage.en: 'Expiry date (MM/YY)',
+      AppLanguage.ru: 'Срок действия (ММ/ГГ)',
+    },
+    'cashout.sendCode': {
+      AppLanguage.az: 'Kodu göndər',
+      AppLanguage.en: 'Send the code',
+      AppLanguage.ru: 'Отправить код',
+    },
+    'cashout.note': {
+      AppLanguage.az:
+          'Kodu göndərdikdən sonra kart sahibinin nömrəsinə 4 rəqəmli bildiriş gələcək. Nağdlaşdırma yalnız kod təsdiqləndikdən sonra tamamlanır.',
+      AppLanguage.en:
+          'After sending, a 4-digit notification goes to the card holder’s phone. The cash out is completed only after the code is confirmed.',
+      AppLanguage.ru:
+          'После отправки на телефон владельца карты придёт 4-значное уведомление. Вывод завершается только после подтверждения кода.',
+    },
+    'cashout.invalidCard': {
+      AppLanguage.az: 'Kart nömrəsi 16 rəqəm olmalıdır.',
+      AppLanguage.en: 'The card number must be 16 digits.',
+      AppLanguage.ru: 'Номер карты должен состоять из 16 цифр.',
+    },
+    'cashout.invalidExpiry': {
+      AppLanguage.az:
+          'Bitmə müddəti AA/İİ formatında olmalı və keçmişdə qalmamalıdır.',
+      AppLanguage.en:
+          'The expiry must be in MM/YY format and not in the past.',
+      AppLanguage.ru:
+          'Срок действия должен быть в формате ММ/ГГ и не в прошлом.',
+    },
+    'cashout.invalidAmount': {
+      AppLanguage.az:
+          'Məbləğ müsbət olmalı və mövcud balansdan çox olmamalıdır.',
+      AppLanguage.en:
+          'The amount must be positive and not more than the available balance.',
+      AppLanguage.ru:
+          'Сумма должна быть положительной и не превышать доступный баланс.',
+    },
+    'cashout.sent': {
+      AppLanguage.az: 'Kart sahibinə 4 rəqəmli bildiriş göndərildi.',
+      AppLanguage.en: 'A 4-digit notification was sent to the card holder.',
+      AppLanguage.ru:
+          'Владельцу карты отправлено 4-значное уведомление.',
+    },
+    'cashout.notification': {
+      AppLanguage.az:
+          'Bildiriş (test rejimi: SMS şlüzü qoşulmayıb, kod burada göstərilir):',
+      AppLanguage.en:
+          'Notification (test mode: no SMS gateway is connected, the code is shown here):',
+      AppLanguage.ru:
+          'Уведомление (тестовый режим: SMS-шлюз не подключён, код показан здесь):',
+    },
+    'cashout.codeIs': {
+      AppLanguage.az: 'Təsdiq kodu: {code}',
+      AppLanguage.en: 'Confirmation code: {code}',
+      AppLanguage.ru: 'Код подтверждения: {code}',
+    },
+    'cashout.code': {
+      AppLanguage.az: 'Təsdiq kodu (4 rəqəm)',
+      AppLanguage.en: 'Confirmation code (4 digits)',
+      AppLanguage.ru: 'Код подтверждения (4 цифры)',
+    },
+    'cashout.confirm': {
+      AppLanguage.az: 'Təsdiqlə və nağdlaşdır',
+      AppLanguage.en: 'Confirm and cash out',
+      AppLanguage.ru: 'Подтвердить и вывести',
+    },
+    'cashout.resend': {
+      AppLanguage.az: 'Kodu yenidən göndər',
+      AppLanguage.en: 'Resend the code',
+      AppLanguage.ru: 'Отправить код снова',
+    },
+    'cashout.resent': {
+      AppLanguage.az: 'Yeni kod göndərildi.',
+      AppLanguage.en: 'A new code was sent.',
+      AppLanguage.ru: 'Новый код отправлен.',
+    },
+    'cashout.wrongCode': {
+      AppLanguage.az: 'Kod yanlışdır. Yenidən yoxlayın.',
+      AppLanguage.en: 'The code is incorrect. Please check it again.',
+      AppLanguage.ru: 'Неверный код. Проверьте ещё раз.',
+    },
+    'cashout.done': {
+      AppLanguage.az: 'Nağdlaşdırma tamamlandı',
+      AppLanguage.en: 'Cash out completed',
+      AppLanguage.ru: 'Вывод средств выполнен',
+    },
+    'cashout.doneBody': {
+      AppLanguage.az: '{amount} məbləğində vəsait {card} kartına göndərildi.',
+      AppLanguage.en: '{amount} was sent to the card {card}.',
+      AppLanguage.ru: 'Сумма {amount} отправлена на карту {card}.',
+    },
+    'cashout.close': {
+      AppLanguage.az: 'Bağla',
+      AppLanguage.en: 'Close',
+      AppLanguage.ru: 'Закрыть',
+    },
+    'cashout.newRequest': {
+      AppLanguage.az: 'Yeni nağdlaşdırma',
+      AppLanguage.en: 'New cash out',
+      AppLanguage.ru: 'Новый вывод',
+    },
+    'cashout.history': {
+      AppLanguage.az: 'Nağdlaşdırma tarixçəsi',
+      AppLanguage.en: 'Cash out history',
+      AppLanguage.ru: 'История выводов',
+    },
+    'cashout.historyEmpty': {
+      AppLanguage.az: 'Hələ nağdlaşdırma aparılmayıb.',
+      AppLanguage.en: 'No cash out has been made yet.',
+      AppLanguage.ru: 'Выводов пока не было.',
+    },
+    'cashout.withdrawn': {
+      AppLanguage.az: 'Nağdlaşdırılıb',
+      AppLanguage.en: 'Cashed out',
+      AppLanguage.ru: 'Выведено',
+    },
+
+    // Çek axtarışı və PDF
+    'receipts.searchHint': {
+      AppLanguage.az: 'Çeklərdə axtar: mağaza, turist, məhsul',
+      AppLanguage.en: 'Search receipts: store, tourist, product',
+      AppLanguage.ru: 'Поиск чеков: магазин, турист, товар',
+    },
+    'receipts.searchClear': {
+      AppLanguage.az: 'Axtarışı təmizlə',
+      AppLanguage.en: 'Clear the search',
+      AppLanguage.ru: 'Очистить поиск',
+    },
+    'receipts.noMatch': {
+      AppLanguage.az: 'Axtarışa uyğun çek tapılmadı.',
+      AppLanguage.en: 'No receipts match your search.',
+      AppLanguage.ru: 'По запросу чеки не найдены.',
+    },
+    'receipts.pdf': {
+      AppLanguage.az: 'PDF kimi yüklə',
+      AppLanguage.en: 'Download as PDF',
+      AppLanguage.ru: 'Скачать как PDF',
+    },
+    'receipts.pdfAll': {
+      AppLanguage.az: 'Çekləri PDF kimi yüklə',
+      AppLanguage.en: 'Download receipts as PDF',
+      AppLanguage.ru: 'Скачать чеки в PDF',
+    },
+    'receipts.pdfEmpty': {
+      AppLanguage.az: 'Yükləmək üçün çek yoxdur.',
+      AppLanguage.en: 'There are no receipts to download.',
+      AppLanguage.ru: 'Нет чеков для скачивания.',
+    },
+    'receipts.pdfFailed': {
+      AppLanguage.az: 'PDF hazırlanmadı: {error}',
+      AppLanguage.en: 'Could not create the PDF: {error}',
+      AppLanguage.ru: 'Не удалось создать PDF: {error}',
+    },
+    'pdf.subtitle': {
+      AppLanguage.az: 'Bələdçi çekləri',
+      AppLanguage.en: 'Guide receipts',
+      AppLanguage.ru: 'Чеки гида',
+    },
+
+    // Xəritədə məkan axtarışı
+    'map.searchHint': {
+      AppLanguage.az: 'Məkan axtar: mağaza, kateqoriya, ünvan',
+      AppLanguage.en: 'Search places: store, category, address',
+      AppLanguage.ru: 'Поиск мест: магазин, категория, адрес',
+    },
+    'map.searchClear': {
+      AppLanguage.az: 'Axtarışı təmizlə',
+      AppLanguage.en: 'Clear the search',
+      AppLanguage.ru: 'Очистить поиск',
+    },
+    'map.searchEmpty': {
+      AppLanguage.az: 'Uyğun məkan tapılmadı.',
+      AppLanguage.en: 'No matching place was found.',
+      AppLanguage.ru: 'Подходящих мест не найдено.',
+    },
   };
 }

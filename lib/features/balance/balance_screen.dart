@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../core/async_view.dart';
 import '../../core/money.dart';
+import '../../data/cash_out_store.dart';
 import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
 import '../../models/guide_balance.dart';
+import 'cash_out_screen.dart';
 import 'transactions_screen.dart';
 
 class BalanceScreen extends StatelessWidget {
@@ -17,23 +19,43 @@ class BalanceScreen extends StatelessWidget {
       child: AsyncView<GuideBalance>(
         load: Repository.balance,
         builder: (context, b) {
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-            children: [
-              _BankCard(balance: b.available),
-              const SizedBox(height: 16),
-              Card(
-                child: Column(
-                  children: [
-                    ListTile(
-                      leading: const Icon(Icons.account_balance_wallet_outlined),
-                      title: Text(context.tr('balance.available')),
-                      trailing: Text(
-                        b.available.toString(),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
-                      ),
-                    ),
-                    const Divider(height: 1),
+          return ValueListenableBuilder<List<CashOutRequest>>(
+            valueListenable: CashOutStore.requests,
+            builder: (context, _, __) {
+              final available = CashOutStore.availableFrom(b.available);
+              final withdrawn = CashOutStore.withdrawnQepik;
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  _BankCard(balance: available),
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => CashOutScreen(available: available),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.payments_outlined),
+                    label: Text(context.tr('cashout.button')),
+                  ),
+                  const SizedBox(height: 16),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(
+                            Icons.account_balance_wallet_outlined,
+                          ),
+                          title: Text(context.tr('balance.available')),
+                          trailing: Text(
+                            available.toString(),
+                            style:
+                                const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        const Divider(height: 1),
                     _AmountTile(
                       icon: Icons.hourglass_empty,
                       label: context.tr('balance.pending'),
@@ -56,17 +78,41 @@ class BalanceScreen extends StatelessWidget {
                       filter: TransactionFilter.cancelled,
                     ),
                     const Divider(height: 1),
-                    _AmountTile(
-                      icon: Icons.summarize_outlined,
-                      label: context.tr('balance.total'),
-                      amount: b.totalEarned,
-                      title: context.tr('balance.totalTitle'),
-                      filter: TransactionFilter.total,
+                        _AmountTile(
+                          icon: Icons.summarize_outlined,
+                          label: context.tr('balance.total'),
+                          amount: b.totalEarned,
+                          title: context.tr('balance.totalTitle'),
+                          filter: TransactionFilter.total,
+                        ),
+                        if (withdrawn > 0) ...[
+                          const Divider(height: 1),
+                          ListTile(
+                            leading:
+                                const Icon(Icons.payments_outlined),
+                            title: Text(context.tr('cashout.withdrawn')),
+                            trailing: Text(
+                              Money(withdrawn).toString(),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            onTap: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) =>
+                                      CashOutScreen(available: available),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ],
                     ),
-                  ],
-                ),
-              ),
-            ],
+                  ),
+                ],
+              );
+            },
           );
         },
       ),

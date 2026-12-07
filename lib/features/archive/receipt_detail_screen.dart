@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
 import '../../models/guide_transaction.dart';
+import 'receipt_pdf.dart';
 
 /// Çekə toxunduqda açılan ətraflı məlumat ekranı.
 class ReceiptDetailScreen extends StatelessWidget {
@@ -16,7 +17,16 @@ class ReceiptDetailScreen extends StatelessWidget {
     final t = transaction;
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('receipt.title'))),
+      appBar: AppBar(
+        title: Text(context.tr('receipt.title')),
+        actions: [
+          IconButton(
+            tooltip: context.tr('receipts.pdf'),
+            onPressed: () => _exportPdf(context),
+            icon: const Icon(Icons.picture_as_pdf_outlined),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -76,6 +86,23 @@ class ReceiptDetailScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _exportPdf(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final language = context.appLanguage;
+    final failedText = context.tr('receipts.pdfFailed', {'error': ''});
+    try {
+      await ReceiptPdf.share(
+        receipts: [transaction],
+        language: language,
+        filename: 'macavela-cek-${transaction.id}.pdf',
+      );
+    } catch (e) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('$failedText$e')),
+      );
+    }
   }
 
   Widget _header(BuildContext context, ColorScheme scheme) {

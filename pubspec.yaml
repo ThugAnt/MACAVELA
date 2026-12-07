@@ -14,6 +14,8 @@ dependencies:
   latlong2: ^0.9.1
   flutter_secure_storage: ^9.2.2
   geolocator: ^13.0.1
+  pdf: ^3.11.1
+  printing: ^5.13.2
 
 dev_dependencies:
   flutter_test:
@@ -22,3 +24,7 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/pdf/font_part_1.txt
+    - assets/pdf/font_part_2.txt
+    - assets/pdf/font_part_3.txt

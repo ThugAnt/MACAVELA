@@ -40,6 +40,10 @@ class _MapScreenState extends State<MapScreen> {
   LatLng? _me;
   bool _locating = false;
 
+  final TextEditingController _searchController = TextEditingController();
+  final FocusNode _searchFocus = FocusNode();
+  String _search = '';
+
   LatLng? _destination;
   String? _destinationLabel;
   bool _walking = false;
@@ -51,6 +55,37 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _load();
+    _searchFocus.addListener(() => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocus.dispose();
+    super.dispose();
+  }
+
+  /// Ad, kateqoriya və ya ünvana görə xəritədəki məkanlar.
+  List<Business> get _searchResults {
+    final query = _search.trim().toLowerCase();
+    if (query.isEmpty) return const <Business>[];
+    return _businesses
+        .where(
+          (b) =>
+              b.name.toLowerCase().contains(query) ||
+              b.category.toLowerCase().contains(query) ||
+              b.address.toLowerCase().contains(query),
+        )
+        .take(6)
+        .toList();
+  }
+
+  void _selectPlace(Business business) {
+    _searchController.text = business.name;
+    _searchFocus.unfocus();
+    setState(() => _search = business.name);
+    _map.move(LatLng(business.latitude, business.longitude), 16);
+    _openBusiness(business);
   }
 
   Future<void> _load() async {
@@ -343,6 +378,8 @@ class _MapScreenState extends State<MapScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  _searchBar(scheme),
+                  const SizedBox(height: 8),
                   _statusBanner(scheme),
                   const Spacer(),
                   Align(alignment: Alignment.centerRight, child: _controls(scheme)),
@@ -356,6 +393,84 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _searchBar(ColorScheme scheme) {
+    final results = _searchResults;
+    final showSuggestions =
+        _searchFocus.hasFocus && _search.trim().isNotEmpty;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _searchController,
+          focusNode: _searchFocus,
+          textInputAction: TextInputAction.search,
+          onChanged: (value) => setState(() => _search = value),
+          onSubmitted: (_) {
+            final matches = _searchResults;
+            if (matches.isNotEmpty) _selectPlace(matches.first);
+          },
+          decoration: InputDecoration(
+            hintText: context.tr('map.searchHint'),
+            prefixIcon: const Icon(Icons.search),
+            suffixIcon: _search.trim().isEmpty
+                ? null
+                : IconButton(
+                    tooltip: context.tr('map.searchClear'),
+                    icon: const Icon(Icons.close),
+                    onPressed: () {
+                      _searchController.clear();
+                      setState(() => _search = '');
+                    },
+                  ),
+            filled: true,
+            fillColor: Theme.of(context).colorScheme.surface,
+            isDense: true,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(28),
+              borderSide: BorderSide.none,
+            ),
+          ),
+        ),
+        if (showSuggestions)
+          Card(
+            margin: const EdgeInsets.only(top: 6),
+            child: results.isEmpty
+                ? ListTile(
+                    dense: true,
+                    leading: const Icon(Icons.search_off),
+                    title: Text(context.tr('map.searchEmpty')),
+                  )
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final business in results)
+                        ListTile(
+                          dense: true,
+                          leading: Icon(
+                            Icons.storefront,
+                            color: scheme.primary,
+                          ),
+                          title: Text(
+                            business.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            [business.category, business.address]
+                                .where((e) => e.isNotEmpty)
+                                .join(' • '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onTap: () => _selectPlace(business),
+                        ),
+                    ],
+                  ),
+          ),
+      ],
     );
   }
 

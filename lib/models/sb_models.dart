@@ -55,6 +55,42 @@ class CommissionRule {
       );
 }
 
+/// Obyektin məhsulu: `business_products` sətri.
+class BizProduct {
+  const BizProduct({
+    required this.name,
+    this.description = '',
+    this.price = 0,
+    this.priceQepik,
+    this.imageUrl = '',
+    this.salesCount = 0,
+  });
+
+  final String name;
+  final String description;
+  final double price;
+  final int? priceQepik;
+  final String imageUrl;
+  final int salesCount;
+
+  String get priceText {
+    final qepik = priceQepik;
+    if (qepik != null) {
+      return '${(qepik / 100).toStringAsFixed(2)} AZN';
+    }
+    return '${price.toStringAsFixed(2)} AZN';
+  }
+
+  factory BizProduct.fromJson(Map<String, dynamic> j) => BizProduct(
+        name: (j['name'] ?? '').toString(),
+        description: (j['description'] ?? '').toString(),
+        price: asDouble(j['price']),
+        priceQepik: (j['price_qepik'] as num?)?.toInt(),
+        imageUrl: (j['image_url'] ?? '').toString(),
+        salesCount: (j['sales_count'] as num?)?.toInt() ?? 0,
+      );
+}
+
 /// Obyekt: `businesses` sətri (+ ən son aktiv komissiya qaydası).
 class Biz {
   const Biz({
@@ -70,6 +106,7 @@ class Biz {
     this.photoUrl = '',
     this.status = 'active',
     this.rule,
+    this.products = const <BizProduct>[],
   });
 
   final String id;
@@ -84,6 +121,7 @@ class Biz {
   final String photoUrl;
   final String status;
   final CommissionRule? rule;
+  final List<BizProduct> products;
 
   String get commissionLabel => rule?.label ?? 'Komissiya təyin olunmayıb';
 
@@ -102,7 +140,12 @@ class Biz {
     }
   }
 
-  factory Biz.fromJson(Map<String, dynamic> j, {CommissionRule? rule}) => Biz(
+  factory Biz.fromJson(
+    Map<String, dynamic> j, {
+    CommissionRule? rule,
+    List<BizProduct> products = const <BizProduct>[],
+  }) =>
+      Biz(
         id: j['id'].toString(),
         name: (j['name'] ?? '').toString(),
         category: (j['category'] ?? 'other').toString(),
@@ -115,6 +158,35 @@ class Biz {
         photoUrl: (j['photo_url'] ?? '').toString(),
         status: (j['status'] ?? 'active').toString(),
         rule: rule,
+        products: products,
+      );
+}
+
+/// Çekdəki bir məhsul sətri (`transaction_items`).
+class TxnItem {
+  const TxnItem({
+    required this.name,
+    required this.quantity,
+    required this.unitPrice,
+    this.unitPriceQepik,
+  });
+
+  final String name;
+  final int quantity;
+  final double unitPrice;
+  final int? unitPriceQepik;
+
+  double get total {
+    final q = unitPriceQepik;
+    if (q != null) return (q * quantity) / 100;
+    return unitPrice * quantity;
+  }
+
+  factory TxnItem.fromJson(Map<String, dynamic> j) => TxnItem(
+        name: (j['name'] ?? '').toString(),
+        quantity: (j['quantity'] as num?)?.toInt() ?? 1,
+        unitPrice: asDouble(j['unit_price']),
+        unitPriceQepik: (j['unit_price_qepik'] as num?)?.toInt(),
       );
 }
 
@@ -133,6 +205,9 @@ class Txn {
     this.guideName = '',
     this.guideCode = '',
     this.commission,
+    this.touristName = '',
+    this.cardLast8 = '',
+    this.items = const <TxnItem>[],
   });
 
   final String id;
@@ -149,6 +224,24 @@ class Txn {
 
   /// Serverin hesabladığı komissiya (mobil tətbiqdə hesablanmır).
   final double? commission;
+
+  /// Turistin adı və ödəniş kartının yalnız son 8 rəqəmi.
+  final String touristName;
+  final String cardLast8;
+
+  /// Çekdəki məhsullar.
+  final List<TxnItem> items;
+
+  /// "•••• •••• 1234 5678"
+  String get maskedCard {
+    if (cardLast8.length < 8) return cardLast8;
+    return '•••• •••• ${cardLast8.substring(0, 4)} ${cardLast8.substring(4)}';
+  }
+
+  String get shortCard {
+    if (cardLast8.length < 4) return cardLast8;
+    return '•••• ${cardLast8.substring(cardLast8.length - 4)}';
+  }
 
   String get statusLabel {
     switch (status) {
@@ -181,6 +274,8 @@ class Txn {
       receiptRef: (j['receipt_ref'] ?? '').toString(),
       rejectReason: (j['reject_reason'] ?? '').toString(),
       createdAt: DateTime.tryParse('${j['created_at'] ?? ''}'),
+      touristName: (j['tourist_name'] ?? '').toString(),
+      cardLast8: (j['card_last8'] ?? '').toString(),
     );
   }
 
@@ -189,6 +284,7 @@ class Txn {
     String? guideName,
     String? guideCode,
     double? commission,
+    List<TxnItem>? items,
   }) =>
       Txn(
         id: id,
@@ -203,6 +299,9 @@ class Txn {
         guideName: guideName ?? this.guideName,
         guideCode: guideCode ?? this.guideCode,
         commission: commission ?? this.commission,
+        touristName: touristName,
+        cardLast8: cardLast8,
+        items: items ?? this.items,
       );
 }
 

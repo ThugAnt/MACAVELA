@@ -3,10 +3,11 @@ import 'package:flutter/material.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
-/// Balans, gözləyən məbləğlər və çıxarış sorğusu.
+/// Balans, bələdçi kartı, çıxarış sorğusu və son əməliyyatlar.
 class WalletScreen extends StatefulWidget {
-  const WalletScreen({super.key, required this.onRefreshMe});
+  const WalletScreen({super.key, required this.me, required this.onRefreshMe});
 
+  final GuideInfo me;
   final Future<void> Function() onRefreshMe;
 
   @override
@@ -16,12 +17,14 @@ class WalletScreen extends StatefulWidget {
 class _WalletScreenState extends State<WalletScreen> {
   late Future<Balance> _balance = Api.balance();
   late Future<List<Txn>> _txns = Api.guideTransactions();
+  late Future<List<Map<String, dynamic>>> _payouts = Api.payouts();
   String _period = 'all';
 
   void _reload() {
     setState(() {
       _balance = Api.balance();
       _txns = Api.guideTransactions();
+      _payouts = Api.payouts();
     });
   }
 
@@ -40,7 +43,8 @@ class _WalletScreenState extends State<WalletScreen> {
   }
 
   Future<void> _requestPayout(Balance b) async {
-    final text = TextEditingController(text: b.available.toStringAsFixed(2));
+    final text =
+        TextEditingController(text: b.available.toStringAsFixed(2));
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -97,8 +101,20 @@ class _WalletScreenState extends State<WalletScreen> {
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  String _payoutStatus(Object? status) {
+    switch ('$status') {
+      case 'paid':
+        return 'Ödənilib';
+      case 'processing':
+        return 'İcradadır';
+      case 'failed':
+        return 'Alınmadı';
+      default:
+        return 'Sorğu göndərilib';
+    }
   }
 
   @override
@@ -162,6 +178,8 @@ class _WalletScreenState extends State<WalletScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
+                _GuideCard(me: widget.me),
+                const SizedBox(height: 14),
                 Row(
                   children: [
                     Expanded(
@@ -218,14 +236,46 @@ class _WalletScreenState extends State<WalletScreen> {
                   ),
                 ),
                 const SizedBox(height: 26),
-                Row(
-                  children: [
-                    Text('Son əməliyyatlar',
-                        style: theme.textTheme.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700)),
-                    const Spacer(),
-                  ],
+                Text('Çıxarış sorğuları',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                FutureBuilder<List<Map<String, dynamic>>>(
+                  future: _payouts,
+                  builder: (context, p) {
+                    if (p.connectionState == ConnectionState.waiting) {
+                      return const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+                    final list = p.data ?? const <Map<String, dynamic>>[];
+                    if (list.isEmpty) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Text('Hələ çıxarış sorğusu yoxdur.'),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final item in list.take(5))
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.savings_outlined),
+                            title: Text(moneyText(item['amount'])),
+                            subtitle: Text(
+                              '${dateText(DateTime.tryParse('${item['created_at'] ?? ''}'))} · '
+                              '${_payoutStatus(item['status'])}',
+                            ),
+                          ),
+                      ],
+                    );
+                  },
                 ),
+                const SizedBox(height: 18),
+                Text('Son əməliyyatlar',
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
@@ -278,6 +328,103 @@ class _WalletScreenState extends State<WalletScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Bələdçinin rəqəmsal kartı: real ad, bələdçi kodu və əlaqə məlumatı.
+class _GuideCard extends StatelessWidget {
+  const _GuideCard({required this.me});
+
+  final GuideInfo me;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF0B1F3A), Color(0xFF24476B)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.travel_explore, color: Colors.white),
+              const SizedBox(width: 8),
+              Text('MACAVELA BƏLƏDÇİ KARTI',
+                  style: theme.textTheme.labelMedium
+                      ?.copyWith(color: Colors.white70, letterSpacing: 1)),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Text(
+            me.fullName.isEmpty ? 'Ad qeyd olunmayıb' : me.fullName,
+            style: theme.textTheme.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _CardField(
+                  label: 'Bələdçi kodu',
+                  value: me.guideCode.isEmpty ? '—' : me.guideCode,
+                ),
+              ),
+              Expanded(
+                child: _CardField(
+                  label: 'Telefon',
+                  value: me.phone.isEmpty ? '—' : me.phone,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              const Icon(Icons.verified_user_outlined,
+                  size: 16, color: Colors.white70),
+              const SizedBox(width: 6),
+              Text(
+                me.verificationLabel,
+                style: const TextStyle(color: Colors.white),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CardField extends StatelessWidget {
+  const _CardField({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: const TextStyle(color: Colors.white60, fontSize: 11)),
+        const SizedBox(height: 3),
+        Text(value,
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w600)),
+      ],
     );
   }
 }

@@ -37,6 +37,7 @@ class ManagedUser {
     this.verification = 'pending',
     this.status = 'active',
     this.validUntil,
+    this.avatarUrl = '',
   });
 
   final String userId;
@@ -48,6 +49,9 @@ class ManagedUser {
   final String verification;
   final String status;
   final DateTime? validUntil;
+
+  /// Profil kartındakı şəkil (admin redaktə edir).
+  final String avatarUrl;
 
   bool get frozen => status == 'frozen';
   bool get deleted => status == 'deleted';
@@ -98,6 +102,74 @@ class ExtensionRequest {
 
   String get message =>
       '"$displayName" adlı istifadəçi +1 illik bələdçilik tələb edir.';
+}
+
+/// Admin siyahısındakı mağazanın məhsulu.
+class AdminProduct {
+  const AdminProduct({
+    required this.id,
+    this.name = '',
+    this.description = '',
+    this.priceQepik = 0,
+    this.imageUrl = '',
+  });
+
+  final String id;
+  final String name;
+  final String description;
+  final int priceQepik;
+  final String imageUrl;
+
+  String get priceText => '${(priceQepik / 100).toStringAsFixed(2)} AZN';
+}
+
+/// Admin siyahısındakı mağaza (`businesses` sətri).
+class AdminBusiness {
+  const AdminBusiness({
+    required this.id,
+    this.name = '',
+    this.category = '',
+    this.address = '',
+    this.description = '',
+    this.photoUrl = '',
+    this.status = 'active',
+    this.products = const <AdminProduct>[],
+  });
+
+  final String id;
+  final String name;
+  final String category;
+  final String address;
+  final String description;
+  final String photoUrl;
+  final String status;
+  final List<AdminProduct> products;
+
+  bool get frozen => status == 'frozen';
+  bool get deleted => status == 'deleted';
+
+  String get statusLabel {
+    switch (status) {
+      case 'frozen':
+        return 'Dondurulub';
+      case 'deleted':
+        return 'Silinib';
+      default:
+        return 'Aktiv';
+    }
+  }
+
+  AdminBusiness copyWith({List<AdminProduct>? products, String? status}) =>
+      AdminBusiness(
+        id: id,
+        name: name,
+        category: category,
+        address: address,
+        description: description,
+        photoUrl: photoUrl,
+        status: status ?? this.status,
+        products: products ?? this.products,
+      );
 }
 
 /// Yeni mağaza əlavə edilərkən göndərilən məhsul.
@@ -202,13 +274,18 @@ class AdminApi {
   static Future<List<ManagedUser>> users() async {
     List<dynamic> profileRows;
     try {
-      profileRows = await _db
-          .from('profiles')
-          .select('id, full_name, email, phone, role, status');
+      profileRows = await _db.from('profiles').select(
+          'id, full_name, email, phone, role, status, avatar_url');
     } catch (_) {
-      profileRows = await _db
-          .from('profiles')
-          .select('id, full_name, email, phone, role');
+      try {
+        profileRows = await _db
+            .from('profiles')
+            .select('id, full_name, email, phone, role, status');
+      } catch (_) {
+        profileRows = await _db
+            .from('profiles')
+            .select('id, full_name, email, phone, role');
+      }
     }
 
     final Map<String, Map<String, dynamic>> guides = {};
@@ -245,11 +322,19 @@ class AdminApi {
         verification: (guide?['verification'] ?? 'pending').toString(),
         status: (row['status'] ?? 'active').toString(),
         validUntil: DateTime.tryParse('${guide?['valid_until'] ?? ''}'),
+        avatarUrl: (row['avatar_url'] ?? '').toString(),
       );
     }).toList()
       ..sort((a, b) =>
           a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
     return list;
+  }
+
+  /// İstifadəçinin profil kartı şəklini dəyişir və ya silir (`''`).
+  static Future<void> setUserAvatar(String userId, String url) async {
+    await _db
+        .from('profiles')
+        .update({'avatar_url': url.trim()}).eq('id', userId);
   }
 
   /// Hesabı dondurur (`frozen`) və ya yenidən aktiv edir (`active`).
@@ -334,6 +419,118 @@ class AdminApi {
     await _db.from('guide_extension_requests').update({
       'status': approved ? 'approved' : 'rejected',
     }).eq('id', request.id);
+  }
+
+  /// Admin üçün bütün mağazalar (dondurulmuş və silinmişlər də).
+  static Future<List<AdminBusiness>> businesses() async {
+    final rows = await _db.from('businesses').select();
+
+    final Map<String, List<AdminProduct>> products = {};
+    try {
+      final productRows = await _db
+          .from('business_products')
+          .select('id, business_id, name, description, price_qepik, image_url');
+      for (final p in productRows) {
+        final bid = (p['business_id'] ?? '').toString();
+        if (bid.isEmpty) continue;
+        products.putIfAbsent(bid, () => <AdminProduct>[]).add(
+              AdminProduct(
+                id: (p['id'] ?? '').toString(),
+                name: (p['name'] ?? '').toString(),
+                description: (p['description'] ?? '').toString(),
+                priceQepik: (p['price_qepik'] as num?)?.toInt() ?? 0,
+                imageUrl: (p['image_url'] ?? '').toString(),
+              ),
+            );
+      }
+    } catch (_) {
+      // Məhsullar oxunmadı — mağazalar yenə göstərilir.
+    }
+
+    final list = rows
+        .map<AdminBusiness>((r) {
+          final id = (r['id'] ?? '').toString();
+          return AdminBusiness(
+            id: id,
+            name: (r['name'] ?? '').toString(),
+            category: (r['category'] ?? '').toString(),
+            address: (r['address'] ?? '').toString(),
+            description: (r['description'] ?? '').toString(),
+            photoUrl: (r['photo_url'] ?? r['image_url'] ?? '').toString(),
+            status: (r['status'] ?? 'active').toString(),
+            products: products[id] ?? const <AdminProduct>[],
+          );
+        })
+        .toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    return list;
+  }
+
+  /// Mağazanı dondurur, aktiv edir və ya silir (`active`|`frozen`|`deleted`).
+  static Future<void> setBusinessStatus(
+    String businessId, {
+    required String status,
+  }) async {
+    await _db
+        .from('businesses')
+        .update({'status': status}).eq('id', businessId);
+  }
+
+  /// Mağazanın əsas şəklini dəyişir.
+  static Future<void> setBusinessPhoto(String businessId, String url) async {
+    await _db
+        .from('businesses')
+        .update({'photo_url': url.trim()}).eq('id', businessId);
+  }
+
+  /// Mağazaya yeni məhsul əlavə edir.
+  static Future<AdminProduct> addProduct({
+    required String businessId,
+    required String name,
+    String description = '',
+    int priceQepik = 0,
+    String imageUrl = '',
+  }) async {
+    final row = await _db
+        .from('business_products')
+        .insert({
+          'business_id': businessId,
+          'name': name.trim(),
+          'description': description.trim(),
+          'price_qepik': priceQepik,
+          'image_url': imageUrl.trim(),
+          'sales_count': 0,
+        })
+        .select()
+        .single();
+    return AdminProduct(
+      id: (row['id'] ?? '').toString(),
+      name: name.trim(),
+      description: description.trim(),
+      priceQepik: priceQepik,
+      imageUrl: imageUrl.trim(),
+    );
+  }
+
+  /// Məhsulu redaktə edir.
+  static Future<void> updateProduct(
+    String productId, {
+    required String name,
+    String description = '',
+    int priceQepik = 0,
+    String imageUrl = '',
+  }) async {
+    await _db.from('business_products').update({
+      'name': name.trim(),
+      'description': description.trim(),
+      'price_qepik': priceQepik,
+      'image_url': imageUrl.trim(),
+    }).eq('id', productId);
+  }
+
+  /// Məhsulu silir.
+  static Future<void> deleteProduct(String productId) async {
+    await _db.from('business_products').delete().eq('id', productId);
   }
 
   /// Yeni mağazanı (və məhsullarını) serverə yazır.

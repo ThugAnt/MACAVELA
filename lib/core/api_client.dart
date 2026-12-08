@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
-import 'prefs.dart';
-
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});
 
@@ -24,14 +22,8 @@ class ApiClient {
   /// flutter run --dart-define=API_BASE_URL=https://...
   static const String baseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// Administrator üçün lokal giriş. Bu iki dəyər backend-ə sorğu
-  /// göndərmədən birbaşa tətbiqə giriş verir.
-  static const String adminIdentifier = 'admin123';
-  static const String adminPassword = 'admin456';
-
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _tokenKey = 'access_token';
-  static const String _adminKey = 'admin_session_v1';
 
   final ValueNotifier<bool> loggedIn = ValueNotifier<bool>(false);
   String? _token;
@@ -39,8 +31,13 @@ class ApiClient {
 
   bool get isConfigured => baseUrl.isNotEmpty;
 
-  /// Administrator girişi ilə daxil olunubsa true.
+  /// Administrator hüququ serverdən gələn rola görə verilir.
   bool get isAdmin => _admin;
+
+  /// Serverdən gələn rolu tətbiqə ötürür (`profiles.role`).
+  void applyServerRole(String? role) {
+    _admin = role == 'admin' || role == 'super_admin';
+  }
 
   Future<void> loadToken() async {
     try {
@@ -48,25 +45,11 @@ class ApiClient {
     } catch (_) {
       _token = null;
     }
-    _admin = Prefs.getBool(_adminKey);
-    loggedIn.value = _token != null || _admin;
-  }
-
-  /// Administrator girişi: serverə sorğu göndərilmir. Seçim telefonda
-  /// saxlanılır ki, tətbiq bağlanıb açılanda admin sessiyası qalsın.
-  Future<void> loginAdmin() async {
-    _admin = true;
-    _token = null;
-    await Prefs.setBool(_adminKey, true);
-    loggedIn.value = true;
+    _admin = false;
+    loggedIn.value = _token != null;
   }
 
   Future<void> login(String identifier, String password) async {
-    if (identifier == adminIdentifier && password == adminPassword) {
-      await loginAdmin();
-      return;
-    }
-
     final dynamic data;
     try {
       data = await _send('POST', '/auth/login',
@@ -94,7 +77,6 @@ class ApiClient {
     try {
       await _storage.delete(key: _tokenKey);
     } catch (_) {}
-    await Prefs.setBool(_adminKey, false);
     loggedIn.value = false;
   }
 

@@ -23,13 +23,38 @@ class HomeGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<AuthState>(
-      stream: Supabase.instance.client.auth.onAuthStateChange,
-      builder: (context, snapshot) {
-        final session = snapshot.data?.session ??
-            Supabase.instance.client.auth.currentSession;
-        if (session == null) return const AuthScreen();
-        return _RoleLoader(key: ValueKey(session.user.id));
+    return ValueListenableBuilder<bool>(
+      valueListenable: ApiClient.instance.loggedIn,
+      builder: (context, loggedIn, _) {
+        // Lokal admin girişi (admin123 / admin456): server sessiyası tələb olunmur.
+        if (ApiClient.instance.isAdmin) {
+          GuideProfile.sync(const GuideInfo(
+            fullName: 'Administrator',
+            email: 'admin123',
+            role: 'admin',
+            verification: 'verified',
+          ));
+          return AppShell(
+            me: const GuideInfo(
+              fullName: 'Administrator',
+              email: 'admin123',
+              role: 'admin',
+              verification: 'verified',
+            ),
+            isAdmin: true,
+            onRefreshMe: () async {},
+          );
+        }
+
+        return StreamBuilder<AuthState>(
+          stream: Supabase.instance.client.auth.onAuthStateChange,
+          builder: (context, snapshot) {
+            final session = snapshot.data?.session ??
+                Supabase.instance.client.auth.currentSession;
+            if (session == null) return const AuthScreen();
+            return _RoleLoader(key: ValueKey(session.user.id));
+          },
+        );
       },
     );
   }
@@ -51,11 +76,6 @@ class _RoleLoaderState extends State<_RoleLoader> {
     ApiClient.instance.applyServerRole(me.role);
     GuideProfile.sync(me);
     return me;
-  }
-
-  Future<void> _reload() async {
-    setState(() => _future = _load());
-    await _future;
   }
 
   @override
@@ -88,6 +108,11 @@ class _RoleLoaderState extends State<_RoleLoader> {
         return AppShell(me: me, isAdmin: isAdmin, onRefreshMe: _reload);
       },
     );
+  }
+
+  Future<void> _reload() async {
+    setState(() => _future = _load());
+    await _future;
   }
 }
 
@@ -235,37 +260,77 @@ class _PendingApprovalScreen extends StatelessWidget {
   }
 }
 
-class _ErrorScreen extends StatelessWidget {
-  const _ErrorScreen({required this.message, required this.onRetry});
+/// Hesabı hələ admin tərəfindən təsdiqlənməmiş istifadəçi üçün ekran.
+class _PendingApprovalScreen extends StatelessWidget {
+  const _PendingApprovalScreen({required this.me, required this.onRefresh});
 
-  final String message;
-  final Future<void> Function() onRetry;
+  final GuideInfo me;
+  final Future<void> Function() onRefresh;
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final rejected = me.verification == 'rejected';
     return Scaffold(
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              const Icon(Icons.cloud_off_outlined, size: 56),
-              const SizedBox(height: 16),
-              Text(message, textAlign: TextAlign.center),
-              const SizedBox(height: 20),
-              FilledButton(onPressed: onRetry, child: const Text('Yenidən')),
-              TextButton(
-                onPressed: () async {
-                  await Api.signOut();
-                  ApiClient.instance.logout();
-                },
-                child: const Text('Çıxış'),
-              ),
-            ],
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  rejected ? Icons.block : Icons.hourglass_top,
+                  size: 64,
+                  color: rejected ? scheme.error : scheme.primary,
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  rejected ? 'Hesab rədd edilib' : 'Hesab təsdiqi gözləyir',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  rejected
+                      ? 'Hesab sorğunuz rədd edilib. Administratorla əlaqə saxlayın.'
+                      : 'Hesabınız yaradılıb. Administrator təsdiqindən sonra tətbiqin bütün bölmələri açılacaq.',
+                  textAlign: TextAlign.center,
+                ),
+                if (me.fullName.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  Text(
+                    '${me.fullName} • ${me.email}',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ],
+                const SizedBox(height: 18),
+                const SizedBox(height: 24),
+                FilledButton.icon(
+                  onPressed: onRefresh,
+                  icon: const Icon(Icons.refresh),
+                  label: Text('Yenilə'),
+                ),
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () async {
+                    await Api.signOut();
+                    ApiClient.instance.logout();
+                  },
+                  child: Text(context.tr('profile.logout')),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 }
+
+/// Hesabı hələ admin tərəfindən təsdiqlənməmiş istifadəçi üçün ekran.
+// ... (file continues)

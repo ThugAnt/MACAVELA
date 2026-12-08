@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/api_client.dart';
 import '../../data/supabase_api.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
@@ -33,6 +34,20 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
+    // Admin girişi: admin123 / admin456. Serverə sorğu göndərilmir.
+    if (!_register &&
+        _email.text.trim() == ApiClient.adminIdentifier &&
+        _password.text == ApiClient.adminPassword) {
+      setState(() {
+        _busy = true;
+        _error = null;
+        _info = null;
+      });
+      await ApiClient.instance.loginAdmin();
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
+
     // Hər hesab (admin daxil) Supabase serverindən yoxlanılır.
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
@@ -40,6 +55,7 @@ class _AuthScreenState extends State<AuthScreen> {
       _error = null;
       _info = null;
     });
+
     try {
       if (_register) {
         await Api.signUp(

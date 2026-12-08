@@ -94,3 +94,33 @@ create policy macavela_images_admin_update on storage.objects
   for update to authenticated
   using (bucket_id = 'business-images' and public.is_admin())
   with check (bucket_id = 'business-images' and public.is_admin());
+
+-- ------------------------------------------------------------
+-- 5. Profil kartı şəkli (admin redaktə edir)
+-- ------------------------------------------------------------
+alter table public.profiles
+  add column if not exists avatar_url text not null default '';
+
+-- ------------------------------------------------------------
+-- 6. Mağaza və məhsul idarəetməsi (yalnız admin yazır)
+-- ------------------------------------------------------------
+alter table public.businesses
+  add column if not exists status text not null default 'active';
+
+alter table public.businesses
+  add column if not exists photo_url text not null default '';
+
+grant select, insert, update, delete on public.businesses to authenticated;
+grant select, insert, update, delete on public.business_products to authenticated;
+
+drop policy if exists macavela_businesses_admin_write on public.businesses;
+create policy macavela_businesses_admin_write on public.businesses
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists macavela_products_admin_write on public.business_products;
+create policy macavela_products_admin_write on public.business_products
+  for all to authenticated
+  using (public.is_admin())
+  with check (public.is_admin());

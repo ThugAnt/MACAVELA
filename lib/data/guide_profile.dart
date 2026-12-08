@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../core/api_client.dart';
 import '../core/prefs.dart';
+import '../models/sb_models.dart';
 
 /// Bələdçinin şəxsi və peşəkar məlumatları (vəsiqə üçün).
 class GuideProfile {
@@ -29,33 +29,51 @@ class GuideProfile {
   /// 16 rəqəmli kart nömrəsi.
   final String cardNumber;
 
-  /// Cari istifadəçi: admin sessiyasında nümunə admin profili.
-  static GuideProfile get current =>
-      ApiClient.instance.isAdmin ? admin : guide;
-
-  static const GuideProfile admin = GuideProfile(
-    fullName: 'Administrator',
-    phone: '+994 12 000 00 00',
-    email: 'admin@macavela.az',
-    birthYear: 1990,
-    fin: 'ADMIN001',
-    idNumber: 'MAC-A-0001',
-    experienceSince: 2020,
-    languages: ['Azərbaycan', 'İngilis', 'Rus'],
-    cardNumber: '1234567890123456',
+  static GuideProfile _current = const GuideProfile(
+    fullName: '',
+    phone: '',
+    email: '',
+    birthYear: 0,
+    fin: '',
+    idNumber: '',
+    experienceSince: 0,
+    languages: <String>[],
+    cardNumber: '0000000000000000',
   );
 
-  static const GuideProfile guide = GuideProfile(
-    fullName: 'Aysel Məmmədova',
-    phone: '+994 50 246 81 35',
-    email: 'aysel.mammadova@macavela.az',
-    birthYear: 1994,
-    fin: '5KM8A7Q',
-    idNumber: 'BG-2024-1187',
-    experienceSince: 2019,
-    languages: ['Azərbaycan', 'İngilis', 'Rus', 'Türk'],
-    cardNumber: '4169738455201174',
-  );
+  /// Cari istifadəçi: serverdən gələn məlumatla doldurulur (`Api.me()`).
+  static GuideProfile get current => _current;
+
+  /// Serverdən gələn profil məlumatını tətbiqə ötürür.
+  static void sync(GuideInfo me) {
+    _current = GuideProfile(
+      fullName: me.fullName.isEmpty ? me.email : me.fullName,
+      phone: me.phone,
+      email: me.email,
+      birthYear: 0,
+      fin: '',
+      idNumber: me.guideCode,
+      experienceSince: 0,
+      languages: const <String>[],
+      cardNumber: _digitsFrom(me.guideCode.isEmpty ? me.email : me.guideCode),
+    );
+  }
+
+  /// Hesab kodundan sabit 16 rəqəmli kart nömrəsi düzəldir.
+  static String _digitsFrom(String seed) {
+    if (seed.isEmpty) return '0000000000000000';
+    var hash = 0;
+    final buffer = StringBuffer();
+    for (var i = 0; i < seed.length; i++) {
+      hash = (hash * 31 + seed.codeUnitAt(i)) & 0x7fffffff;
+    }
+    var value = hash;
+    while (buffer.length < 16) {
+      value = (value * 1103515245 + 12345) & 0x7fffffff;
+      buffer.write((value % 10).toString());
+    }
+    return buffer.toString();
+  }
 
   int get experienceYears {
     final years = DateTime.now().year - experienceSince;

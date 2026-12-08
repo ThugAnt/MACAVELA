@@ -345,6 +345,8 @@ class GuideInfo {
     this.role = 'guide',
     this.guideCode = '',
     this.verification = 'pending',
+    this.status = 'active',
+    this.validUntil,
   });
 
   final String fullName;
@@ -354,7 +356,16 @@ class GuideInfo {
   final String guideCode;
   final String verification;
 
+  /// `profiles.status`: active | frozen | deleted.
+  final String status;
+
+  /// Bələdçilik müddətinin son tarixi (`guides.valid_until`).
+  final DateTime? validUntil;
+
   bool get verified => verification == 'verified';
+  bool get frozen => status == 'frozen';
+  bool get deleted => status == 'deleted';
+  bool get active => !frozen && !deleted;
 
   String get verificationLabel {
     switch (verification) {
@@ -374,6 +385,8 @@ class GuideInfo {
     String? role,
     String? guideCode,
     String? verification,
+    String? status,
+    DateTime? validUntil,
   }) =>
       GuideInfo(
         fullName: fullName ?? this.fullName,
@@ -382,6 +395,8 @@ class GuideInfo {
         role: role ?? this.role,
         guideCode: guideCode ?? this.guideCode,
         verification: verification ?? this.verification,
+        status: status ?? this.status,
+        validUntil: validUntil ?? this.validUntil,
       );
 }
 

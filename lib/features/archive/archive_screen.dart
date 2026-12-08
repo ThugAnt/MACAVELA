@@ -20,6 +20,14 @@ class ArchiveScreen extends StatefulWidget {
 }
 
 class _ArchiveScreenState extends State<ArchiveScreen> {
+  /// Status filtrləri həmişə eyni sıra ilə göstərilir.
+  static const List<String> _statuses = <String>[
+    'pending',
+    'approved',
+    'paid',
+    'rejected',
+  ];
+
   final TextEditingController _search = TextEditingController();
   String _query = '';
   String? _status;
@@ -110,10 +118,6 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   : (a, b) => b.createdAt.compareTo(a.createdAt),
             );
           final filtered = _filter(sorted);
-          final statuses = <String>{
-            for (final t in items) t.status,
-          }.toList()
-            ..sort();
 
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,7 +192,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                   ),
                 ),
               ),
-              _filters(context, statuses),
+              _filters(context),
               Expanded(
                 child: filtered.isEmpty
                     ? Center(
@@ -219,51 +223,44 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     );
   }
 
-  Widget _filters(BuildContext context, List<String> statuses) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
+  Widget _filters(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
               ChoiceChip(
                 label: Text(context.tr('receipts.filterAll')),
                 selected: _status == null,
                 onSelected: (_) => setState(() => _status = null),
               ),
-              for (final status in statuses) ...[
-                const SizedBox(width: 8),
+              for (final status in _statuses)
                 ChoiceChip(
                   label: Text(context.tr('status.$status')),
                   selected: _status == status,
                   onSelected: (on) =>
                       setState(() => _status = on ? status : null),
                 ),
-              ],
             ],
           ),
-        ),
-        const SizedBox(height: 6),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Row(
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
             children: [
-              for (final period in _Period.values) ...[
+              for (final period in _Period.values)
                 ChoiceChip(
                   label: Text(context.tr(_periodKey(period))),
                   selected: _period == period,
                   onSelected: (_) => setState(() => _period = period),
                 ),
-                const SizedBox(width: 8),
-              ],
               FilterChip(
                 avatar: Icon(
-                  _byAmount
-                      ? Icons.sort
-                      : Icons.sort_outlined,
+                  _byAmount ? Icons.sort : Icons.sort_outlined,
                   size: 18,
                 ),
                 label: Text(context.tr('receipts.sortAmount')),
@@ -272,9 +269,8 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
               ),
             ],
           ),
-        ),
-        const SizedBox(height: 4),
-      ],
+        ],
+      ),
     );
   }
 

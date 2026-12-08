@@ -47,23 +47,37 @@ class BusinessSheet extends StatelessWidget {
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: [
-                    if (business.category.isNotEmpty)
+                if (business.category.isNotEmpty)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
                       Chip(
                         label: Text(business.category),
                         visualDensity: VisualDensity.compact,
                       ),
-                    if (business.address.isNotEmpty)
-                      Chip(
-                        avatar: const Icon(Icons.place_outlined, size: 16),
-                        label: Text(business.address),
-                        visualDensity: VisualDensity.compact,
+                    ],
+                  ),
+                if (business.address.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.place_outlined,
+                        size: 18,
+                        color: scheme.onSurfaceVariant,
                       ),
-                  ],
-                ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          business.address,
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
                 const SizedBox(height: 14),
                 _commissionBox(context, scheme),
                 if (business.description.isNotEmpty) ...[

@@ -311,9 +311,9 @@ class _MapScreenState extends State<MapScreen> {
       backgroundColor: Colors.transparent,
       builder: (sheetContext) => DraggableScrollableSheet(
         expand: false,
-        initialChildSize: 0.55,
-        minChildSize: 0.32,
-        maxChildSize: 0.92,
+        initialChildSize: 0.78,
+        minChildSize: 0.45,
+        maxChildSize: 0.94,
         builder: (context, scrollController) => BusinessSheet(
           business: business,
           scrollController: scrollController,
@@ -499,15 +499,15 @@ class _MapScreenState extends State<MapScreen> {
           controller: _searchController,
           focusNode: _searchFocus,
           textInputAction: TextInputAction.search,
-                            onChanged: _onSearchChanged,
-                  onSubmitted: (_) {
-                    final matches = _searchResults;
-                    if (matches.isNotEmpty) {
-                      _selectPlace(matches.first);
-                    } else if (_places.isNotEmpty) {
-                      _selectPlaceResult(_places.first);
-                    }
-                  },
+          onChanged: _onSearchChanged,
+          onSubmitted: (_) {
+            final matches = _searchResults;
+            if (matches.isNotEmpty) {
+              _selectPlace(matches.first);
+            } else if (_places.isNotEmpty) {
+              _selectPlaceResult(_places.first);
+            }
+          },
           decoration: InputDecoration(
             hintText: context.tr('map.searchHint'),
             prefixIcon: const Icon(Icons.search),

@@ -8,16 +8,16 @@ import '../../data/admin_store_store.dart';
 import '../../data/supabase_api.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
+import 'image_picker_field.dart';
 
 class _ProductInput {
   final TextEditingController name = TextEditingController();
   final TextEditingController price = TextEditingController();
-  final TextEditingController image = TextEditingController();
+  String imageUrl = '';
 
   void dispose() {
     name.dispose();
     price.dispose();
-    image.dispose();
   }
 }
 
@@ -39,7 +39,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
   final TextEditingController _info = TextEditingController();
   final TextEditingController _address = TextEditingController();
   final TextEditingController _commission = TextEditingController();
-  final TextEditingController _cover = TextEditingController();
+  String _coverUrl = '';
 
   final List<_ProductInput> _products = [_ProductInput()];
 
@@ -52,7 +52,6 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
     _info.dispose();
     _address.dispose();
     _commission.dispose();
-    _cover.dispose();
     _picked.dispose();
     for (final row in _products) {
       row.dispose();
@@ -89,7 +88,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
         id: 'admin-p-${DateTime.now().microsecondsSinceEpoch}-${products.length}',
         name: name,
         price: Money.parse(rawPrice.isEmpty ? '0' : rawPrice),
-        imageUrl: row.image.text.trim(),
+        imageUrl: row.imageUrl,
       ));
     }
 
@@ -103,7 +102,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       commissionLabel: '${_percentText(commission)}%',
       commissionPercent: commission,
       description: _info.text.trim(),
-      imageUrl: _cover.text.trim(),
+      imageUrl: _coverUrl,
       products: products,
     );
 
@@ -163,7 +162,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Bu mağaza telefonun yaddaşında saxlanılır və xəritədə dərhal görünür.',
+                        'Əlavə etdiyiniz mağaza və şəkillər bütün '
+                        'istifadəçilərə görünür.',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -221,14 +221,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               },
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _cover,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(
-                labelText: context.tr('add.cover'),
-                helperText: context.tr('add.coverHelper'),
-                border: const OutlineInputBorder(),
-              ),
+            ImagePickerField(
+              label: 'Mağaza şəkli',
+              onChanged: (url) => _coverUrl = url,
             ),
             const SizedBox(height: 20),
             Text(
@@ -357,14 +352,12 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                               : null;
                         },
                       ),
-                      const SizedBox(height: 8),
-                      TextFormField(
-                        controller: _products[i].image,
-                        keyboardType: TextInputType.url,
-                        decoration: InputDecoration(
-                          labelText: context.tr('add.productImage'),
-                          border: const OutlineInputBorder(),
-                        ),
+                      const SizedBox(height: 10),
+                      ImagePickerField(
+                        compact: true,
+                        label: 'Məhsul şəkli',
+                        initialUrl: _products[i].imageUrl,
+                        onChanged: (url) => _products[i].imageUrl = url,
                       ),
                     ],
                   ),

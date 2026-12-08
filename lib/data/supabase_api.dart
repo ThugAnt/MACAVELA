@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/product.dart';
@@ -71,7 +73,53 @@ class Api {
       role: (profile?['role'] ?? 'guide').toString(),
       guideCode: (guide?['guide_code'] ?? '').toString(),
       verification: (guide?['verification'] ?? 'pending').toString(),
+      status: (profile?['status'] ?? 'active').toString(),
+      validUntil: DateTime.tryParse('${guide?['valid_until'] ?? ''}'),
     );
+  }
+
+  // ---------------- Şəkillər ----------------
+
+  /// Şəkli `business-images` bucket-inə yükləyir və public ünvanı qaytarır.
+  /// Server sessiyası yoxdursa `null` qaytarır.
+  static Future<String?> uploadImage(
+    Uint8List bytes, {
+    String extension = 'jpg',
+  }) async {
+    final uid = userId;
+    if (uid == null) return null;
+    final safeExt = extension.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final path =
+        'businesses/$uid-${DateTime.now().millisecondsSinceEpoch}.${safeExt.isEmpty ? 'jpg' : safeExt}';
+    await _db.storage.from('business-images').uploadBinary(
+          path,
+          bytes,
+          fileOptions: FileOptions(
+            contentType: safeExt == 'png'
+                ? 'image/png'
+                : safeExt == 'webp'
+                    ? 'image/webp'
+                    : 'image/jpeg',
+            upsert: true,
+          ),
+        );
+    return _db.storage.from('business-images').getPublicUrl(path);
+  }
+
+  // ---------------- Bələdçilik müddətinin uzadılması ----------------
+
+  /// +1 il uzatma sorğusunu adminə göndərir.
+  /// Müddət yalnız admin təsdiqindən sonra uzadılır.
+  static Future<void> requestValidityExtension({
+    required String fullName,
+  }) async {
+    final uid = userId;
+    if (uid == null) throw Exception('Sessiya bitib');
+    await _db.from('guide_extension_requests').insert({
+      'user_id': uid,
+      'full_name': fullName.trim(),
+      'status': 'pending',
+    });
   }
 
   // ---------------- Obyektlər və komissiya ----------------

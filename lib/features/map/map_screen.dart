@@ -38,7 +38,6 @@ class _MapScreenState extends State<MapScreen> {
 
   List<Business> _businesses = const <Business>[];
   bool _loading = true;
-  String? _error;
 
   LatLng? _me;
   bool _locating = false;
@@ -160,10 +159,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _loading = true);
     try {
       final list = await Repository.businesses();
       if (!mounted) return;
@@ -175,9 +171,9 @@ class _MapScreenState extends State<MapScreen> {
       if (!mounted) return;
       setState(() {
         _businesses = AdminStores.added.value;
-        _error = e.toString();
         _loading = false;
       });
+      _snack(e.toString());
     }
   }
 
@@ -467,8 +463,6 @@ class _MapScreenState extends State<MapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   _searchBar(scheme),
-                  const SizedBox(height: 8),
-                  _statusBanner(scheme),
                   const Spacer(),
                   Align(alignment: Alignment.centerRight, child: _controls(scheme)),
                   if (_selectedPlace != null) ...[
@@ -495,7 +489,10 @@ class _MapScreenState extends State<MapScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        TextField(
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
           controller: _searchController,
           focusNode: _searchFocus,
           textInputAction: TextInputAction.search,
@@ -529,6 +526,26 @@ class _MapScreenState extends State<MapScreen> {
               borderSide: BorderSide.none,
             ),
           ),
+        ),
+            ),
+            const SizedBox(width: 8),
+            Material(
+              elevation: 2,
+              shape: const CircleBorder(),
+              color: Theme.of(context).colorScheme.surface,
+              child: IconButton(
+                tooltip: context.tr('map.refresh'),
+                onPressed: _loading ? null : _load,
+                icon: _loading
+                    ? const SizedBox(
+                        height: 18,
+                        width: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.refresh),
+              ),
+            ),
+          ],
         ),
         if (showSuggestions)
           Card(
@@ -807,76 +824,4 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _statusBanner(ColorScheme scheme) {
-    if (_loading) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              const SizedBox(
-                height: 16,
-                width: 16,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  context.tr('map.loadingStores'),
-                  style: Theme.of(context).textTheme.bodyMedium,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    if (_error != null) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            children: [
-              Icon(Icons.cloud_off, color: scheme.error),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  context.tr('map.loadFailed', {'error': _error ?? ''}),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              IconButton(
-                tooltip: context.tr('map.refresh'),
-                onPressed: _load,
-                icon: const Icon(Icons.refresh),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          children: [
-            Icon(Icons.map_outlined, color: scheme.primary),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                '${_businesses.isEmpty ? context.tr('map.onlineEmpty') : context.tr('map.storeCount', {'count': '${_businesses.length}'})} '
-                '${context.tr('map.longPressHint')}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            IconButton(
-              tooltip: context.tr('map.refresh'),
-              onPressed: _load,
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }

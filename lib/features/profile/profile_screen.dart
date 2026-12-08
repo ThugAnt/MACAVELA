@@ -10,6 +10,7 @@ import '../../data/guide_profile.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
+import 'manage_users_screen.dart';
 import 'settings_screen.dart';
 
 /// Profil bölməsi: vəsiqə kartı, bildirişlər, ayarlar.
@@ -29,6 +30,30 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _signOut() async {
     await Api.signOut();
     await ApiClient.instance.logout();
+  }
+
+  /// +1 il uzatma sorğusunu adminə göndərir (müddət avtomatik uzadılmır).
+  Future<void> _requestExtension(BuildContext context, GuideInfo me) async {
+    final name = me.fullName.trim().isNotEmpty
+        ? me.fullName.trim()
+        : (me.email.isEmpty ? 'İstifadəçi' : me.email);
+    try {
+      await Api.requestValidityExtension(fullName: name);
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '"$name" adlı istifadəçi +1 illik bələdçilik tələb edir. '
+            'Sorğu adminə göndərildi.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    }
   }
 
   @override
@@ -73,7 +98,10 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _IdentityCard(me: me),
+          _IdentityCard(
+            me: me,
+            onRequestExtension: () => _requestExtension(context, me),
+          ),
           const SizedBox(height: 16),
           Card(
             child: ValueListenableBuilder<int>(
@@ -150,6 +178,29 @@ class ProfileScreen extends StatelessWidget {
           if (isAdmin) ...[
             const SizedBox(height: 8),
             _AccountRequestsCard(onRefreshMe: onRefreshMe),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.people_alt_outlined, color: scheme.primary),
+                title: const Text(
+                  'İstifadəçiləri idarə et',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Hesabı dondur, hesabı sil, məlumatlara bax',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ManageUsersScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            const _ExtensionRequestsCard(),
           ],
           const SizedBox(height: 8),
           ListTile(
@@ -403,9 +454,10 @@ class _RequestTile extends StatelessWidget {
 
 /// Şəxsiyyət vəsiqəsi formatında istifadəçi məlumatları.
 class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.me});
+  const _IdentityCard({required this.me, required this.onRequestExtension});
 
   final GuideInfo me;
+  final VoidCallback onRequestExtension;
 
   @override
   Widget build(BuildContext context) {
@@ -574,7 +626,7 @@ class _IdentityCard extends StatelessWidget {
                       ),
                     ),
                     TextButton.icon(
-                      onPressed: () => _extendOnDate(context),
+                      onPressed: onRequestExtension,
                       icon: const Icon(Icons.add, size: 18),
                       label: Text(context.tr('profile.extend')),
                     ),
@@ -582,7 +634,7 @@ class _IdentityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  context.tr('profile.extendHint'),
+                  'Sorğu adminə göndərilir; təsdiqdən sonra 1 il əlavə olunur.',
                   style: TextStyle(color: muted, fontSize: 11),
                 ),
               ],
@@ -593,16 +645,166 @@ class _IdentityCard extends StatelessWidget {
     );
   }
 
-  void _extendOnDate(BuildContext context) {
-    if (GuideValidity.extendOneYear()) {
+}
+
+/// Admin üçün bələdçilik müddətinin +1 il uzadılması sorğuları.
+class _ExtensionRequestsCard extends StatefulWidget {
+  const _ExtensionRequestsCard();
+
+  @override
+  State<_ExtensionRequestsCard> createState() => _ExtensionRequestsCardState();
+}
+
+class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
+  late Future<List<ExtensionRequest>> _future =
+      AdminApi.extensionRequests();
+  String? _busyId;
+
+  void _reload() {
+    setState(() => _future = AdminApi.extensionRequests());
+  }
+
+  Future<void> _decide(ExtensionRequest request, bool approved) async {
+    setState(() => _busyId = request.id);
+    try {
+      await AdminApi.decideExtension(request, approved: approved);
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('profile.extended'))),
+        SnackBar(
+          content: Text(
+            approved
+                ? 'Bələdçilik müddəti 1 il uzadıldı.'
+                : 'Uzatma sorğusu rədd edildi.',
+          ),
+        ),
       );
-    } else {
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.tr('profile.extendOnlyJan1'))),
+        SnackBar(content: Text(Api.errorText(e))),
       );
+    } finally {
+      if (mounted) setState(() => _busyId = null);
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.event_repeat, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Bələdçilik uzatma sorğuları',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Yenilə',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            if (Supabase.instance.client.auth.currentSession == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Uzatma sorğularını görmək üçün server admin girişi '
+                  'tələb olunur (Supabase).',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              )
+            else
+              FutureBuilder<List<ExtensionRequest>>(
+                future: _future,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        Api.errorText(snap.error!),
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    );
+                  }
+                  final items = snap.data ?? const <ExtensionRequest>[];
+                  if (items.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Gözləyən uzatma sorğusu yoxdur.'),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final request in items)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                request.message,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: _busyId == request.id
+                                          ? null
+                                          : () => _decide(request, true),
+                                      icon: const Icon(Icons.check, size: 18),
+                                      label: const Text('Təsdiq et'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _busyId == request.id
+                                          ? null
+                                          : () => _decide(request, false),
+                                      icon: const Icon(Icons.close, size: 18),
+                                      label: const Text('Rədd et'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }
 

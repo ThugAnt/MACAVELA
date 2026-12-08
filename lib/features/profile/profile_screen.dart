@@ -11,3 +11,640 @@ import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
 import 'settings_screen.dart';
+
+/// Profil bölməsi: vəsiqə kartı, bildirişlər, ayarlar.
+/// Admin üçün əlavə olaraq hesab sorğuları (qəbul / rədd) göstərilir.
+class ProfileScreen extends StatelessWidget {
+  const ProfileScreen({
+    super.key,
+    required this.me,
+    required this.isAdmin,
+    required this.onRefreshMe,
+  });
+
+  final GuideInfo me;
+  final bool isAdmin;
+  final Future<void> Function() onRefreshMe;
+
+  Future<void> _signOut() async {
+    await Api.signOut();
+    await ApiClient.instance.logout();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        children: [
+          Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: scheme.primaryContainer,
+                child: Icon(
+                  isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
+                  color: scheme.onPrimaryContainer,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      isAdmin
+                          ? 'Server administrator hesabı'
+                          : 'Server hesabı ilə daxil olunub',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          _IdentityCard(me: me),
+          const SizedBox(height: 16),
+          Card(
+            child: ValueListenableBuilder<int>(
+              valueListenable: AppEvents.unread,
+              builder: (context, unread, _) => ListTile(
+                leading: Icon(
+                  Icons.notifications_outlined,
+                  color: scheme.primary,
+                ),
+                title: Text(
+                  context.tr('notifications.title'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  unread == 0
+                      ? context.tr('notifications.emptyShort')
+                      : context.tr('notifications.unread', {
+                          'count': '$unread',
+                        }),
+                ),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (unread > 0)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.primary,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '$unread',
+                          style: TextStyle(
+                            color: scheme.onPrimary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const NotificationsScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+          Card(
+            child: ListTile(
+              leading: Icon(Icons.settings_outlined, color: scheme.primary),
+              title: Text(
+                context.tr('profile.settings'),
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+              subtitle: Text(context.tr('profile.settingsHint')),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SettingsScreen(),
+                  ),
+                );
+              },
+            ),
+          ),
+          if (isAdmin) ...[
+            const SizedBox(height: 8),
+            _AccountRequestsCard(onRefreshMe: onRefreshMe),
+          ],
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: const Text('MACAVELA'),
+            subtitle: Text(
+              context.tr('profile.version', {'version': '0.1.0'}),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton.tonal(
+            onPressed: _signOut,
+            child: Text(context.tr('profile.logout')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Admin üçün hesab açma sorğuları: qəbul et / rədd et.
+class _AccountRequestsCard extends StatefulWidget {
+  const _AccountRequestsCard({required this.onRefreshMe});
+
+  final Future<void> Function() onRefreshMe;
+
+  @override
+  State<_AccountRequestsCard> createState() => _AccountRequestsCardState();
+}
+
+class _AccountRequestsCardState extends State<_AccountRequestsCard> {
+  late Future<List<AccountRequest>> _future = AdminApi.accountRequests();
+  String? _busyUser;
+
+  void _reload() {
+    setState(() => _future = AdminApi.accountRequests());
+  }
+
+  Future<void> _decide(AccountRequest request, bool approved) async {
+    setState(() => _busyUser = request.userId);
+    try {
+      await AdminApi.setVerification(request.userId, approved: approved);
+      await widget.onRefreshMe();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            approved ? 'Hesab qəbul edildi.' : 'Hesab rədd edildi.',
+          ),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _busyUser = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.verified_user_outlined, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Hesab sorğuları',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Yenilə',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            Text(
+              'Qeydiyyatdan keçən istifadəçilər. Qəbul edilən hesab tətbiqin '
+              'bütün bölmələrini istifadəçi hüquqları ilə açır.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            if (Supabase.instance.client.auth.currentSession == null) ...[
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Hesab sorğularını idarə etmək üçün server admin girişi '
+                  'tələb olunur (Supabase). admin123/admin456 yalnız xəritə və '
+                  'digər bölmələri açır.',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ] else
+              FutureBuilder<List<AccountRequest>>(
+              future: _future,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snap.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      Api.errorText(snap.error!),
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  );
+                }
+                final items = snap.data ?? const <AccountRequest>[];
+                if (items.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('Yeni hesab sorğusu yoxdur.'),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final request in items)
+                      _RequestTile(
+                        request: request,
+                        busy: _busyUser == request.userId,
+                        onApprove: () => _decide(request, true),
+                        onReject: () => _decide(request, false),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestTile extends StatelessWidget {
+  const _RequestTile({
+    required this.request,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  final AccountRequest request;
+  final bool busy;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request.displayName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (request.phone.isNotEmpty)
+                      Text(
+                        request.phone,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (request.email.isNotEmpty)
+                      Text(
+                        request.email,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (request.rejected ? scheme.error : scheme.primary)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  request.statusLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: request.rejected ? scheme.error : scheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: busy ? null : onApprove,
+                  icon: busy
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check, size: 18),
+                  label: const Text('Qəbul et'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : onReject,
+                  icon: const Icon(Icons.close, size: 18),
+                  label: const Text('Rədd et'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Şəxsiyyət vəsiqəsi formatında istifadəçi məlumatları.
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({required this.me});
+
+  final GuideInfo me;
+
+  @override
+  Widget build(BuildContext context) {
+    const gold = Color(0xFFE7C46A);
+    final white = Colors.white.withValues(alpha: 0.92);
+    final muted = Colors.white.withValues(alpha: 0.62);
+    final verified = me.verified;
+    final name = me.fullName.isEmpty ? me.email : me.fullName;
+
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(22),
+        gradient: const LinearGradient(
+          colors: [Color(0xFF102A46), Color(0xFF061527)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.28),
+            blurRadius: 20,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.verified_user_outlined, color: gold, size: 26),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
+                      style: TextStyle(
+                        color: gold,
+                        fontSize: 10,
+                        letterSpacing: 1.3,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.tr('profile.idTitle'),
+                      style: TextStyle(
+                        color: white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 78,
+                height: 98,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.16),
+                  ),
+                ),
+                child: Icon(
+                  Icons.person,
+                  size: 52,
+                  color: Colors.white.withValues(alpha: 0.55),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      style: TextStyle(
+                        color: white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    _CardLine(
+                      label: 'Status',
+                      value: me.verificationLabel,
+                      labelColor: muted,
+                      valueColor: verified
+                          ? const Color(0xFF8CE99A)
+                          : const Color(0xFFFFC078),
+                    ),
+                    _CardLine(
+                      label: context.tr('profile.idNumber'),
+                      value: me.guideCode.isEmpty ? '—' : me.guideCode,
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                    _CardLine(
+                      label: context.tr('profile.email'),
+                      value: me.email.isEmpty ? '—' : me.email,
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Divider(color: Colors.white.withValues(alpha: 0.16), height: 26),
+          _CardLine(
+            label: context.tr('profile.phone'),
+            value: me.phone.isEmpty ? '—' : me.phone,
+            labelColor: muted,
+            valueColor: white,
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.14),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.event_available, color: gold, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('profile.validity'),
+                            style: TextStyle(color: muted, fontSize: 11),
+                          ),
+                          const SizedBox(height: 2),
+                          ValueListenableBuilder<DateTime>(
+                            valueListenable: GuideValidity.validUntil,
+                            builder: (context, date, _) => Text(
+                              formatDate(date),
+                              style: TextStyle(
+                                color: white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 15,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton.icon(
+                      onPressed: () => _extendOnDate(context),
+                      icon: const Icon(Icons.add, size: 18),
+                      label: Text(context.tr('profile.extend')),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  context.tr('profile.extendHint'),
+                  style: TextStyle(color: muted, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _extendOnDate(BuildContext context) {
+    if (GuideValidity.extendOneYear()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('profile.extended'))),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.tr('profile.extendOnlyJan1'))),
+      );
+    }
+  }
+}
+
+class _CardLine extends StatelessWidget {
+  const _CardLine({
+    required this.label,
+    required this.value,
+    required this.labelColor,
+    required this.valueColor,
+  });
+
+  final String label;
+  final String value;
+  final Color labelColor;
+  final Color valueColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 132,
+            child: Text(
+              label,
+              style: TextStyle(color: labelColor, fontSize: 11),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

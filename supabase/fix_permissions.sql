@@ -4,6 +4,7 @@
 
 grant usage on schema public to anon, authenticated;
 
+grant select on public.businesses to anon;
 grant select on public.businesses, public.commission_rules to authenticated;
 grant select on public.guides, public.profiles to authenticated;
 grant select on public.business_users to authenticated;
@@ -24,6 +25,10 @@ alter table public.payouts enable row level security;
 drop policy if exists macavela_businesses_read on public.businesses;
 create policy macavela_businesses_read on public.businesses
   for select to authenticated using (true);
+
+drop policy if exists macavela_businesses_anon_read on public.businesses;
+create policy macavela_businesses_anon_read on public.businesses
+  for select to anon using (true);
 
 drop policy if exists macavela_rules_read on public.commission_rules;
 create policy macavela_rules_read on public.commission_rules

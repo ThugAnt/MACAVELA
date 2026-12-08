@@ -136,7 +136,7 @@ class Biz {
       case 'transport':
         return 'Nəqliyyat';
       default:
-        return 'Digər';
+        return category.isEmpty ? 'Digər' : category;
     }
   }
 

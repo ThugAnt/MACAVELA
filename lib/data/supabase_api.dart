@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/product.dart';
 import '../models/sb_models.dart';
 
 /// Supabase ilə bütün əlaqə burada saxlanılır.
@@ -276,6 +277,70 @@ class Api {
     } catch (_) {
       return const [];
     }
+  }
+
+  // ---------------- Admin: mağaza əlavə etmə ----------------
+
+  /// Admin tərəfindən yeni mağaza əlavə edir (serverə). Uğurlu olarsa
+  /// əlavə edilən biznesin id-sini qaytarır.
+  static Future<String?> insertBusiness({
+    required String name,
+    required String category,
+    required String address,
+    required double latitude,
+    required double longitude,
+    required String description,
+    required String photoUrl,
+    required double commissionPercent,
+    required List<Product> products,
+  }) async {
+    final uid = userId;
+    if (uid == null) return null;
+    final inserted = await _db
+        .from('businesses')
+        .insert({
+          'name': name,
+          'category': category,
+          'address': address,
+          'latitude': latitude,
+          'longitude': longitude,
+          'description': description,
+          'photo_url': photoUrl,
+          'status': 'active',
+          'commission_percent': commissionPercent,
+        })
+        .select()
+        .single();
+    final id = (inserted['id'] ?? '').toString();
+    if (id.isEmpty) return null;
+
+    try {
+      await _db.from('commission_rules').insert({
+        'business_id': id,
+        'type': 'percent',
+        'value': commissionPercent,
+        'is_active': true,
+        'version': 1,
+      });
+    } catch (_) {
+      // Komissiya qaydası yazılmadı — mağaza yenə görünür.
+    }
+
+    for (final p in products) {
+      try {
+        await _db.from('business_products').insert({
+          'business_id': id,
+          'name': p.name,
+          'description': p.description,
+          'price_qepik': p.price.qepik,
+          'image_url': p.imageUrl,
+          'sales_count': p.salesCount,
+        });
+      } catch (_) {
+        // Məhsul yazılmadı — davam edir.
+      }
+    }
+    return id;
   }
 
   // ---------------- Obyekt nümayəndəsi ----------------

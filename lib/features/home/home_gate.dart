@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -64,8 +66,34 @@ class _RoleLoader extends StatefulWidget {
   State<_RoleLoader> createState() => _RoleLoaderState();
 }
 
-class _RoleLoaderState extends State<_RoleLoader> {
+class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
   late Future<GuideInfo> _future = _load();
+  GuideInfo? _current;
+  Timer? _statusTimer;
+  bool _checking = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Admin hesabı dondursa, istifadəçi tətbiqin içində olsa da bloklanır.
+    _statusTimer = Timer.periodic(
+      const Duration(seconds: 15),
+      (_) => _checkStatus(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _statusTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _checkStatus();
+  }
 
   /// Serverdəki rolu tətbiqə ötürür və profili yeniləyir.
   Future<GuideInfo> _load() async {
@@ -73,12 +101,34 @@ class _RoleLoaderState extends State<_RoleLoader> {
     ApiClient.instance.applyServerRole(me.role);
     GuideProfile.sync(me);
     GuideValidity.syncFromServer(me.validUntil);
+    _current = me;
     return me;
   }
 
   Future<void> _reload() async {
     setState(() => _future = _load());
     await _future;
+  }
+
+  /// Hesab statusunu serverdən yenidən oxuyur (dondurma / açma).
+  Future<void> _checkStatus() async {
+    if (_checking || !mounted) return;
+    _checking = true;
+    try {
+      final me = await Api.me();
+      if (!mounted) return;
+      final previous = _current;
+      _current = me;
+      if (previous == null || previous.status != me.status) {
+        GuideProfile.sync(me);
+        GuideValidity.syncFromServer(me.validUntil);
+        setState(() => _future = Future<GuideInfo>.value(me));
+      }
+    } catch (_) {
+      // Şəbəkə xətası — növbəti yoxlamada yenidən cəhd edilir.
+    } finally {
+      _checking = false;
+    }
   }
 
   @override
@@ -100,17 +150,19 @@ class _RoleLoaderState extends State<_RoleLoader> {
         final me = snap.data ?? const GuideInfo();
 
         if (me.deleted) {
-          return const _BlockedAccountScreen(
+          return _BlockedAccountScreen(
             title: 'Hesab silinib',
-            message: 'Bu hesab admin tərəfindən silinib. Tətbiqdən istifadə '
-                'mümkün deyil.',
+            message: 'Sizin hesabınız admin tərəfindən silinib. Tətbiqdən '
+                'istifadə mümkün deyil.',
+            onRetry: _checkStatus,
           );
         }
         if (me.frozen) {
-          return const _BlockedAccountScreen(
+          return _BlockedAccountScreen(
             title: 'Hesab dondurulub',
-            message: 'Hesabınız admin tərəfindən dondurulub. Ətraflı məlumat '
-                'üçün adminlə əlaqə saxlayın.',
+            message: 'Sizin hesabınız dondurulub. Admin hesabı açana qədər '
+                'tətbiqdən istifadə mümkün deyil.',
+            onRetry: _checkStatus,
           );
         }
 
@@ -204,10 +256,15 @@ class _AppShellState extends State<AppShell> {
 
 /// Admin tərəfindən dondurulmuş və ya silinmiş hesab üçün ekran.
 class _BlockedAccountScreen extends StatelessWidget {
-  const _BlockedAccountScreen({required this.title, required this.message});
+  const _BlockedAccountScreen({
+    required this.title,
+    required this.message,
+    this.onRetry,
+  });
 
   final String title;
   final String message;
+  final Future<void> Function()? onRetry;
 
   @override
   Widget build(BuildContext context) {
@@ -232,6 +289,15 @@ class _BlockedAccountScreen extends StatelessWidget {
               const SizedBox(height: 8),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 22),
+              if (onRetry != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: FilledButton.icon(
+                    onPressed: () => onRetry!(),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Yenilə'),
+                  ),
+                ),
               FilledButton.tonal(
                 onPressed: () async {
                   await Api.signOut();

@@ -5,6 +5,7 @@ import 'package:latlong2/latlong.dart';
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
 import '../../data/admin_store_store.dart';
+import '../../data/supabase_api.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
 
@@ -92,7 +93,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       ));
     }
 
-    await AdminStores.add(Business(
+    final store = Business(
       id: 'admin-${DateTime.now().millisecondsSinceEpoch}',
       name: _name.text.trim(),
       category: 'Admin mağazası',
@@ -104,7 +105,33 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       description: _info.text.trim(),
       imageUrl: _cover.text.trim(),
       products: products,
-    ));
+    );
+
+    // Server sessiyası varsa, mağazanı Supabase-ə yaz (bütün istifadəçilər görsün).
+    if (Api.user != null) {
+      try {
+        final row = await Api.insertBusiness(
+          name: store.name,
+          category: store.category,
+          address: store.address,
+          latitude: store.latitude,
+          longitude: store.longitude,
+          description: store.description,
+          photoUrl: store.imageUrl,
+          commissionPercent: commission,
+          products: store.products,
+        );
+        if (row != null) {
+          if (!mounted) return;
+          Navigator.of(context).pop(true);
+          return;
+        }
+      } catch (_) {
+        // Server yazma alınmadı — yerli yaddaşa saxlanılır.
+      }
+    }
+
+    await AdminStores.add(store);
 
     if (!mounted) return;
     Navigator.of(context).pop(true);

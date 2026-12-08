@@ -10,12 +10,9 @@ import '../archive/archive_screen.dart';
 import '../auth/auth_screen.dart';
 import '../balance/balance_screen.dart';
 import '../business/business_screen.dart';
-import '../map/map_home_screen.dart';
 import '../map/map_screen.dart';
 import '../profile/profile_screen.dart';
-import '../scanner/scan_screen.dart';
 import '../scanner/scanner_screen.dart';
-import '../wallet/wallet_screen.dart';
 
 /// Giriş vəziyyətinə və serverdəki rola görə ekran seçir.
 class HomeGate extends StatelessWidget {
@@ -151,9 +148,9 @@ class _AppShellState extends State<AppShell> {
             ),
           ]
         : <Widget>[
-            MapHomeScreen(readOnly: false, me: widget.me),
-            WalletScreen(me: widget.me, onRefreshMe: widget.onRefreshMe),
-            const ScanScreen(readOnly: false),
+            const MapScreen(),
+            const BalanceScreen(),
+            ScannerScreen(active: _index == 2),
             const ArchiveScreen(),
             ProfileScreen(
               me: widget.me,

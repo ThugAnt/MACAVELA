@@ -444,7 +444,7 @@ class _IdentityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
+                      context.tr('profile.idCountry'),
                       style: TextStyle(
                         color: gold,
                         fontSize: 10,

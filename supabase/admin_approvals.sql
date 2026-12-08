@@ -24,9 +24,17 @@ grant execute on function public.is_admin() to authenticated;
 
 -- ------------------------------------------------------------
 -- 2. Admin hesabını təyin etmək
---    Aşağıdakı sətri öz admin e-poçtunuzla işə salın (bir dəfə):
+--    Aşağıdakı blokda 'admin@example.com' yerinə öz admin
+--    e-poçtunuzu yazıb bir dəfə işə salın.
 -- ------------------------------------------------------------
--- update public.profiles set role = 'admin' where email = 'admin@example.com';
+-- insert into public.profiles (id, full_name, email, role)
+-- select u.id,
+--        coalesce(u.raw_user_meta_data->>'full_name', 'Administrator'),
+--        u.email,
+--        'admin'
+--   from auth.users u
+--  where lower(u.email) = lower('admin@example.com')
+-- on conflict (id) do update set role = 'admin';
 
 -- ------------------------------------------------------------
 -- 3. Bələdçi hesablarının təsdiqi (qəbul / rədd)

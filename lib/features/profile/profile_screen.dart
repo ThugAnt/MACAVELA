@@ -3,19 +3,36 @@ import 'package:flutter/material.dart';
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
+import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
 import '../../data/guide_profile.dart';
+import '../../data/supabase_api.dart';
+import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
 import 'settings_screen.dart';
 
+/// Profil bölməsi: vəsiqə kartı, bildirişlər, ayarlar.
+/// Admin üçün əlavə olaraq hesab sorğuları (qəbul / rədd) göstərilir.
 class ProfileScreen extends StatelessWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({
+    super.key,
+    required this.me,
+    required this.isAdmin,
+    required this.onRefreshMe,
+  });
+
+  final GuideInfo me;
+  final bool isAdmin;
+  final Future<void> Function() onRefreshMe;
+
+  Future<void> _signOut() async {
+    await Api.signOut();
+    await ApiClient.instance.logout();
+  }
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final isAdmin = ApiClient.instance.isAdmin;
-    final profile = GuideProfile.current;
 
     return SafeArea(
       child: ListView(
@@ -44,9 +61,9 @@ class ProfileScreen extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      context.tr(
-                        isAdmin ? 'profile.adminNote' : 'profile.guideNote',
-                      ),
+                      isAdmin
+                          ? 'Server administrator hesabı'
+                          : 'Server hesabı ilə daxil olunub',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -55,7 +72,7 @@ class ProfileScreen extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 16),
-          _IdentityCard(profile: profile),
+          _IdentityCard(me: me),
           const SizedBox(height: 16),
           Card(
             child: ValueListenableBuilder<int>(
@@ -116,7 +133,7 @@ class ProfileScreen extends StatelessWidget {
               leading: Icon(Icons.settings_outlined, color: scheme.primary),
               title: Text(
                 context.tr('profile.settings'),
-                style: TextStyle(fontWeight: FontWeight.w600),
+                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
               subtitle: Text(context.tr('profile.settingsHint')),
               trailing: const Icon(Icons.chevron_right),
@@ -131,38 +148,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           if (isAdmin) ...[
             const SizedBox(height: 8),
-            Card(
-              color: scheme.secondaryContainer,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.science_outlined,
-                          color: scheme.onSecondaryContainer,
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          context.tr('profile.adminModeTitle'),
-                          style: TextStyle(
-                            color: scheme.onSecondaryContainer,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      context.tr('profile.adminModeBody'),
-                      style: TextStyle(color: scheme.onSecondaryContainer),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            _AccountRequestsCard(onRefreshMe: onRefreshMe),
           ],
           const SizedBox(height: 8),
           ListTile(
@@ -174,7 +160,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.tonal(
-            onPressed: () => ApiClient.instance.logout(),
+            onPressed: _signOut,
             child: Text(context.tr('profile.logout')),
           ),
         ],
@@ -183,17 +169,239 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-/// Şəxsiyyət vəsiqəsi formatında bələdçi məlumatları.
-class _IdentityCard extends StatelessWidget {
-  const _IdentityCard({required this.profile});
+/// Admin üçün hesab açma sorğuları: qəbul et / rədd et.
+class _AccountRequestsCard extends StatefulWidget {
+  const _AccountRequestsCard({required this.onRefreshMe});
 
-  final GuideProfile profile;
+  final Future<void> Function() onRefreshMe;
+
+  @override
+  State<_AccountRequestsCard> createState() => _AccountRequestsCardState();
+}
+
+class _AccountRequestsCardState extends State<_AccountRequestsCard> {
+  late Future<List<AccountRequest>> _future = AdminApi.accountRequests();
+  String? _busyUser;
+
+  void _reload() {
+    setState(() => _future = AdminApi.accountRequests());
+  }
+
+  Future<void> _decide(AccountRequest request, bool approved) async {
+    setState(() => _busyUser = request.userId);
+    try {
+      await AdminApi.setVerification(request.userId, approved: approved);
+      await widget.onRefreshMe();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            approved ? 'Hesab qəbul edildi.' : 'Hesab rədd edildi.',
+          ),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _busyUser = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.verified_user_outlined, color: scheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Hesab sorğuları',
+                    style: const TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Yenilə',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            Text(
+              'Qeydiyyatdan keçən istifadəçilər. Qəbul edilən hesab tətbiqin '
+              'bütün bölmələrini istifadəçi hüquqları ilə açır.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            FutureBuilder<List<AccountRequest>>(
+              future: _future,
+              builder: (context, snap) {
+                if (snap.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(child: CircularProgressIndicator()),
+                  );
+                }
+                if (snap.hasError) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      Api.errorText(snap.error!),
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  );
+                }
+                final items = snap.data ?? const <AccountRequest>[];
+                if (items.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text('Yeni hesab sorğusu yoxdur.'),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final request in items)
+                      _RequestTile(
+                        request: request,
+                        busy: _busyUser == request.userId,
+                        onApprove: () => _decide(request, true),
+                        onReject: () => _decide(request, false),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _RequestTile extends StatelessWidget {
+  const _RequestTile({
+    required this.request,
+    required this.busy,
+    required this.onApprove,
+    required this.onReject,
+  });
+
+  final AccountRequest request;
+  final bool busy;
+  final VoidCallback onApprove;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      request.displayName,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    if (request.phone.isNotEmpty)
+                      Text(
+                        request.phone,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (request.email.isNotEmpty)
+                      Text(
+                        request.email,
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: (request.rejected ? scheme.error : scheme.primary)
+                      .withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  request.statusLabel,
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: request.rejected ? scheme.error : scheme.primary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: busy ? null : onApprove,
+                  icon: busy
+                      ? const SizedBox(
+                          height: 16,
+                          width: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.check, size: 18),
+                  label: const Text('Qəbul et'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: busy ? null : onReject,
+                  icon: const Icon(Icons.close, size: 18),
+                  label: const Text('Rədd et'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Şəxsiyyət vəsiqəsi formatında istifadəçi məlumatları.
+class _IdentityCard extends StatelessWidget {
+  const _IdentityCard({required this.me});
+
+  final GuideInfo me;
 
   @override
   Widget build(BuildContext context) {
     const gold = Color(0xFFE7C46A);
     final white = Colors.white.withValues(alpha: 0.92);
     final muted = Colors.white.withValues(alpha: 0.62);
+    final verified = me.verified;
+    final name = me.fullName.isEmpty ? me.email : me.fullName;
 
     return Container(
       padding: const EdgeInsets.all(18),
@@ -273,7 +481,7 @@ class _IdentityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      profile.fullName,
+                      name,
                       style: TextStyle(
                         color: white,
                         fontSize: 19,
@@ -282,20 +490,22 @@ class _IdentityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _CardLine(
-                      label: context.tr('profile.birthYear'),
-                      value: '${profile.birthYear}',
+                      label: 'Status',
+                      value: me.verificationLabel,
                       labelColor: muted,
-                      valueColor: white,
-                    ),
-                    _CardLine(
-                      label: context.tr('profile.fin'),
-                      value: profile.fin,
-                      labelColor: muted,
-                      valueColor: white,
+                      valueColor: verified
+                          ? const Color(0xFF8CE99A)
+                          : const Color(0xFFFFC078),
                     ),
                     _CardLine(
                       label: context.tr('profile.idNumber'),
-                      value: profile.idNumber,
+                      value: me.guideCode.isEmpty ? '—' : me.guideCode,
+                      labelColor: muted,
+                      valueColor: white,
+                    ),
+                    _CardLine(
+                      label: context.tr('profile.email'),
+                      value: me.email.isEmpty ? '—' : me.email,
                       labelColor: muted,
                       valueColor: white,
                     ),
@@ -307,28 +517,7 @@ class _IdentityCard extends StatelessWidget {
           Divider(color: Colors.white.withValues(alpha: 0.16), height: 26),
           _CardLine(
             label: context.tr('profile.phone'),
-            value: profile.phone,
-            labelColor: muted,
-            valueColor: white,
-          ),
-          _CardLine(
-            label: context.tr('profile.email'),
-            value: profile.email,
-            labelColor: muted,
-            valueColor: white,
-          ),
-          _CardLine(
-            label: context.tr('profile.experience'),
-            value: context.tr('profile.experienceValue', {
-              'since': '${profile.experienceSince}',
-              'years': '${profile.experienceYears}',
-            }),
-            labelColor: muted,
-            valueColor: white,
-          ),
-          _CardLine(
-            label: context.tr('profile.languages'),
-            value: profile.languages.join(', '),
+            value: me.phone.isEmpty ? '—' : me.phone,
             labelColor: muted,
             valueColor: white,
           ),

@@ -223,52 +223,62 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
     );
   }
 
+  /// Filtrləri alt-alta yox, sağa-sola sürüşən bir sıra kimi göstərir.
+  Widget _chipRow(List<Widget> chips) {
+    return SizedBox(
+      height: 42,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        children: [
+          for (final chip in chips)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: chip,
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _filters(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
+          _chipRow([
+            ChoiceChip(
+              label: Text(context.tr('receipts.filterAll')),
+              selected: _status == null,
+              onSelected: (_) => setState(() => _status = null),
+            ),
+            for (final status in _statuses)
               ChoiceChip(
-                label: Text(context.tr('receipts.filterAll')),
-                selected: _status == null,
-                onSelected: (_) => setState(() => _status = null),
+                label: Text(context.tr('status.$status')),
+                selected: _status == status,
+                onSelected: (on) =>
+                    setState(() => _status = on ? status : null),
               ),
-              for (final status in _statuses)
-                ChoiceChip(
-                  label: Text(context.tr('status.$status')),
-                  selected: _status == status,
-                  onSelected: (on) =>
-                      setState(() => _status = on ? status : null),
-                ),
-            ],
-          ),
+          ]),
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final period in _Period.values)
-                ChoiceChip(
-                  label: Text(context.tr(_periodKey(period))),
-                  selected: _period == period,
-                  onSelected: (_) => setState(() => _period = period),
-                ),
-              FilterChip(
-                avatar: Icon(
-                  _byAmount ? Icons.sort : Icons.sort_outlined,
-                  size: 18,
-                ),
-                label: Text(context.tr('receipts.sortAmount')),
-                selected: _byAmount,
-                onSelected: (on) => setState(() => _byAmount = on),
+          _chipRow([
+            for (final period in _Period.values)
+              ChoiceChip(
+                label: Text(context.tr(_periodKey(period))),
+                selected: _period == period,
+                onSelected: (_) => setState(() => _period = period),
               ),
-            ],
-          ),
+            FilterChip(
+              avatar: Icon(
+                _byAmount ? Icons.sort : Icons.sort_outlined,
+                size: 18,
+              ),
+              label: Text(context.tr('receipts.sortAmount')),
+              selected: _byAmount,
+              onSelected: (on) => setState(() => _byAmount = on),
+            ),
+          ]),
         ],
       ),
     );

@@ -72,6 +72,7 @@ class _RoleLoaderState extends State<_RoleLoader> {
     final me = await Api.me();
     ApiClient.instance.applyServerRole(me.role);
     GuideProfile.sync(me);
+    GuideValidity.syncFromServer(me.validUntil);
     return me;
   }
 
@@ -97,6 +98,21 @@ class _RoleLoaderState extends State<_RoleLoader> {
           );
         }
         final me = snap.data ?? const GuideInfo();
+
+        if (me.deleted) {
+          return const _BlockedAccountScreen(
+            title: 'Hesab silinib',
+            message: 'Bu hesab admin tərəfindən silinib. Tətbiqdən istifadə '
+                'mümkün deyil.',
+          );
+        }
+        if (me.frozen) {
+          return const _BlockedAccountScreen(
+            title: 'Hesab dondurulub',
+            message: 'Hesabınız admin tərəfindən dondurulub. Ətraflı məlumat '
+                'üçün adminlə əlaqə saxlayın.',
+          );
+        }
 
         if (me.role == 'business') {
           return BusinessScreen(me: me);
@@ -181,6 +197,51 @@ class _AppShellState extends State<AppShell> {
               icon: const Icon(Icons.person_outline),
               label: context.tr('nav.profile')),
         ],
+      ),
+    );
+  }
+}
+
+/// Admin tərəfindən dondurulmuş və ya silinmiş hesab üçün ekran.
+class _BlockedAccountScreen extends StatelessWidget {
+  const _BlockedAccountScreen({required this.title, required this.message});
+
+  final String title;
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.block, size: 64, color: scheme.error),
+              const SizedBox(height: 16),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              Text(message, textAlign: TextAlign.center),
+              const SizedBox(height: 22),
+              FilledButton.tonal(
+                onPressed: () async {
+                  await Api.signOut();
+                  await ApiClient.instance.logout();
+                },
+                child: Text(context.tr('profile.logout')),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

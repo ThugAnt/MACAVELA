@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api_client.dart';
-import '../../core/app_settings.dart';
 import '../../data/supabase_api.dart';
-import '../../models/sb_models.dart';
 
-/// İstifadəçi hesabına daxil olmaq və qeydiyyatdan keçmək.
+/// E-poçt + parol ilə giriş və qeydiyyat.
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
 
@@ -15,20 +12,21 @@ class AuthScreen extends StatefulWidget {
 }
 
 class _AuthScreenState extends State<AuthScreen> {
-  final _formKey = GlobalKey<FormState>();
-  final _identifier = TextEditingController();
+  final _email = TextEditingController();
   final _password = TextEditingController();
   final _fullName = TextEditingController();
   final _phone = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
 
-  bool _isLogin = true;
-  bool _loading = false;
+  bool _register = false;
+  bool _busy = false;
+  bool _obscure = true;
   String? _error;
-  bool _showPassword = false;
+  String? _info;
 
   @override
   void dispose() {
-    _identifier.dispose();
+    _email.dispose();
     _password.dispose();
     _fullName.dispose();
     _phone.dispose();
@@ -36,44 +34,53 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+    // Admin girişi: admin123 / admin456. Serverə sorğu göndərilmir.
+    if (!_register &&
+        _email.text.trim() == ApiClient.adminIdentifier &&
+        _password.text == ApiClient.adminPassword) {
+      setState(() {
+        _busy = true;
+        _error = null;
+        _info = null;
+      });
+      await ApiClient.instance.loginAdmin();
+      if (mounted) setState(() => _busy = false);
+      return;
+    }
 
+    // Hər hesab (admin daxil) Supabase serverindən yoxlanılır.
+    if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
-      _loading = true;
+      _busy = true;
       _error = null;
+      _info = null;
     });
 
     try {
-      if (_isLogin) {
-        final id = _identifier.text.trim();
-        final pw = _password.text;
-        // Lokal administrator shortcut: admin123 / admin456
-        if (id == ApiClient.adminIdentifier &&
-            pw == ApiClient.adminPassword) {
-          await ApiClient.instance.loginAdmin();
-        } else {
-          await ApiClient.instance.login(id, pw);
+      if (_register) {
+        await Api.signUp(
+          email: _email.text,
+          password: _password.text,
+          fullName: _fullName.text,
+          phone: _phone.text,
+        );
+        if (Api.session == null) {
+          setState(() => _info =
+              'Qeydiyyat alındı. E-poçtunuza gələn təsdiq linkinə basın, sonra daxil olun.');
         }
       } else {
-        await Api.signUp(
-          email: _identifier.text.trim(),
-          password: _password.text,
-          fullName: _fullName.text.trim(),
-          phone: _phone.text.trim(),
-        );
-        await ApiClient.instance.login(_identifier.text.trim(), _password.text);
+        await Api.signIn(_email.text, _password.text);
       }
     } catch (e) {
       setState(() => _error = Api.errorText(e));
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
+    final theme = Theme.of(context);
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -86,109 +93,128 @@ class _AuthScreenState extends State<AuthScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const SizedBox(height: 24),
-                    Icon(Icons.map_outlined, size: 64, color: scheme.primary),
-                    const SizedBox(height: 12),
-                    Text(
-                      'MACAVELA',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 24),
-                    SegmentedButton<bool>(
-                      segments: const [
-                        ButtonSegment(
-                            value: true, label: Text('Daxil ol')),
-                        ButtonSegment(
-                            value: false, label: Text('Qeydiyyat')),
-                      ],
-                      selected: {_isLogin},
-                      onSelectionChanged: (v) => setState(() => _isLogin = v.first),
+                    Container(
+                      height: 64,
+                      width: 64,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primary,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(Icons.travel_explore,
+                          color: Colors.white, size: 34),
                     ),
                     const SizedBox(height: 20),
-                    TextFormField(
-                      controller: _identifier,
-                      keyboardType: TextInputType.emailAddress,
-                      textInputAction: TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: _isLogin ? 'E-poçt' : 'E-poçt',
-                        border: const OutlineInputBorder(),
-                      ),
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Boş ola bilməz'
-                          : null,
+                    Text('MACAVELA',
+                        style: theme.textTheme.headlineMedium
+                            ?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 6),
+                    Text(
+                      _register
+                          ? 'Bələdçi hesabı yaradın'
+                          : 'Hesabınıza daxil olun',
+                      style: theme.textTheme.bodyMedium
+                          ?.copyWith(color: theme.hintColor),
                     ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _password,
-                      obscureText: !_showPassword,
-                      textInputAction: _isLogin
-                          ? TextInputAction.done
-                          : TextInputAction.next,
-                      decoration: InputDecoration(
-                        labelText: 'Parol',
-                        border: const OutlineInputBorder(),
-                        suffixIcon: IconButton(
-                          icon: Icon(_showPassword
-                              ? Icons.visibility_off
-                              : Icons.visibility),
-                          onPressed: () =>
-                              setState(() => _showPassword = !_showPassword),
-                        ),
-                      ),
-                      validator: (v) => (v == null || v.length < 6)
-                          ? 'Ən azı 6 simvol'
-                          : null,
-                    ),
-                    if (!_isLogin) ...[
-                      const SizedBox(height: 12),
+                    const SizedBox(height: 28),
+                    if (_register) ...[
                       TextFormField(
                         controller: _fullName,
                         textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
-                          labelText: 'Ad və soyad',
+                          labelText: 'Ad, soyad',
+                          prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
-                        validator: (v) => (v == null || v.trim().isEmpty)
-                            ? 'Boş ola bilməz'
+                        validator: (v) => (v ?? '').trim().length < 3
+                            ? 'Adınızı yazın'
                             : null,
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                       TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
+                        textInputAction: TextInputAction.next,
                         decoration: const InputDecoration(
                           labelText: 'Telefon',
+                          prefixIcon: Icon(Icons.phone_outlined),
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      const SizedBox(height: 14),
                     ],
+                    TextFormField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      textInputAction: TextInputAction.next,
+                      autocorrect: false,
+                      decoration: const InputDecoration(
+                        labelText: 'E-poçt',
+                        prefixIcon: Icon(Icons.mail_outline),
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (v) {
+                        final t = (v ?? '').trim();
+                        if (!t.contains('@') || !t.contains('.')) {
+                          return 'Düzgün e-poçt yazın';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    TextFormField(
+                      controller: _password,
+                      obscureText: _obscure,
+                      decoration: InputDecoration(
+                        labelText: 'Parol',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        border: const OutlineInputBorder(),
+                        suffixIcon: IconButton(
+                          icon: Icon(_obscure
+                              ? Icons.visibility_outlined
+                              : Icons.visibility_off_outlined),
+                          onPressed: () =>
+                              setState(() => _obscure = !_obscure),
+                        ),
+                      ),
+                      validator: (v) => (v ?? '').length < 6
+                          ? 'Parol ən azı 6 simvol olmalıdır'
+                          : null,
+                    ),
                     if (_error != null) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        _error!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: scheme.error),
-                      ),
+                      const SizedBox(height: 16),
+                      _Note(text: _error!, color: theme.colorScheme.error),
                     ],
-                    const SizedBox(height: 20),
+                    if (_info != null) ...[
+                      const SizedBox(height: 16),
+                      _Note(text: _info!, color: theme.colorScheme.primary),
+                    ],
+                    const SizedBox(height: 22),
                     FilledButton(
-                      onPressed: _loading ? null : _submit,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        child: _loading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white),
-                              )
-                            : Text(_isLogin ? 'Daxil ol' : 'Qeydiyyat'),
+                      onPressed: _busy ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(52),
                       ),
+                      child: _busy
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : Text(_register ? 'Qeydiyyatdan keç' : 'Daxil ol'),
+                    ),
+                    const SizedBox(height: 10),
+                    TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                                _register = !_register;
+                                _error = null;
+                                _info = null;
+                              }),
+                      child: Text(_register
+                          ? 'Hesabım var — daxil ol'
+                          : 'Hesabım yoxdur — qeydiyyatdan keç'),
                     ),
                   ],
                 ),
@@ -197,6 +223,26 @@ class _AuthScreenState extends State<AuthScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  const _Note({required this.text, required this.color});
+
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.35)),
+      ),
+      child: Text(text, style: TextStyle(color: color)),
     );
   }
 }

@@ -238,7 +238,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRefresh,
                   icon: const Icon(Icons.refresh),
-                  label: Text('Yenilə'),
+                  label: const Text('Yenilə'),
                 ),
                 const SizedBox(height: 6),
                 TextButton(

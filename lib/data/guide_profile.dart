@@ -102,6 +102,15 @@ class GuideValidity {
     return now.month == 1 && now.day == 1;
   }
 
+  /// Serverdəki etibarlılıq tarixini tətbiqə ötürür.
+  static void syncFromServer(DateTime? date) {
+    if (date == null) return;
+    final current = DateTime(date.year, date.month, date.day);
+    if (current == validUntil.value) return;
+    validUntil.value = current;
+    Prefs.setString(_key, current.toIso8601String());
+  }
+
   /// true -> müddət artırıldı, false -> bu gün icazə yoxdur.
   static bool extendOneYear() {
     if (!canExtendToday) return false;

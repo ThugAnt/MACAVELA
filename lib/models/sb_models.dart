@@ -155,7 +155,7 @@ class Biz {
         description: (j['description'] ?? '').toString(),
         workingHours: (j['working_hours'] ?? '').toString(),
         phone: (j['phone'] ?? '').toString(),
-        photoUrl: (j['photo_url'] ?? '').toString(),
+        photoUrl: (j['photo_url'] ?? j['image_url'] ?? '').toString(),
         status: (j['status'] ?? 'active').toString(),
         rule: rule,
         products: products,
@@ -347,6 +347,7 @@ class GuideInfo {
     this.verification = 'pending',
     this.status = 'active',
     this.validUntil,
+    this.avatarUrl = '',
   });
 
   final String fullName;
@@ -355,6 +356,9 @@ class GuideInfo {
   final String role;
   final String guideCode;
   final String verification;
+
+  /// Profil kartındakı şəkil (`profiles.avatar_url`).
+  final String avatarUrl;
 
   /// `profiles.status`: active | frozen | deleted.
   final String status;
@@ -387,6 +391,7 @@ class GuideInfo {
     String? verification,
     String? status,
     DateTime? validUntil,
+    String? avatarUrl,
   }) =>
       GuideInfo(
         fullName: fullName ?? this.fullName,
@@ -397,6 +402,7 @@ class GuideInfo {
         verification: verification ?? this.verification,
         status: status ?? this.status,
         validUntil: validUntil ?? this.validUntil,
+        avatarUrl: avatarUrl ?? this.avatarUrl,
       );
 }
 

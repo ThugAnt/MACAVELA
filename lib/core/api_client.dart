@@ -44,7 +44,7 @@ class ApiClient {
   bool get isAdmin => _admin;
 
   /// Admin123 shortcut-u Supabase-də real admin hesabına bağlamaq üçün.
-  /// Bu e-poçt Supabase-də yaradılmış admin istifadəçisini göstərir.
+  /// Bu e-poçt/parol Supabase-də yaradılmış admin istifadəçisini göstərir.
   static const String adminEmail = 'admin@macavela.az';
   // adminPassword artıq yuxarıda təyin olunub ('admin456').
 
@@ -65,8 +65,6 @@ class ApiClient {
     // Supabase admin sessiyasını arxa planda yaratmağa çalış.
     try {
       await Api.signIn(adminEmail, adminPassword);
-      final me = await Api.me();
-      applyServerRole(me.role);
     } catch (_) {
       // Supabase admin istifadəçisi yoxdursa və ya şəbəkə yoxdursa,
       // lokal admin rejimi (xəritə və digər bölmələr) işləməyə davam edir.
@@ -170,7 +168,7 @@ class ApiClient {
     try {
       return jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
-      return null;
+      throw ApiException('Serverdən gözlənilməz cavab gəldi.');
     }
   }
 }

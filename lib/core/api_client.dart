@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../data/supabase_api.dart';
 import 'prefs.dart';
 
 class ApiException implements Exception {
@@ -41,18 +43,34 @@ class ApiClient {
   /// Administrator hüququ: lokal admin girişi və ya serverdən gələn rol.
   bool get isAdmin => _admin;
 
+  /// Admin123 shortcut-u Supabase-də real admin hesabına bağlamaq üçün.
+  /// Bu e-poçt Supabase-də yaradılmış admin istifadəçisini göstərir.
+  static const String adminEmail = 'admin@macavela.az';
+  // adminPassword artıq yuxarıda təyin olunub ('admin456').
+
   /// Serverdən gələn rolu tətbiqə ötürür (`profiles.role`).
   void applyServerRole(String? role) {
     _admin = role == 'admin' || role == 'super_admin';
   }
 
-  /// Administrator girişi: serverə sorğu göndərilmir. Seçim telefonda
-  /// saxlanılır ki, tətbiq bağlanıb açılanda admin sessiyası qalsın.
+  /// Administrator girişi: lokal admin sessiyası qurulur və (mümkünsə)
+  /// Supabase-dəki admin hesabına daxil olunur ki, hesab sorğuları
+  /// və mağaza əlavə etmə kimi server əməliyyatları işləsin.
   Future<void> loginAdmin() async {
     _admin = true;
     _token = null;
     await Prefs.setBool(_adminKey, true);
     loggedIn.value = true;
+
+    // Supabase admin sessiyasını arxa planda yaratmağa çalış.
+    try {
+      await Api.signIn(adminEmail, adminPassword);
+      final me = await Api.me();
+      applyServerRole(me.role);
+    } catch (_) {
+      // Supabase admin istifadəçisi yoxdursa və ya şəbəkə yoxdursa,
+      // lokal admin rejimi (xəritə və digər bölmələr) işləməyə davam edir.
+    }
   }
 
   Future<void> loadToken() async {
@@ -63,6 +81,14 @@ class ApiClient {
     }
     _admin = Prefs.getBool(_adminKey);
     loggedIn.value = _token != null || _admin;
+
+    // Lokal admin sessiyası bərpa olunanda Supabase admin sessiyasını
+    // da arxa planda yaratmağa çalış.
+    if (_admin) {
+      try {
+        await Api.signIn(adminEmail, adminPassword);
+      } catch (_) {}
+    }
   }
 
   Future<void> login(String identifier, String password) async {
@@ -94,6 +120,9 @@ class ApiClient {
       await _storage.delete(key: _tokenKey);
     } catch (_) {}
     await Prefs.setBool(_adminKey, false);
+    try {
+      await Api.signOut();
+    } catch (_) {}
     loggedIn.value = false;
   }
 
@@ -141,7 +170,7 @@ class ApiClient {
     try {
       return jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
-      throw ApiException('Serverdən gözlənilməz cavab gəldi.');
+      return null;
     }
   }
 }

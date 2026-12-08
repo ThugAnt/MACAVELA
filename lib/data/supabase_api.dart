@@ -45,12 +45,23 @@ class Api {
     try {
       final row = await _db
           .from('profiles')
-          .select()
+          .select(
+            'id, full_name, phone, email, role, status, avatar_url',
+          )
           .eq('id', uid)
           .maybeSingle();
       profile = row;
     } catch (_) {
-      profile = null;
+      try {
+        final row = await _db
+            .from('profiles')
+            .select('id, full_name, phone, email, role, status')
+            .eq('id', uid)
+            .maybeSingle();
+        profile = row;
+      } catch (_) {
+        profile = null;
+      }
     }
 
     Map<String, dynamic>? guide;
@@ -75,6 +86,7 @@ class Api {
       verification: (guide?['verification'] ?? 'pending').toString(),
       status: (profile?['status'] ?? 'active').toString(),
       validUntil: DateTime.tryParse('${guide?['valid_until'] ?? ''}'),
+      avatarUrl: (profile?['avatar_url'] ?? '').toString(),
     );
   }
 

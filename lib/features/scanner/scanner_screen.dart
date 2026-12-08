@@ -13,7 +13,11 @@ import 'terminal_receipt_sheet.dart';
 
 /// "Kartım" və "Çeklər" arasındakı skaner bölməsi: NFC və kamera.
 class ScannerScreen extends StatefulWidget {
-  const ScannerScreen({super.key});
+  const ScannerScreen({super.key, this.active = true});
+
+  /// Skaner bölməsi ekranda görünəndə true olur. Kamera yalnız bu halda
+  /// işləyir — digər bölmələrə keçəndə öz-özünə işə düşmür.
+  final bool active;
 
   @override
   State<ScannerScreen> createState() => _ScannerScreenState();
@@ -60,6 +64,15 @@ class _ScannerScreenState extends State<ScannerScreen> {
   }
 
   Future<void> _readCard() async {
+    if (_nfcStatus != NfcStatus.enabled) {
+      final status = await NfcReader.status();
+      if (!mounted) return;
+      setState(() => _nfcStatus = status);
+      if (status != NfcStatus.enabled) {
+        _snack(_nfcStatusText(context));
+        return;
+      }
+    }
     setState(() => _reading = true);
     try {
       await NfcReader.readOnce(
@@ -209,7 +222,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
           const SizedBox(height: 8),
           Expanded(
             child: _tab == _ScannerTab.camera
-                ? const QrScannerView()
+                ? QrScannerView(active: widget.active)
                 : _nfcTab(scheme),
           ),
         ],
@@ -219,7 +232,6 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   Widget _nfcTab(ColorScheme scheme) {
     final profile = GuideProfile.current;
-    final available = _nfcStatus == NfcStatus.enabled;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -238,9 +250,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
         ),
         const SizedBox(height: 12),
         FilledButton.icon(
-          onPressed: _reading
-              ? _stopReading
-              : (available ? _readCard : null),
+          onPressed: _reading ? _stopReading : _readCard,
           icon: _reading
               ? const SizedBox(
                   height: 18,

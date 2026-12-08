@@ -61,7 +61,7 @@ class _AdminShellState extends State<AdminShell> {
     final pages = <Widget>[
       const MapScreen(),
       const BalanceScreen(),
-      const ScannerScreen(),
+      ScannerScreen(active: _index == 2),
       const ArchiveScreen(),
       const ProfileScreen(),
     ];

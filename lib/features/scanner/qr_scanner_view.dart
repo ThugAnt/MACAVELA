@@ -14,7 +14,10 @@ import 'qr_content.dart';
 /// Kamera ilə QR/barkod oxuyucu: çərçivə, işıq düyməsi,
 /// kodun mənası və nəticə kartı.
 class QrScannerView extends StatefulWidget {
-  const QrScannerView({super.key});
+  const QrScannerView({super.key, this.active = true});
+
+  /// Kamera yalnız bu ekran görünəndə işləyir.
+  final bool active;
 
   @override
   State<QrScannerView> createState() => _QrScannerViewState();
@@ -53,10 +56,21 @@ class _QrScannerViewState extends State<QrScannerView> {
   void initState() {
     super.initState();
     _camera = MobileScannerController(
-      autoStart: true,
+      autoStart: widget.active,
       formats: _formats,
       detectionSpeed: DetectionSpeed.noDuplicates,
     );
+  }
+
+  @override
+  void didUpdateWidget(QrScannerView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.active == widget.active) return;
+    if (widget.active) {
+      if (_code == null) _camera?.start();
+    } else {
+      _camera?.stop();
+    }
   }
 
   @override

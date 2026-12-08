@@ -25,6 +25,81 @@ class AccountRequest {
   String get displayName => fullName.isEmpty ? email : fullName;
 }
 
+/// Admin siyahısındakı istifadəçi.
+class ManagedUser {
+  const ManagedUser({
+    required this.userId,
+    this.fullName = '',
+    this.email = '',
+    this.phone = '',
+    this.role = 'guide',
+    this.guideCode = '',
+    this.verification = 'pending',
+    this.status = 'active',
+    this.validUntil,
+  });
+
+  final String userId;
+  final String fullName;
+  final String email;
+  final String phone;
+  final String role;
+  final String guideCode;
+  final String verification;
+  final String status;
+  final DateTime? validUntil;
+
+  bool get frozen => status == 'frozen';
+  bool get deleted => status == 'deleted';
+
+  String get displayName => fullName.trim().isEmpty
+      ? (email.trim().isEmpty ? 'Adsız istifadəçi' : email)
+      : fullName.trim();
+
+  String get statusLabel {
+    switch (status) {
+      case 'frozen':
+        return 'Dondurulub';
+      case 'deleted':
+        return 'Silinib';
+      default:
+        return 'Aktiv';
+    }
+  }
+
+  String get verificationLabel {
+    switch (verification) {
+      case 'verified':
+        return 'Təsdiqlənib';
+      case 'rejected':
+        return 'Rədd edilib';
+      default:
+        return 'Təsdiq gözləyir';
+    }
+  }
+}
+
+/// Bələdçilik müddətinin +1 il uzadılması sorğusu.
+class ExtensionRequest {
+  const ExtensionRequest({
+    required this.id,
+    required this.userId,
+    this.fullName = '',
+    this.status = 'pending',
+  });
+
+  final String id;
+  final String userId;
+  final String fullName;
+  final String status;
+
+  String get displayName =>
+      fullName.trim().isEmpty ? 'İstifadəçi' : fullName.trim();
+
+  String get message =>
+      '"$displayName" adlı istifadəçi +1 illik bələdçilik tələb edir.';
+}
+
 /// Yeni mağaza əlavə edilərkən göndərilən məhsul.
 class BusinessProductInput {
   const BusinessProductInput({
@@ -121,6 +196,144 @@ class AdminApi {
       'verification': value,
       'guide_code': 'MAC-${digits.substring(0, 6).toUpperCase()}',
     });
+  }
+
+  /// Bütün istifadəçilər (admin siyahısı üçün).
+  static Future<List<ManagedUser>> users() async {
+    List<dynamic> profileRows;
+    try {
+      profileRows = await _db
+          .from('profiles')
+          .select('id, full_name, email, phone, role, status');
+    } catch (_) {
+      profileRows = await _db
+          .from('profiles')
+          .select('id, full_name, email, phone, role');
+    }
+
+    final Map<String, Map<String, dynamic>> guides = {};
+    try {
+      final guideRows = await _db
+          .from('guides')
+          .select('user_id, guide_code, verification, valid_until');
+      for (final row in guideRows) {
+        guides[(row['user_id'] ?? '').toString()] = row;
+      }
+    } catch (_) {
+      try {
+        final guideRows = await _db
+            .from('guides')
+            .select('user_id, guide_code, verification');
+        for (final row in guideRows) {
+          guides[(row['user_id'] ?? '').toString()] = row;
+        }
+      } catch (_) {
+        // `guides` oxunmadı — istifadəçilər yenə göstərilir.
+      }
+    }
+
+    final list = profileRows.map<ManagedUser>((row) {
+      final id = (row['id'] ?? '').toString();
+      final guide = guides[id];
+      return ManagedUser(
+        userId: id,
+        fullName: (row['full_name'] ?? '').toString(),
+        email: (row['email'] ?? '').toString(),
+        phone: (row['phone'] ?? '').toString(),
+        role: (row['role'] ?? 'guide').toString(),
+        guideCode: (guide?['guide_code'] ?? '').toString(),
+        verification: (guide?['verification'] ?? 'pending').toString(),
+        status: (row['status'] ?? 'active').toString(),
+        validUntil: DateTime.tryParse('${guide?['valid_until'] ?? ''}'),
+      );
+    }).toList()
+      ..sort((a, b) =>
+          a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase()));
+    return list;
+  }
+
+  /// Hesabı dondurur (`frozen`) və ya yenidən aktiv edir (`active`).
+  static Future<void> setAccountStatus(
+    String userId, {
+    required String status,
+  }) async {
+    await _db
+        .from('profiles')
+        .update({'status': status}).eq('id', userId);
+  }
+
+  /// Hesabı silir: profil silinmiş kimi işarələnir və bələdçi girişi bağlanır.
+  static Future<void> deleteAccount(String userId) async {
+    await _db.from('profiles').update({
+      'status': 'deleted',
+      'full_name': 'Silinmiş istifadəçi',
+      'email': '',
+      'phone': '',
+    }).eq('id', userId);
+    try {
+      await _db
+          .from('guides')
+          .update({'verification': 'rejected'}).eq('user_id', userId);
+    } catch (_) {
+      // Bələdçi sətri yoxdur — profil artıq silinmiş kimi işarələnib.
+    }
+  }
+
+  /// Gözləyən +1 il uzatma sorğuları.
+  static Future<List<ExtensionRequest>> extensionRequests() async {
+    try {
+      final rows = await _db
+          .from('guide_extension_requests')
+          .select('id, user_id, full_name, status')
+          .eq('status', 'pending')
+          .order('created_at', ascending: true);
+      return rows
+          .map<ExtensionRequest>((row) => ExtensionRequest(
+                id: (row['id'] ?? '').toString(),
+                userId: (row['user_id'] ?? '').toString(),
+                fullName: (row['full_name'] ?? '').toString(),
+                status: (row['status'] ?? 'pending').toString(),
+              ))
+          .toList();
+    } catch (_) {
+      return const <ExtensionRequest>[];
+    }
+  }
+
+  /// Uzatma sorğusunu təsdiqləyir (1 il əlavə edir) və ya rədd edir.
+  static Future<void> decideExtension(
+    ExtensionRequest request, {
+    required bool approved,
+  }) async {
+    if (approved) {
+      final guide = await _db
+          .from('guides')
+          .select('valid_until')
+          .eq('user_id', request.userId)
+          .maybeSingle();
+      final current = DateTime.tryParse('${guide?['valid_until'] ?? ''}');
+      final now = DateTime.now();
+      final base = current != null && current.isAfter(now) ? current : now;
+      final next = DateTime(base.year + 1, base.month, base.day);
+      final date = next.toIso8601String().substring(0, 10);
+      final updated = await _db
+          .from('guides')
+          .update({'valid_until': date}).eq('user_id', request.userId).select();
+      if (updated.isEmpty) {
+        final digits = request.userId.replaceAll('-', '');
+        await _db.from('guides').insert({
+          'user_id': request.userId,
+          'verification': 'verified',
+          'valid_until': date,
+          'guide_code': digits.length >= 6
+              ? 'MAC-${digits.substring(0, 6).toUpperCase()}'
+              : 'MAC-${request.userId}',
+        });
+      }
+    }
+    await _db.from('guide_extension_requests').update({
+      'status': approved ? 'approved' : 'rejected',
+    }).eq('id', request.id);
   }
 
   /// Yeni mağazanı (və məhsullarını) serverə yazır.

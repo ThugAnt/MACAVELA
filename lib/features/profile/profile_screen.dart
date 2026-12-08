@@ -10,6 +10,7 @@ import '../../data/guide_profile.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
+import 'manage_stores_screen.dart';
 import 'manage_users_screen.dart';
 import 'settings_screen.dart';
 
@@ -194,6 +195,27 @@ class ProfileScreen extends StatelessWidget {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => const ManageUsersScreen(),
+                    ),
+                  );
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.storefront_outlined, color: scheme.primary),
+                title: const Text(
+                  'Mağazaları idarə et',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: const Text(
+                  'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const ManageStoresScreen(),
                     ),
                   );
                 },
@@ -526,6 +548,7 @@ class _IdentityCard extends StatelessWidget {
               Container(
                 width: 78,
                 height: 98,
+                clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
                   color: Colors.white.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
@@ -533,11 +556,21 @@ class _IdentityCard extends StatelessWidget {
                     color: Colors.white.withValues(alpha: 0.16),
                   ),
                 ),
-                child: Icon(
-                  Icons.person,
-                  size: 52,
-                  color: Colors.white.withValues(alpha: 0.55),
-                ),
+                child: me.avatarUrl.isEmpty
+                    ? Icon(
+                        Icons.person,
+                        size: 52,
+                        color: Colors.white.withValues(alpha: 0.55),
+                      )
+                    : Image.network(
+                        me.avatarUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => Icon(
+                          Icons.person,
+                          size: 52,
+                          color: Colors.white.withValues(alpha: 0.55),
+                        ),
+                      ),
               ),
               const SizedBox(width: 14),
               Expanded(

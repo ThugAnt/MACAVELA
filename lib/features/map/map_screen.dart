@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -11,6 +10,7 @@ import '../../data/admin_store_store.dart';
 import '../../data/repository.dart';
 import '../../models/business.dart';
 import 'add_store_screen.dart';
+import 'app_map.dart';
 import 'business_sheet.dart';
 import 'place_search.dart';
 import 'routing_service.dart';
@@ -34,7 +34,7 @@ class _LocationException implements Exception {
 class _MapScreenState extends State<MapScreen> {
   static const LatLng _baku = LatLng(40.4093, 49.8671);
 
-  final MapController _map = MapController();
+  final AppMapController _map = AppMapController();
 
   List<Business> _businesses = const <Business>[];
   bool _loading = true;
@@ -269,11 +269,9 @@ class _MapScreenState extends State<MapScreen> {
         _route = plan;
         _routeLoading = false;
       });
-      _map.fitCamera(
-        CameraFit.bounds(
-          bounds: LatLngBounds.fromPoints(<LatLng>[start, to]),
-          padding: const EdgeInsets.fromLTRB(40, 130, 40, 220),
-        ),
+      await _map.fit(
+        <LatLng>[start, to],
+        padding: const EdgeInsets.fromLTRB(40, 130, 40, 220),
       );
     } catch (e) {
       if (!mounted) return;
@@ -295,7 +293,7 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _onMapLongPress(TapPosition tapPosition, LatLng point) {
+  void _onMapLongPress(LatLng point) {
     _buildRoute(point, context.tr('map.selectedPlace'));
   }
 
@@ -329,7 +327,7 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _addStore() async {
     final added = await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
-        builder: (_) => AddStoreScreen(initialCenter: _map.camera.center),
+        builder: (_) => AddStoreScreen(initialCenter: _map.center ?? _baku),
       ),
     );
     if (added == true) {
@@ -346,114 +344,49 @@ class _MapScreenState extends State<MapScreen> {
       backgroundColor: const Color(0xFFE8EDF2),
       body: Stack(
         children: [
-          FlutterMap(
-            mapController: _map,
-            options: MapOptions(
-              initialCenter: _baku,
-              initialZoom: 12,
-              minZoom: 3,
-              maxZoom: 19,
-              onLongPress: _onMapLongPress,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'az.macavela.macavela',
-                maxZoom: 19,
-              ),
-              if (_route != null)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: _route!.points,
-                      strokeWidth: 6,
-                      color: scheme.primary,
-                    ),
-                  ],
+          AppMap(
+            controller: _map,
+            center: _baku,
+            zoom: 12,
+            minZoom: 3,
+            maxZoom: 19,
+            onLongPress: _onMapLongPress,
+            onMarkerTap: (tag) {
+              if (tag is Business) _openBusiness(tag);
+            },
+            route: _route?.points ?? const <LatLng>[],
+            routeColor: scheme.primary,
+            markers: <AppMapMarker>[
+              for (final business in _businesses)
+                AppMapMarker(
+                  position: LatLng(business.latitude, business.longitude),
+                  label: business.name,
+                  color: scheme.primary,
+                  tag: business,
                 ),
-              MarkerLayer(
-                markers: [
-                  for (final business in _businesses)
-                    Marker(
-                      point: LatLng(business.latitude, business.longitude),
-                      width: 44,
-                      height: 44,
-                      child: GestureDetector(
-                        onTap: () => _openBusiness(business),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            boxShadow: [
-                              BoxShadow(
-                                color: Colors.black.withValues(alpha: 0.2),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                            ],
-                          ),
-                          child: Icon(
-                            Icons.storefront,
-                            color: scheme.primary,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_selectedPlace != null)
-                    Marker(
-                      point: LatLng(
-                        _selectedPlace!.latitude,
-                        _selectedPlace!.longitude,
-                      ),
-                      width: 46,
-                      height: 46,
-                      child: Icon(
-                        Icons.place,
-                        color: scheme.secondary,
-                        size: 42,
-                        shadows: const <Shadow>[
-                          Shadow(color: Colors.black45, blurRadius: 6),
-                        ],
-                      ),
-                    ),
-                  if (_destination != null)
-                    Marker(
-                      point: _destination!,
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        Icons.flag,
-                        color: scheme.error,
-                        size: 36,
-                      ),
-                    ),
-                  if (_me != null)
-                    Marker(
-                      point: _me!,
-                      width: 28,
-                      height: 28,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.blue,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.white, width: 3),
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.25),
-                              blurRadius: 6,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-              const RichAttributionWidget(
-                attributions: [
-                  TextSourceAttribution('© OpenStreetMap contributors'),
-                ],
-              ),
+              if (_selectedPlace != null)
+                AppMapMarker(
+                  position: LatLng(
+                    _selectedPlace!.latitude,
+                    _selectedPlace!.longitude,
+                  ),
+                  label: _selectedPlace!.name,
+                  color: Colors.red,
+                  radius: 8,
+                ),
+              if (_destination != null)
+                AppMapMarker(
+                  position: _destination!,
+                  label: _destinationLabel ?? '',
+                  color: scheme.error,
+                  radius: 8,
+                ),
+              if (_me != null)
+                AppMapMarker(
+                  position: _me!,
+                  color: const Color(0xFF1A73E8),
+                  radius: 6,
+                ),
             ],
           ),
           SafeArea(

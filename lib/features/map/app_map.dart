@@ -26,7 +26,7 @@ class AppMapMarker {
   final Object? tag;
 }
 
-/// Xəritəyə əmr vermək üçün sadə nəzarətçi.
+/// Xəritəni verilən üçün sadə nəzarətçi.
 class AppMapController {
   ml.MapLibreMapController? _map;
 
@@ -174,7 +174,9 @@ class _AppMapState extends State<AppMap> {
       await map.clearSymbols();
       await map.clearLines();
 
-      for (final marker in widget.markers) {
+      // İşarə obyektləri platformaya ötürülmür: yalnız sıra nömrəsi gedir.
+      for (var i = 0; i < widget.markers.length; i++) {
+        final marker = widget.markers[i];
         await map.addCircle(
           ml.CircleOptions(
             geometry: _toMl(marker.position),
@@ -183,7 +185,7 @@ class _AppMapState extends State<AppMap> {
             circleStrokeColor: '#FFFFFF',
             circleStrokeWidth: 2,
           ),
-          marker.tag == null ? null : <String, dynamic>{'tag': marker.tag},
+          marker.tag == null ? null : <String, dynamic>{'tag': i},
         );
         if (marker.label.isEmpty) continue;
         await map.addSymbol(
@@ -198,7 +200,7 @@ class _AppMapState extends State<AppMap> {
             textOffset: const Offset(0, 1.3),
             textMaxWidth: 9,
           ),
-          marker.tag == null ? null : <String, dynamic>{'tag': marker.tag},
+          marker.tag == null ? null : <String, dynamic>{'tag': i},
         );
       }
 
@@ -214,7 +216,7 @@ class _AppMapState extends State<AppMap> {
       }
       _applied = signature;
     } catch (_) {
-      // Xəritə hələ tam hazır deyilsə, növbəti yeniləmədə təkrar cəhd edilir.
+      // Xəritə hələ tam hazır deyilsə, növbəti yeniləmə təkrar cəhd edir.
       _applied = '';
     } finally {
       _busy = false;
@@ -223,6 +225,17 @@ class _AppMapState extends State<AppMap> {
         _sync();
       }
     }
+  }
+
+  /// Platformadan gələn sıra nömrəsini işarəyə çevirir.
+  void _tapTag(Object? data) {
+    if (data is! Map) return;
+    final index = data['tag'];
+    if (index is! num) return;
+    final position = index.toInt();
+    if (position < 0 || position >= widget.markers.length) return;
+    final tag = widget.markers[position].tag;
+    if (tag != null) widget.onMarkerTap?.call(tag);
   }
 
   /// Toxunulan yerin yaxınlığındakı işarəni tapır.
@@ -255,47 +268,66 @@ class _AppMapState extends State<AppMap> {
 
   @override
   Widget build(BuildContext context) {
-    return ml.MapLibreMap(
-      styleString: kAppMapStyle,
-      initialCameraPosition: ml.CameraPosition(
-        target: _toMl(widget.center),
-        zoom: widget.zoom,
-      ),
-      minMaxZoomPreference: ml.MinMaxZoomPreference(widget.minZoom, widget.maxZoom),
-      trackCameraPosition: true,
-      compassEnabled: false,
-      logoEnabled: false,
-      attributionButtonPosition: ml.AttributionButtonPosition.bottomLeft,
-      onMapCreated: (map) {
-        _map = map;
-        widget.controller?._attach(map);
-        map.onCircleTapped.add((circle) {
-          final tag = circle.data?['tag'];
-          if (tag != null) widget.onMarkerTap?.call(tag);
-        });
-        map.onSymbolTapped.add((symbol) {
-          final tag = symbol.data?['tag'];
-          if (tag != null) widget.onMarkerTap?.call(tag);
-        });
-        _sync();
-      },
-      onStyleLoadedCallback: () {
-        _styleReady = true;
-        _applied = '';
-        _sync();
-      },
-      onCameraIdle: () => widget.onCameraIdle?.call(),
-      onMapLongClick: (_, coordinates) => widget.onLongPress
-          ?.call(ll.LatLng(coordinates.latitude, coordinates.longitude)),
-      onMapClick: (_, coordinates) {
-        final point = ll.LatLng(coordinates.latitude, coordinates.longitude);
-        final tag = _markerAt(point);
-        if (tag != null) {
-          widget.onMarkerTap?.call(tag);
-        } else {
-          widget.onMapTap?.call(point);
-        }
-      },
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        ml.MapLibreMap(
+          styleString: kAppMapStyle,
+          initialCameraPosition: ml.CameraPosition(
+            target: _toMl(widget.center),
+            zoom: widget.zoom,
+          ),
+          minMaxZoomPreference: ml.MinMaxZoomPreference(
+            widget.minZoom,
+            widget.maxZoom,
+          ),
+          trackCameraPosition: true,
+          compassEnabled: false,
+          logoEnabled: false,
+          // Mavi (i) düyməsi bağlanır; əvəzinə mətn şəklində mənbə göstərilir.
+          attributionEnabled: false,
+          onMapCreated: (map) {
+            _map = map;
+            widget.controller?._attach(map);
+            map.onCircleTapped.add((circle) => _tapTag(circle.data));
+            map.onSymbolTapped.add((symbol) => _tapTag(symbol.data));
+            _sync();
+          },
+          onStyleLoadedCallback: () {
+            _styleReady = true;
+            _applied = '';
+            _sync();
+          },
+          onCameraIdle: () => widget.onCameraIdle?.call(),
+          onMapLongClick: (_, coordinates) => widget.onLongPress
+              ?.call(ll.LatLng(coordinates.latitude, coordinates.longitude)),
+          onMapClick: (_, coordinates) {
+            final point =
+                ll.LatLng(coordinates.latitude, coordinates.longitude);
+            final tag = _markerAt(point);
+            if (tag != null) {
+              widget.onMarkerTap?.call(tag);
+            } else {
+              widget.onMapTap?.call(point);
+            }
+          },
+        ),
+        // Mənbə mətni: kart məlumatı OpenStreetMap-dən gəlir.
+        const Positioned(
+          left: 6,
+          bottom: 4,
+          child: IgnorePointer(
+            child: Text(
+              '© OpenStreetMap',
+              style: TextStyle(
+                fontSize: 9.5,
+                color: Color(0xAA202124),
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

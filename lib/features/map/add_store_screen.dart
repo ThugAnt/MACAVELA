@@ -3,7 +3,6 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/money.dart';
-import '../../data/admin_store_store.dart';
 import '../../data/supabase_api.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
@@ -107,42 +106,37 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       products: products,
     );
 
-    // Server sessiyası varsa, mağazanı Supabase-ə yaz (bütün istifadəçilər görsün).
-    if (Api.user != null) {
-      try {
-        final row = await Api.insertBusiness(
-          name: store.name,
-          category: store.category,
-          address: store.address,
-          latitude: store.latitude,
-          longitude: store.longitude,
-          description: store.description,
-          photoUrl: store.imageUrl,
-          commissionPercent: commission,
-          products: store.products,
-        );
-        if (row != null) {
-          if (!mounted) return;
-          Navigator.of(context).pop(true);
-          return;
-        }
-      } catch (error) {
-        // Server yazma alınmadı — istifadəçiyə xətanı göstər, yerli saxla.
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Mağaza serverə yazılmadı: $error'),
-              duration: const Duration(seconds: 8),
-            ),
-          );
-        }
+    // Mağaza mütləq serverə yazılır ki, bütün istifadəçilər görsün.
+    try {
+      final row = await Api.insertBusiness(
+        name: store.name,
+        category: store.category,
+        address: store.address,
+        latitude: store.latitude,
+        longitude: store.longitude,
+        description: store.description,
+        photoUrl: store.imageUrl,
+        commissionPercent: commission,
+        products: store.products,
+      );
+      if (row == null) {
+        throw Exception('Server mağazanı qəbul etmədi.');
       }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Mağaza serverə yazıldı.')),
+      );
+      Navigator.of(context).pop(true);
+    } catch (error) {
+      // Serverə yazılmadısa, istifadəçiyə xətanı göstər və ekranı bağlama.
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Mağaza serverə yazılmadı: $error'),
+          duration: const Duration(seconds: 8),
+        ),
+      );
     }
-
-    await AdminStores.add(store);
-
-    if (!mounted) return;
-    Navigator.of(context).pop(true);
   }
 
   @override

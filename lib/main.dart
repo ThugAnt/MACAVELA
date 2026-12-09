@@ -11,20 +11,101 @@ import 'data/app_events.dart';
 import 'data/cash_out_store.dart';
 import 'data/guide_profile.dart';
 import 'data/scan_history.dart';
+import 'features/splash/loading_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: supabaseUrl,
-    publishableKey: supabaseAnonKey,
-  );
-  await Prefs.init();
-  await ApiClient.instance.loadToken();
-  await ScanHistory.load();
-  await AppEvents.load();
-  await AdminStores.load();
-  await CashOutStore.load();
-  await GuideValidity.load();
-  await AppSettings.instance.load();
-  runApp(const MacavelaApp());
+  runApp(const BootApp());
+}
+
+/// Yükləmə ekranını göstərir və tətbiqi arxa planda hazırlayır.
+class BootApp extends StatefulWidget {
+  const BootApp({super.key});
+
+  @override
+  State<BootApp> createState() => _BootAppState();
+}
+
+class _BootAppState extends State<BootApp> {
+  final ValueNotifier<double> _progress = ValueNotifier<double>(0);
+  bool _ready = false;
+  bool _supabaseReady = false;
+  Object? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _boot();
+  }
+
+  @override
+  void dispose() {
+    _progress.dispose();
+    super.dispose();
+  }
+
+  Future<void> _step(double value) async {
+    _progress.value = value;
+    await Future<void>.delayed(const Duration(milliseconds: 120));
+  }
+
+  Future<void> _boot() async {
+    try {
+      await _step(0.05);
+      if (!_supabaseReady) {
+        await Supabase.initialize(
+          url: supabaseUrl,
+          publishableKey: supabaseAnonKey,
+        );
+        _supabaseReady = true;
+      }
+      await _step(0.2);
+      await Prefs.init();
+      await _step(0.35);
+      await ApiClient.instance.loadToken();
+      await _step(0.5);
+      await ScanHistory.load();
+      await AppEvents.load();
+      await _step(0.62);
+      await AdminStores.load();
+      await CashOutStore.load();
+      await _step(0.74);
+      await GuideValidity.load();
+      await _step(0.86);
+      await AppSettings.instance.load();
+      await _step(1);
+      if (!mounted) return;
+      setState(() => _ready = true);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e);
+    }
+  }
+
+  void _retry() {
+    setState(() {
+      _error = null;
+      _progress.value = 0;
+    });
+    _boot();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_ready) return const MacavelaApp();
+
+    return MaterialApp(
+      title: 'MACAVELA',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B1F3A)),
+      ),
+      home: LoadingScreen(
+        progress: _progress,
+        error: _error,
+        onRetry: _error == null ? null : _retry,
+      ),
+    );
+  }
 }

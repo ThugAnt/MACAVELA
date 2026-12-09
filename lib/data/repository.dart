@@ -11,11 +11,18 @@ import 'supabase_api.dart';
 class Repository {
   static Future<List<Business>> businesses() async {
     final list = await Api.businesses();
-    // Admin hesabı ilə yerli olaraq əlavə edilən mağazalar da görünür.
-    return <Business>[
-      ...list.map(_business),
-      ...AdminStores.added.value,
-    ];
+    final server = list.map(_business).toList();
+
+    // Yerli mağazalar yalnız serverdə olmayanda göstərilir.
+    final local = AdminStores.added.value.where((store) {
+      return !server.any((item) =>
+          item.name.trim().toLowerCase() ==
+              store.name.trim().toLowerCase() &&
+          (item.latitude - store.latitude).abs() < 0.0001 &&
+          (item.longitude - store.longitude).abs() < 0.0001);
+    });
+
+    return <Business>[...server, ...local];
   }
 
   static Future<GuideBalance> balance() async {

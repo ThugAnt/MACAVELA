@@ -231,11 +231,18 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
       ),
     );
     if (ok != true) return;
-    await _run(() async {
+    setState(() => _busy = true);
+    try {
       await AdminApi.setBusinessStatus(_store.id, status: 'deleted');
       if (!mounted) return;
-      setState(() => _store = _store.copyWith(status: 'deleted'));
-    }, 'Mağaza silindi.');
+      // Mağaza serverdən silindi: siyahıya qayıdırıq.
+      Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      _snack(Api.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _changePhoto(String url) async {

@@ -159,9 +159,9 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
         }
         if (me.frozen) {
           return _BlockedAccountScreen(
-            title: 'Admin istifadənizi dondurdu',
-            message: 'Admin istifadənizi dondurdu. Hesab açılana qədər '
-                'tətbiqdən istifadə mümkün deyil.',
+            title: 'Hesabınız admin tərəfindən dondurulub',
+            message: 'Hesabınız admin tərəfindən dondurulub. Hesab açılana '
+                'qədər tətbiqdən istifadə mümkün deyil.',
             onRetry: _checkStatus,
           );
         }

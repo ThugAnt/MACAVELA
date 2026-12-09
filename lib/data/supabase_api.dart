@@ -367,7 +367,6 @@ class Api {
           'description': description,
           'photo_url': photoUrl,
           'status': 'active',
-          'commission_percent': commissionPercent,
         })
         .select()
         .single();

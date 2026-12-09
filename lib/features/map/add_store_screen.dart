@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/app_settings.dart';
@@ -8,6 +7,7 @@ import '../../data/admin_store_store.dart';
 import '../../data/supabase_api.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
+import 'app_map.dart';
 import 'image_picker_field.dart';
 
 class _ProductInput {
@@ -33,7 +33,7 @@ class AddStoreScreen extends StatefulWidget {
 
 class _AddStoreScreenState extends State<AddStoreScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final MapController _picker = MapController();
+  final AppMapController _picker = AppMapController();
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _info = TextEditingController();
@@ -270,30 +270,16 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
-                    FlutterMap(
-                      mapController: _picker,
-                      options: MapOptions(
-                        initialCenter: widget.initialCenter,
-                        initialZoom: 15,
-                        minZoom: 3,
-                        maxZoom: 19,
-                        onPositionChanged: (camera, hasGesture) {
-                          _picked.value = camera.center;
-                        },
-                      ),
-                      children: [
-                        TileLayer(
-                          urlTemplate:
-                              'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                          userAgentPackageName: 'az.macavela.macavela',
-                          maxZoom: 19,
-                        ),
-                        const RichAttributionWidget(
-                          attributions: [
-                            TextSourceAttribution('© OpenStreetMap contributors'),
-                          ],
-                        ),
-                      ],
+                    AppMap(
+                      controller: _picker,
+                      center: widget.initialCenter,
+                      zoom: 15,
+                      minZoom: 3,
+                      maxZoom: 19,
+                      onCameraIdle: () {
+                        final center = _picker.center;
+                        if (center != null) _picked.value = center;
+                      },
                     ),
                     IgnorePointer(
                       child: Icon(

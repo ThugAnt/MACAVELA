@@ -78,7 +78,7 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     // Admin hesabı dondursa, istifadəçi tətbiqin içində olsa da bloklanır.
     _statusTimer = Timer.periodic(
-      const Duration(seconds: 15),
+      const Duration(seconds: 5),
       (_) => _checkStatus(),
     );
   }
@@ -159,8 +159,8 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
         }
         if (me.frozen) {
           return _BlockedAccountScreen(
-            title: 'Hesab dondurulub',
-            message: 'Sizin hesabınız dondurulub. Admin hesabı açana qədər '
+            title: 'Admin istifadənizi dondurdu',
+            message: 'Admin istifadənizi dondurdu. Hesab açılana qədər '
                 'tətbiqdən istifadə mümkün deyil.',
             onRetry: _checkStatus,
           );

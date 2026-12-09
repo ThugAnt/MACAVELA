@@ -40,6 +40,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
   final TextEditingController _address = TextEditingController();
   final TextEditingController _commission = TextEditingController();
   String _coverUrl = '';
+  String _category = 'shop';
 
   final List<_ProductInput> _products = [_ProductInput()];
 
@@ -95,7 +96,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
     final store = Business(
       id: 'admin-${DateTime.now().millisecondsSinceEpoch}',
       name: _name.text.trim(),
-      category: 'Admin mağazası',
+      category: _category,
       address: _address.text.trim(),
       latitude: _picked.value.latitude,
       longitude: _picked.value.longitude,
@@ -125,8 +126,16 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
           Navigator.of(context).pop(true);
           return;
         }
-      } catch (_) {
-        // Server yazma alınmadı — yerli yaddaşa saxlanılır.
+      } catch (error) {
+        // Server yazma alınmadı — istifadəçiyə xətanı göstər, yerli saxla.
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Mağaza serverə yazılmadı: $error'),
+              duration: const Duration(seconds: 8),
+            ),
+          );
+        }
       }
     }
 
@@ -182,6 +191,24 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               validator: (value) => (value == null || value.trim().isEmpty)
                   ? context.tr('add.nameRequired')
                   : null,
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _category,
+              decoration: const InputDecoration(
+                labelText: 'Kateqoriya',
+                border: OutlineInputBorder(),
+              ),
+              items: const [
+                DropdownMenuItem(value: 'shop', child: Text('Mağaza')),
+                DropdownMenuItem(value: 'restaurant', child: Text('Restoran')),
+                DropdownMenuItem(value: 'souvenir', child: Text('Suvenir')),
+                DropdownMenuItem(value: 'transport', child: Text('Nəqliyyat')),
+                DropdownMenuItem(value: 'other', child: Text('Digər')),
+              ],
+              onChanged: (value) {
+                if (value != null) setState(() => _category = value);
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(

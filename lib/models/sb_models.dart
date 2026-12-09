@@ -360,14 +360,14 @@ class GuideInfo {
   /// Profil kartındakı şəkil (`profiles.avatar_url`).
   final String avatarUrl;
 
-  /// `profiles.status`: active | frozen | deleted.
+  /// `profiles.status`: active | disabled (server enum).
   final String status;
 
   /// Bələdçilik müddətinin son tarixi (`guides.valid_until`).
   final DateTime? validUntil;
 
   bool get verified => verification == 'verified';
-  bool get frozen => status == 'frozen';
+  bool get frozen => status == 'frozen' || status == 'disabled';
   bool get deleted => status == 'deleted';
   bool get active => !frozen && !deleted;
 

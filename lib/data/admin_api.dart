@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/api_client.dart';
+
 /// Admin üçün hesab açma sorğusu (`profiles` + `guides`).
 class AccountRequest {
   const AccountRequest({
@@ -53,7 +55,8 @@ class ManagedUser {
   /// Profil kartındakı şəkil (admin redaktə edir).
   final String avatarUrl;
 
-  bool get frozen => status == 'frozen';
+  /// Serverdə dondurulmuş hesab `disabled` statusu ilə saxlanılır.
+  bool get frozen => status == 'frozen' || status == 'disabled';
   bool get deleted => status == 'deleted';
 
   String get displayName => fullName.trim().isEmpty
@@ -63,6 +66,7 @@ class ManagedUser {
   String get statusLabel {
     switch (status) {
       case 'frozen':
+      case 'disabled':
         return 'Dondurulub';
       case 'deleted':
         return 'Silinib';
@@ -145,12 +149,14 @@ class AdminBusiness {
   final String status;
   final List<AdminProduct> products;
 
-  bool get frozen => status == 'frozen';
+  /// Serverdə dondurulmuş mağaza `disabled` statusu ilə saxlanılır.
+  bool get frozen => status == 'frozen' || status == 'disabled';
   bool get deleted => status == 'deleted';
 
   String get statusLabel {
     switch (status) {
       case 'frozen':
+      case 'disabled':
         return 'Dondurulub';
       case 'deleted':
         return 'Silinib';
@@ -192,6 +198,25 @@ class AdminApi {
   AdminApi._();
 
   static SupabaseClient get _db => Supabase.instance.client;
+
+  /// Admin paneli lokal `admin123` girişi ilə açılsa da serverə yazmaq üçün
+  /// Supabase admin sessiyası mütləqdir. Sessiya yoxdursa burada yaradılır.
+  static Future<void> _ensureSession() async {
+    if (_db.auth.currentSession != null) return;
+    await _db.auth.signInWithPassword(
+      email: ApiClient.adminEmail,
+      password: ApiClient.adminPassword,
+    );
+  }
+
+  /// Server dəyişikliyi qəbul etməyibsə istifadəçiyə aydın xəta göstərilir.
+  static void _ensureWritten(List<dynamic> rows) {
+    if (rows.isEmpty) {
+      throw Exception(
+        'Server bu dəyişikliyi qəbul etmədi. Yenidən cəhd edin.',
+      );
+    }
+  }
 
   /// Təsdiq gözləyən və rədd edilmiş istifadəçi hesabları.
   static Future<List<AccountRequest>> accountRequests() async {
@@ -255,6 +280,7 @@ class AdminApi {
     String userId, {
     required bool approved,
   }) async {
+    await _ensureSession();
     final value = approved ? 'verified' : 'rejected';
     final updated = await _db
         .from('guides')
@@ -332,29 +358,42 @@ class AdminApi {
 
   /// İstifadəçinin profil kartı şəklini dəyişir və ya silir (`''`).
   static Future<void> setUserAvatar(String userId, String url) async {
-    await _db
+    await _ensureSession();
+    final rows = await _db
         .from('profiles')
-        .update({'avatar_url': url.trim()}).eq('id', userId);
+        .update({'avatar_url': url.trim()})
+        .eq('id', userId)
+        .select('id');
+    _ensureWritten(rows);
   }
 
-  /// Hesabı dondurur (`frozen`) və ya yenidən aktiv edir (`active`).
+  /// Hesabı dondurur və ya yenidən aktiv edir.
   static Future<void> setAccountStatus(
     String userId, {
     required String status,
   }) async {
-    await _db
+    await _ensureSession();
+    // `profiles.status` enum-dur: aktiv | disabled. Dondurmaq = disabled.
+    final value = status == 'active' ? 'active' : 'disabled';
+    final rows = await _db
         .from('profiles')
-        .update({'status': status}).eq('id', userId);
+        .update({'status': value})
+        .eq('id', userId)
+        .select('id');
+    _ensureWritten(rows);
   }
 
   /// Hesabı silir: profil silinmiş kimi işarələnir və bələdçi girişi bağlanır.
   static Future<void> deleteAccount(String userId) async {
-    await _db.from('profiles').update({
-      'status': 'deleted',
+    await _ensureSession();
+    // Enum-da `deleted` yoxdur: hesab `disabled` edilir və məlumatları silinir.
+    final rows = await _db.from('profiles').update({
+      'status': 'disabled',
       'full_name': 'Silinmiş istifadəçi',
       'email': '',
       'phone': '',
-    }).eq('id', userId);
+    }).eq('id', userId).select('id');
+    _ensureWritten(rows);
     try {
       await _db
           .from('guides')
@@ -390,6 +429,7 @@ class AdminApi {
     ExtensionRequest request, {
     required bool approved,
   }) async {
+    await _ensureSession();
     if (approved) {
       final guide = await _db
           .from('guides')
@@ -421,7 +461,7 @@ class AdminApi {
     }).eq('id', request.id);
   }
 
-  /// Admin üçün bütün mağazalar (dondurulmuş və silinmişlər də).
+  /// Admin üçün bütün mağazalar.
   static Future<List<AdminBusiness>> businesses() async {
     final rows = await _db.from('businesses').select();
 
@@ -466,21 +506,41 @@ class AdminApi {
     return list;
   }
 
-  /// Mağazanı dondurur, aktiv edir və ya silir (`active`|`frozen`|`deleted`).
+  /// Mağazanı dondurur (`disabled`), aktiv edir və ya tamamilə silir.
   static Future<void> setBusinessStatus(
     String businessId, {
     required String status,
   }) async {
-    await _db
+    await _ensureSession();
+    if (status == 'deleted') {
+      // Mağaza sətri silinir; məhsulları server tərəfində də silinir.
+      final rows = await _db
+          .from('businesses')
+          .delete()
+          .eq('id', businessId)
+          .select('id');
+      _ensureWritten(rows);
+      return;
+    }
+    // `businesses.status` enum-dur: aktiv | disabled. Dondurmaq = disabled.
+    final value = status == 'active' ? 'active' : 'disabled';
+    final rows = await _db
         .from('businesses')
-        .update({'status': status}).eq('id', businessId);
+        .update({'status': value})
+        .eq('id', businessId)
+        .select('id');
+    _ensureWritten(rows);
   }
 
   /// Mağazanın əsas şəklini dəyişir.
   static Future<void> setBusinessPhoto(String businessId, String url) async {
-    await _db
+    await _ensureSession();
+    final rows = await _db
         .from('businesses')
-        .update({'photo_url': url.trim()}).eq('id', businessId);
+        .update({'photo_url': url.trim()})
+        .eq('id', businessId)
+        .select('id');
+    _ensureWritten(rows);
   }
 
   /// Mağazaya yeni məhsul əlavə edir.
@@ -491,6 +551,7 @@ class AdminApi {
     int priceQepik = 0,
     String imageUrl = '',
   }) async {
+    await _ensureSession();
     final row = await _db
         .from('business_products')
         .insert({
@@ -520,6 +581,7 @@ class AdminApi {
     int priceQepik = 0,
     String imageUrl = '',
   }) async {
+    await _ensureSession();
     await _db.from('business_products').update({
       'name': name.trim(),
       'description': description.trim(),
@@ -530,7 +592,13 @@ class AdminApi {
 
   /// Məhsulu silir.
   static Future<void> deleteProduct(String productId) async {
-    await _db.from('business_products').delete().eq('id', productId);
+    await _ensureSession();
+    final rows = await _db
+        .from('business_products')
+        .delete()
+        .eq('id', productId)
+        .select('id');
+    _ensureWritten(rows);
   }
 
   /// Yeni mağazanı (və məhsullarını) serverə yazır.
@@ -545,6 +613,7 @@ class AdminApi {
     double? commissionPercent,
     List<BusinessProductInput> products = const <BusinessProductInput>[],
   }) async {
+    await _ensureSession();
     final row = await _db
         .from('businesses')
         .insert({

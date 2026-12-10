@@ -31,6 +31,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/images/
     - assets/pdf/font_part_1.txt
     - assets/pdf/font_part_2.txt
     - assets/pdf/font_part_3.txt

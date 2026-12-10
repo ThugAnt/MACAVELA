@@ -1,9 +1,32 @@
-import 'package:flutter/material.dart';
+import 'dart:typed_data';
 
-/// Yükləmə ekranının arxa fon şəkli (serverdə saxlanılır).
-const String kLoadingBackground =
-    'https://bxbitbjvwzozhqkspcxi.supabase.co/storage/v1/object/public/'
-    'business-images/app/loading_bg.jpg?v=2';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
+
+/// Yükləmə ekranının arxa fon şəkli.
+///
+/// Şəkil internetdən yüklənmir: tətbiqin içində hissələr kimi saxlanılır.
+/// Hissələr ardıcıl birləşdiriləndə bir WebP şəkil alınır, ona görə şəkil
+/// ekran açılan kimi görünür.
+const List<String> kLoadingBackgroundParts = <String>[
+  'assets/images/loading_bg_1.b64',
+  'assets/images/loading_bg_2.b64',
+  'assets/images/loading_bg_3.b64',
+  'assets/images/loading_bg_4.b64',
+  'assets/images/loading_bg_5.b64',
+];
+
+/// Fon şəklini yaddaşa oxuyur.
+Future<Uint8List> loadLoadingBackground() async {
+  final builder = BytesBuilder(copy: false);
+  for (final path in kLoadingBackgroundParts) {
+    final data = await rootBundle.load(path);
+    builder.add(
+      data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+    );
+  }
+  return builder.takeBytes();
+}
 
 /// Tətbiq açılarkən göstərilən yükləmə ekranı.
 ///
@@ -12,12 +35,16 @@ class LoadingScreen extends StatefulWidget {
   const LoadingScreen({
     super.key,
     required this.progress,
+    this.background,
     this.error,
     this.onRetry,
   });
 
   /// 0.0 – 1.0 arası yükləmə gedişatı.
   final ValueNotifier<double> progress;
+
+  /// Arxa fon şəkli. Boş olsa, rəngli fon göstərilir.
+  final Uint8List? background;
   final Object? error;
   final VoidCallback? onRetry;
 
@@ -30,19 +57,21 @@ class _LoadingScreenState extends State<LoadingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final background = widget.background;
     return Scaffold(
       backgroundColor: const Color(0xFF04121F),
       body: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(
-            kLoadingBackground,
-            fit: BoxFit.cover,
-            loadingBuilder: (context, child, progress) => progress == null
-                ? child
-                : const _BackgroundFallback(),
-            errorBuilder: (_, __, ___) => const _BackgroundFallback(),
-          ),
+          if (background == null)
+            const _BackgroundFallback()
+          else
+            Image.memory(
+              background,
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              errorBuilder: (_, __, ___) => const _BackgroundFallback(),
+            ),
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(

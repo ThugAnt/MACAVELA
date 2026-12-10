@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -15,12 +17,22 @@ import 'features/splash/loading_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const BootApp());
+  // Yükləmə ekranının şəkli əvvəlcədən oxunur ki, ilk kadrda hazır olsun.
+  Uint8List? background;
+  try {
+    background = await loadLoadingBackground();
+  } catch (_) {
+    background = null;
+  }
+  runApp(BootApp(background: background));
 }
 
 /// Yükləmə ekranını göstərir və tətbiqi arxa planda hazırlayır.
 class BootApp extends StatefulWidget {
-  const BootApp({super.key});
+  const BootApp({super.key, this.background});
+
+  /// Yükləmə ekranının arxa fon şəkli.
+  final Uint8List? background;
 
   @override
   State<BootApp> createState() => _BootAppState();
@@ -106,6 +118,7 @@ class _BootAppState extends State<BootApp> {
       ),
       home: LoadingScreen(
         progress: _progress,
+        background: widget.background,
         error: _error,
         onRetry: _error == null ? null : _retry,
       ),

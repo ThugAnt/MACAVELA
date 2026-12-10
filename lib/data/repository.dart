@@ -43,13 +43,25 @@ class Repository {
 
   static Money _money(double value) => Money((value * 100).round());
 
+  /// Pub və kafe üçün ad; digərləri serverdəki etiketdən gəlir.
+  static String _categoryLabel(sb.Biz b) {
+    switch (b.category) {
+      case 'pub':
+        return 'Pub';
+      case 'cafe':
+        return 'Kafe';
+      default:
+        return b.categoryLabel;
+    }
+  }
+
   static Business _business(sb.Biz b) {
     final rule = b.rule;
     final isPercent = rule != null && rule.type != 'fixed';
     return Business(
       id: b.id,
       name: b.name,
-      category: b.categoryLabel,
+      category: _categoryLabel(b),
       address: b.address,
       latitude: b.latitude,
       longitude: b.longitude,

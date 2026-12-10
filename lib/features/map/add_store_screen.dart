@@ -42,6 +42,10 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
   String _coverUrl = '';
   String _category = 'shop';
 
+  /// Xəritəyə toxunulanda səhifənin şaquli sürüşməsini dayandırır,
+  /// ki sürüşdürmə xəritəyə ötürülsün.
+  bool _mapLocked = false;
+
   /// Seçilmiş xəritə stikeri (kateqoriya ilə eyni açardır).
   String _pin = 'shop';
 
@@ -253,6 +257,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
+          physics: _mapLocked
+              ? const NeverScrollableScrollPhysics()
+              : null,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             Card(
@@ -368,30 +375,41 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             const SizedBox(height: 8),
             ClipRRect(
               borderRadius: BorderRadius.circular(16),
-              child: SizedBox(
-                height: 220,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AppMap(
-                      controller: _picker,
-                      center: widget.initialCenter,
-                      zoom: 15,
-                      minZoom: 3,
-                      maxZoom: 19,
-                      onCameraIdle: () {
-                        final center = _picker.center;
-                        if (center != null) _picked.value = center;
-                      },
-                    ),
-                    IgnorePointer(
-                      child: Icon(
-                        Icons.location_pin,
-                        size: 44,
-                        color: scheme.error,
+              child: Listener(
+                onPointerDown: (_) {
+                  if (!_mapLocked) setState(() => _mapLocked = true);
+                },
+                onPointerUp: (_) {
+                  if (_mapLocked) setState(() => _mapLocked = false);
+                },
+                onPointerCancel: (_) {
+                  if (_mapLocked) setState(() => _mapLocked = false);
+                },
+                child: SizedBox(
+                  height: 220,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      AppMap(
+                        controller: _picker,
+                        center: widget.initialCenter,
+                        zoom: 15,
+                        minZoom: 3,
+                        maxZoom: 19,
+                        onCameraIdle: () {
+                          final center = _picker.center;
+                          if (center != null) _picked.value = center;
+                        },
                       ),
-                    ),
-                  ],
+                      IgnorePointer(
+                        child: Icon(
+                          Icons.location_pin,
+                          size: 44,
+                          color: scheme.error,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

@@ -65,7 +65,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     _Logo(),
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 10),
                     const Text(
                       'MACAVELA',
                       style: TextStyle(
@@ -96,7 +96,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                         builder: (context, value, _) {
                           return TweenAnimationBuilder<double>(
                             tween: Tween<double>(begin: _shown, end: value),
-                            duration: const Duration(milliseconds: 280),
+                            duration: const Duration(milliseconds: 373),
                             curve: Curves.easeOut,
                             onEnd: () => _shown = value,
                             builder: (context, shown, __) {
@@ -170,36 +170,14 @@ class _BackgroundFallback extends StatelessWidget {
   }
 }
 
+/// Yalnız ikon. Çərçivə yoxdur; ikon sonradan dəyişdirilə bilər.
 class _Logo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 104,
-      height: 104,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF123A5F), Color(0xFF0A6C86)],
-        ),
-        border: Border.all(
-          color: const Color(0xFFE7C46A).withValues(alpha: 0.7),
-          width: 1.5,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.45),
-            blurRadius: 26,
-            offset: const Offset(0, 12),
-          ),
-        ],
-      ),
-      child: const Icon(
-        Icons.travel_explore,
-        color: Color(0xFFE7C46A),
-        size: 54,
-      ),
+    return const Icon(
+      Icons.travel_explore,
+      color: Color(0xFFE7C46A),
+      size: 88,
     );
   }
 }

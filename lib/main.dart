@@ -44,9 +44,12 @@ class _BootAppState extends State<BootApp> {
     super.dispose();
   }
 
+  // Yükləmə sürəti 0.75x: 120 ms / 0.75 = 160 ms.
+  static const Duration _stepDelay = Duration(milliseconds: 160);
+
   Future<void> _step(double value) async {
     _progress.value = value;
-    await Future<void>.delayed(const Duration(milliseconds: 120));
+    await Future<void>.delayed(_stepDelay);
   }
 
   Future<void> _boot() async {

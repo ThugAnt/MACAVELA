@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 /// Yükləmə ekranının arxa fon şəkli (serverdə saxlanılır).
 const String kLoadingBackground =
     'https://bxbitbjvwzozhqkspcxi.supabase.co/storage/v1/object/public/'
-    'business-images/app/loading_bg.jpg';
+    'business-images/app/loading_bg.jpg?v=2';
 
 /// Tətbiq açılarkən göstərilən yükləmə ekranı.
 ///

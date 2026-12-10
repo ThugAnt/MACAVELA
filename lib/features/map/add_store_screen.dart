@@ -8,6 +8,7 @@ import '../../models/business.dart';
 import '../../models/product.dart';
 import 'app_map.dart';
 import 'image_picker_field.dart';
+import 'map_pin.dart';
 
 class _ProductInput {
   final TextEditingController name = TextEditingController();
@@ -41,6 +42,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
   String _coverUrl = '';
   String _category = 'shop';
 
+  /// Seçilmiş xəritə stikeri (kateqoriya ilə eyni açardır).
+  String _pin = 'shop';
+
   final List<_ProductInput> _products = [_ProductInput()];
 
   late final ValueNotifier<LatLng> _picked =
@@ -67,6 +71,54 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
     setState(() {
       final row = _products.removeAt(index);
       row.dispose();
+    });
+  }
+
+  /// Kiçik kataloq açır: admin mağaza üçün xəritə görüntüsünü seçir.
+  Future<void> _pickMapPin() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Xəritə görüntüsü təyin et',
+              style: Theme.of(sheetContext).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Mağaza xəritədə bu stikerlə görünəcək.',
+              style: Theme.of(sheetContext).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 14),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              children: <Widget>[
+                for (final style in kMapPinStyles)
+                  _PinCatalogTile(
+                    style: style,
+                    selected: style.key == _pin,
+                    onTap: () => Navigator.of(sheetContext).pop(style.key),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null || !mounted) return;
+    setState(() {
+      _pin = picked;
+      _category = picked;
     });
   }
 
@@ -139,6 +191,54 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
     }
   }
 
+  /// Seçilmiş stikeri göstərən düymə. Toxunanda kataloq açılır.
+  Widget _mapPinField(ColorScheme scheme) {
+    final style = mapPinStyleFor(_pin);
+    return OutlinedButton(
+      onPressed: _pickMapPin,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(4),
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 38,
+            width: 38,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+              border: Border.all(color: style.color, width: 2.5),
+            ),
+            child: Icon(style.icon, size: 22, color: style.color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Xəritə görüntüsü təyin et',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+                Text(
+                  style.label,
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyLarge
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+              ],
+            ),
+          ),
+          Icon(Icons.grid_view, color: scheme.primary),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -194,16 +294,25 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                 border: OutlineInputBorder(),
               ),
               items: const [
-                DropdownMenuItem(value: 'shop', child: Text('Mağaza')),
                 DropdownMenuItem(value: 'restaurant', child: Text('Restoran')),
+                DropdownMenuItem(value: 'pub', child: Text('Pub / bar')),
+                DropdownMenuItem(value: 'cafe', child: Text('Kafe')),
+                DropdownMenuItem(value: 'shop', child: Text('Mağaza')),
                 DropdownMenuItem(value: 'souvenir', child: Text('Suvenir')),
                 DropdownMenuItem(value: 'transport', child: Text('Nəqliyyat')),
                 DropdownMenuItem(value: 'other', child: Text('Digər')),
               ],
               onChanged: (value) {
-                if (value != null) setState(() => _category = value);
+                if (value != null) {
+                  setState(() {
+                    _category = value;
+                    _pin = value;
+                  });
+                }
               },
             ),
+            const SizedBox(height: 12),
+            _mapPinField(scheme),
             const SizedBox(height: 12),
             TextFormField(
               controller: _info,
@@ -377,6 +486,63 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(context.tr('add.submit')),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Kataloqda bir stiker: dairə ikon və ad.
+class _PinCatalogTile extends StatelessWidget {
+  const _PinCatalogTile({
+    required this.style,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final MapPinStyle style;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          color: selected
+              ? style.color.withValues(alpha: 0.12)
+              : Colors.transparent,
+          border: Border.all(
+            color: selected ? style.color : const Color(0xFFDDE1E6),
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              height: 44,
+              width: 44,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white,
+                border: Border.all(color: style.color, width: 2.5),
+              ),
+              child: Icon(style.icon, size: 24, color: style.color),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              style.label,
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
         ),

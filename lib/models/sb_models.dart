@@ -129,6 +129,10 @@ class Biz {
     switch (category) {
       case 'restaurant':
         return 'Restoran';
+      case 'pub':
+        return 'Pub';
+      case 'cafe':
+        return 'Kafe';
       case 'shop':
         return 'Mağaza';
       case 'souvenir':

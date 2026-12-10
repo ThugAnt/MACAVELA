@@ -10,13 +10,20 @@ import 'map_pin.dart';
 /// Xəritənin görünüşü: rəngli binalar, yaşıl parklar və küçə adları.
 const String kAppMapStyle = 'https://tiles.openfreemap.org/styles/bright';
 
+/// Stiker 2.5 dəfə böyüdülür.
+const double _pinBoost = 2.5;
+
 /// Stiker ölçüsü xəritənin öz mağaza ikonları ilə eyni başlayır və
 /// zoom etdikcə böyüyür (PNG 120 pikseldir).
 double _pinScale(double zoom) {
-  if (zoom <= 9) return 0.15;
-  if (zoom >= 19) return 0.30;
-  if (zoom <= 14) return 0.15 + (zoom - 9) / 5 * 0.05;
-  return 0.20 + (zoom - 14) / 5 * 0.10;
+  final base = zoom <= 9
+      ? 0.15
+      : zoom >= 19
+          ? 0.30
+          : zoom <= 14
+              ? 0.15 + (zoom - 9) / 5 * 0.05
+              : 0.20 + (zoom - 14) / 5 * 0.10;
+  return base * _pinBoost;
 }
 
 /// Xəritədə göstərilən işarə (nöqtə və ad).
@@ -203,6 +210,8 @@ class _AppMapState extends State<AppMap> {
     try {
       final zoom = map.cameraPosition?.zoom ?? widget.zoom;
       final scale = _pinScale(zoom);
+      // Ad stikerin altından başlayır (stiker 120 piksel PNG-dir).
+      final labelOffset = Offset(0, (120 * scale / 2 + 4) / 11.5);
 
       await map.clearCircles();
       await map.clearSymbols();
@@ -241,7 +250,7 @@ class _AppMapState extends State<AppMap> {
               textHaloColor: '#FFFFFF',
               textHaloWidth: 1.4,
               textAnchor: 'top',
-              textOffset: const Offset(0, 1.6),
+              textOffset: labelOffset,
               textMaxWidth: 9,
             ),
             data,

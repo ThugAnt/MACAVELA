@@ -10,36 +10,14 @@ import 'map_pin.dart';
 /// Xəritənin görünüşü: rəngli binalar, yaşıl parklar və küçə adları.
 const String kAppMapStyle = 'https://tiles.openfreemap.org/styles/bright';
 
-/// Mağaza stikerlərinin saxlandığı xəritə qatı.
-const String _pinsSourceId = 'app_store_pins';
-const String _pinsLayerId = 'app_store_pins_layer';
-
 /// Stiker ölçüsü xəritənin öz mağaza ikonları ilə eyni başlayır və
 /// zoom etdikcə böyüyür (PNG 120 pikseldir).
-const List<dynamic> _pinIconSize = <dynamic>[
-  'interpolate',
-  <dynamic>['linear'],
-  <dynamic>['zoom'],
-  9,
-  0.15,
-  14,
-  0.20,
-  19,
-  0.30,
-];
-
-/// Adın stikerin altına düşməsi üçün məsafə.
-const List<dynamic> _pinTextOffset = <dynamic>[
-  'interpolate',
-  <dynamic>['linear'],
-  <dynamic>['zoom'],
-  9,
-  1.0,
-  14,
-  1.6,
-  19,
-  2.4,
-];
+double _pinScale(double zoom) {
+  if (zoom <= 9) return 0.15;
+  if (zoom >= 19) return 0.30;
+  if (zoom <= 14) return 0.15 + (zoom - 9) / 5 * 0.05;
+  return 0.20 + (zoom - 14) / 5 * 0.10;
+}
 
 /// Xəritədə göstərilən işarə (nöqtə və ad).
 class AppMapMarker {
@@ -164,14 +142,17 @@ class _AppMapState extends State<AppMap> {
   bool _again = false;
   String _applied = '';
 
-  /// Xəritəyə əlavə edilmiş stiker şəkilləri.
+  /// Stiker şəkilləri hər açar üçün bir dəfə yüklənir.
   final Map<String, Uint8List> _pinBytes = <String, Uint8List>{};
-  final Set<String> _pinsAdded = <String>{};
-  bool _pinsLayerAdded = false;
 
-  /// Eyni mağazanın iki dəfə açılmaması üçün son toxunuş.
-  Object? _lastTapTag;
-  DateTime _lastTapAt = DateTime.fromMillisecondsSinceEpoch(0);
+  /// Şəkillərin hazırkı üsluba əlavə olunduğu açarlar.
+  final Set<String> _pinsAdded = <String>{};
+
+  /// Son çəkilən stiker ölçüsünün hesablandığı zoom.
+  double? _drawnZoom;
+
+  /// İşarələrin üst-üstə düşməsinə icazə verilibmi.
+  bool _overlapSet = false;
 
   String get _signature {
     final buffer = StringBuffer();
@@ -220,6 +201,9 @@ class _AppMapState extends State<AppMap> {
 
     _busy = true;
     try {
+      final zoom = map.cameraPosition?.zoom ?? widget.zoom;
+      final scale = _pinScale(zoom);
+
       await map.clearCircles();
       await map.clearSymbols();
       await map.clearLines();
@@ -238,80 +222,33 @@ class _AppMapState extends State<AppMap> {
         _pinsAdded.add(pin);
       }
 
-      // Mağaza stikerləri ayrı qatda saxlanılır: ölçü zoom ilə dəyişir.
-      final features = <Map<String, dynamic>>[];
-      for (final marker in widget.markers) {
-        final pin = marker.pin;
-        if (pin == null) continue;
-        features.add(<String, dynamic>{
-          'type': 'Feature',
-          'geometry': <String, dynamic>{
-            'type': 'Point',
-            'coordinates': <double>[
-              marker.position.longitude,
-              marker.position.latitude,
-            ],
-          },
-          'properties': <String, dynamic>{
-            'pin': pin,
-            'label': marker.label,
-          },
-        });
-      }
-      final data = <String, dynamic>{
-        'type': 'FeatureCollection',
-        'features': features,
-      };
-      var sourceUpdated = false;
-      try {
-        await map.setGeoJsonSource(_pinsSourceId, data);
-        sourceUpdated = true;
-      } catch (_) {
-        // Mənbə hələ yoxdur.
-      }
-      if (!sourceUpdated) {
-        try {
-          await map.addGeoJsonSource(_pinsSourceId, data);
-        } catch (_) {
-          // Mənbə artıq varsa, yenidən əlavə etmirik.
-        }
-      }
-      // Qat hər yeniləmədə əlavə etməyə cəhd edirik: stil tam yüklənməyibsə
-      // platform false qaytarır, amma xəta atmır, ona görə bayraq tutmaq
-      // etibarsızdır. Qat artıq varsa, xəta tutulur və davam edir.
-      try {
-        await map.addSymbolLayer(
-          _pinsSourceId,
-          _pinsLayerId,
-          const ml.SymbolLayerProperties(
-            iconImage: <dynamic>['get', 'pin'],
-            iconSize: _pinIconSize,
-            iconAllowOverlap: true,
-            iconIgnorePlacement: true,
-            // Stiker altında ad: xəritənin öz adları kimi.
-            textField: <dynamic>['get', 'label'],
-            textFont: const <String>['Noto Sans Regular'],
-            textSize: 11.5,
-            textColor: '#202124',
-            textHaloColor: '#FFFFFF',
-            textHaloWidth: 1.4,
-            textAnchor: 'top',
-            textOffset: _pinTextOffset,
-            textMaxWidth: 9,
-            textAllowOverlap: true,
-            textIgnorePlacement: true,
-          ),
-          enableInteraction: true,
-        );
-      } catch (_) {
-        // Qat artıq var və ya stil hələ hazır deyil: növbəti yeniləmə təkrar cəhd edir.
-      }
-
-      // İşarə obyektləri platformaya ötürülmür: yalnız sıra nömrəsi gedir.
       for (var i = 0; i < widget.markers.length; i++) {
         final marker = widget.markers[i];
-        // Stikerli mağazalar yuxarıdakı qatda çəkilir.
-        if (marker.pin != null) continue;
+        final data = marker.tag == null ? null : <String, dynamic>{'tag': i};
+        final pin = marker.pin;
+
+        // Stikerli mağaza: şəkil və ad bir işarədə.
+        if (pin != null) {
+          await map.addSymbol(
+            ml.SymbolOptions(
+              geometry: _toMl(marker.position),
+              iconImage: pin,
+              iconSize: scale,
+              textField: marker.label,
+              fontNames: const <String>['Noto Sans Regular'],
+              textSize: 11.5,
+              textColor: '#202124',
+              textHaloColor: '#FFFFFF',
+              textHaloWidth: 1.4,
+              textAnchor: 'top',
+              textOffset: const Offset(0, 1.6),
+              textMaxWidth: 9,
+            ),
+            data,
+          );
+          continue;
+        }
+
         await map.addCircle(
           ml.CircleOptions(
             geometry: _toMl(marker.position),
@@ -320,7 +257,7 @@ class _AppMapState extends State<AppMap> {
             circleStrokeColor: '#FFFFFF',
             circleStrokeWidth: 2,
           ),
-          marker.tag == null ? null : <String, dynamic>{'tag': i},
+          data,
         );
         if (marker.label.isEmpty) continue;
         await map.addSymbol(
@@ -335,8 +272,18 @@ class _AppMapState extends State<AppMap> {
             textOffset: const Offset(0, 1.3),
             textMaxWidth: 9,
           ),
-          marker.tag == null ? null : <String, dynamic>{'tag': i},
+          data,
         );
+      }
+
+      // Yaxın mağazalar bir-birini gizlətməsin.
+      final symbols = map.symbolManager;
+      if (!_overlapSet && symbols != null) {
+        _overlapSet = true;
+        await symbols.setIconAllowOverlap(true);
+        await symbols.setIconIgnorePlacement(true);
+        await symbols.setTextAllowOverlap(true);
+        await symbols.setTextIgnorePlacement(true);
       }
 
       if (widget.route.isNotEmpty) {
@@ -349,6 +296,7 @@ class _AppMapState extends State<AppMap> {
           ),
         );
       }
+      _drawnZoom = zoom;
       _applied = signature;
     } catch (_) {
       // Xəritə hələ tam hazır deyilsə, növbəti yeniləmə təkrar cəhd edir.
@@ -362,21 +310,6 @@ class _AppMapState extends State<AppMap> {
     }
   }
 
-  /// Stiker qatına toxunuşu işarəyə çevirir.
-  void _tapPin(ml.LatLng coordinates) {
-    final tag = _markerAt(ll.LatLng(coordinates.latitude, coordinates.longitude));
-    if (tag == null) return;
-    // Həm qat, həm də xəritə toxunuşu gələ bilər: birini buraxırıq.
-    final now = DateTime.now();
-    if (identical(tag, _lastTapTag) &&
-        now.difference(_lastTapAt) < const Duration(milliseconds: 600)) {
-      return;
-    }
-    _lastTapTag = tag;
-    _lastTapAt = now;
-    widget.onMarkerTap?.call(tag);
-  }
-
   /// Platformadan gələn sıra nömrəsini işarəyə çevirir.
   void _tapTag(Object? data) {
     if (data is! Map) return;
@@ -388,32 +321,15 @@ class _AppMapState extends State<AppMap> {
     if (tag != null) widget.onMarkerTap?.call(tag);
   }
 
-  /// Toxunulan yerin yaxınlığındakı işarəni tapır.
-  Object? _markerAt(ll.LatLng point) {
-    final zoom = _map?.cameraPosition?.zoom ?? widget.zoom;
-    final world = 256 * math.pow(2, zoom).toDouble();
-
-    double x(double longitude) => (longitude + 180) / 360 * world;
-    double y(double latitude) {
-      final sin = math.sin(latitude * math.pi / 180).clamp(-0.9999, 0.9999);
-      return (0.5 - math.log((1 + sin) / (1 - sin)) / (4 * math.pi)) * world;
+  /// Zoom dəyişəndə stikerlərin ölçüsünü yeniləyir.
+  void _onCameraIdle() {
+    final zoom = _map?.cameraPosition?.zoom;
+    final drawn = _drawnZoom;
+    if (zoom != null && drawn != null && (zoom - drawn).abs() >= 0.5) {
+      _applied = '';
+      _sync();
     }
-
-    final tapX = x(point.longitude);
-    final tapY = y(point.latitude);
-    Object? nearest;
-    var nearestDistance = 40.0;
-    for (final marker in widget.markers) {
-      if (marker.tag == null) continue;
-      final dx = x(marker.position.longitude) - tapX;
-      final dy = y(marker.position.latitude) - tapY;
-      final distance = math.sqrt(dx * dx + dy * dy);
-      if (distance < nearestDistance) {
-        nearestDistance = distance;
-        nearest = marker.tag;
-      }
-    }
-    return nearest;
+    widget.onCameraIdle?.call();
   }
 
   @override
@@ -441,9 +357,6 @@ class _AppMapState extends State<AppMap> {
             widget.controller?._attach(map);
             map.onCircleTapped.add((circle) => _tapTag(circle.data));
             map.onSymbolTapped.add((symbol) => _tapTag(symbol.data));
-            map.onFeatureTapped.add((point, coordinates, id, layerId, _) {
-              if (layerId == _pinsLayerId) _tapPin(coordinates);
-            });
             _sync();
           },
           onStyleLoadedCallback: () {
@@ -451,22 +364,14 @@ class _AppMapState extends State<AppMap> {
             _applied = '';
             // Yeni üslubda şəkillər yenidən yüklənməlidir.
             _pinsAdded.clear();
-            _pinsLayerAdded = false;
+            _overlapSet = false;
             _sync();
           },
-          onCameraIdle: () => widget.onCameraIdle?.call(),
+          onCameraIdle: _onCameraIdle,
           onMapLongClick: (_, coordinates) => widget.onLongPress
               ?.call(ll.LatLng(coordinates.latitude, coordinates.longitude)),
-          onMapClick: (_, coordinates) {
-            final point =
-                ll.LatLng(coordinates.latitude, coordinates.longitude);
-            final tag = _markerAt(point);
-            if (tag != null) {
-              _tapPin(coordinates);
-            } else {
-              widget.onMapTap?.call(point);
-            }
-          },
+          onMapClick: (_, coordinates) => widget.onMapTap
+              ?.call(ll.LatLng(coordinates.latitude, coordinates.longitude)),
         ),
         // Mənbə mətni: kart məlumatı OpenStreetMap-dən gəlir.
         const Positioned(

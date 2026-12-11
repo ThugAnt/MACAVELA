@@ -341,6 +341,14 @@ class Api {
 
   // ---------------- Admin: mağaza əlavə etmə ----------------
 
+  /// Bazadakı `businesses_category_check` qaydası `pub` və `cafe`
+  /// kateqoriyalarını qəbul etmir. Belə mağazalar `other` kimi yazılır,
+  /// əsl növ isə açıqlamanın əvvəlinə `[[pin:pub]]` şəklində əlavə olunur.
+  static const Set<String> _pinOnlyCategories = <String>{'pub', 'cafe'};
+
+  /// Açıqlamanın əvvəlindəki növ işarəsi (bax: `Biz.fromJson`).
+  static const String pinMarker = '[[pin:';
+
   /// Admin tərəfindən yeni mağaza əlavə edir (serverə). Uğurlu olarsa
   /// əlavə edilən biznesin id-sini qaytarır.
   static Future<String?> insertBusiness({
@@ -356,15 +364,18 @@ class Api {
   }) async {
     final uid = userId;
     if (uid == null) return null;
+    // Baza `pub` və `cafe` növlərini qəbul etmir; növ açıqlamada saxlanılır.
+    final pinOnly = _pinOnlyCategories.contains(category);
     final inserted = await _db
         .from('businesses')
         .insert({
           'name': name,
-          'category': category,
+          'category': pinOnly ? 'other' : category,
           'address': address,
           'latitude': latitude,
           'longitude': longitude,
-          'description': description,
+          'description':
+              pinOnly ? '$pinMarker$category]]$description' : description,
           'photo_url': photoUrl,
           'status': 'active',
         })

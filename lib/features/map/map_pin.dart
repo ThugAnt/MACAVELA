@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -140,7 +141,12 @@ Future<Rect?> _inkBounds(IconData icon, TextStyle textStyle) async {
 /// Stikeri PNG şəklində çəkir. Nəticə bir dəfə yadda saxlanılır.
 Future<Uint8List> renderMapPin(MapPinStyle style) async {
   const double size = 120;
+  // İkonun sahəsi bu ölçüyə bərabər olur. Uzununa görə ölçəndə enli və
+  // alçaq ikonlar (restoran, mağaza) kiçik görünürdü; sahəyə görə
+  // ölçəndə hamısı eyni ağırlıqda görünür.
   const double iconTarget = 50;
+  // Stiker dairənin içində qalsın deyə ən uzun tərəf bu həddən keçmir.
+  const double iconMaxSide = 66;
   const double probeFontSize = 100;
   const Offset paintAt = Offset(60, 60);
   final recorder = ui.PictureRecorder();
@@ -187,8 +193,12 @@ Future<Uint8List> renderMapPin(MapPinStyle style) async {
       center - Offset(painter.width / 2, painter.height / 2),
     );
   } else {
+    final area = bounds.width * bounds.height;
     final longest = bounds.width > bounds.height ? bounds.width : bounds.height;
-    final scale = iconTarget / longest;
+    final areaScale = area <= 0 ? 0.0 : iconTarget / math.sqrt(area);
+    final sideScale = iconMaxSide / longest;
+    final scale =
+        areaScale <= 0 ? sideScale : math.min(areaScale, sideScale);
     canvas.save();
     canvas.translate(center.dx, center.dy);
     canvas.scale(scale);

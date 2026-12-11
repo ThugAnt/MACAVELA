@@ -148,22 +148,37 @@ class Biz {
     Map<String, dynamic> j, {
     CommissionRule? rule,
     List<BizProduct> products = const <BizProduct>[],
-  }) =>
-      Biz(
-        id: j['id'].toString(),
-        name: (j['name'] ?? '').toString(),
-        category: (j['category'] ?? 'other').toString(),
-        address: (j['address'] ?? '').toString(),
-        latitude: asDouble(j['latitude']),
-        longitude: asDouble(j['longitude']),
-        description: (j['description'] ?? '').toString(),
-        workingHours: (j['working_hours'] ?? '').toString(),
-        phone: (j['phone'] ?? '').toString(),
-        photoUrl: (j['photo_url'] ?? j['image_url'] ?? '').toString(),
-        status: (j['status'] ?? 'active').toString(),
-        rule: rule,
-        products: products,
-      );
+  }) {
+    var category = (j['category'] ?? 'other').toString();
+    var description = (j['description'] ?? '').toString();
+
+    // Baza `pub` və `cafe` növünü qəbul etmədiyi üçün əsl növ açıqlamanın
+    // əvvəlində `[[pin:pub]]` şəklində saxlanılır. Onu geri qaytarırıq.
+    const marker = '[[pin:';
+    if (description.startsWith(marker)) {
+      final end = description.indexOf(']]');
+      if (end > marker.length) {
+        category = description.substring(marker.length, end);
+        description = description.substring(end + 2);
+      }
+    }
+
+    return Biz(
+      id: j['id'].toString(),
+      name: (j['name'] ?? '').toString(),
+      category: category,
+      address: (j['address'] ?? '').toString(),
+      latitude: asDouble(j['latitude']),
+      longitude: asDouble(j['longitude']),
+      description: description,
+      workingHours: (j['working_hours'] ?? '').toString(),
+      phone: (j['phone'] ?? '').toString(),
+      photoUrl: (j['photo_url'] ?? j['image_url'] ?? '').toString(),
+      status: (j['status'] ?? 'active').toString(),
+      rule: rule,
+      products: products,
+    );
+  }
 }
 
 /// Çekdəki bir məhsul sətri (`transaction_items`).

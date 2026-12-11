@@ -5,13 +5,15 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart' as ll;
 import 'package:maplibre_gl/maplibre_gl.dart' as ml;
 
+import '../../core/map_pin_size.dart';
 import 'map_pin.dart';
 
 /// Xəritənin görünüşü: rəngli binalar, yaşıl parklar və küçə adları.
 const String kAppMapStyle = 'https://tiles.openfreemap.org/styles/bright';
 
-/// Stiker xəritənin öz ikonlarından 1.25 dəfə (25%) böyükdür.
-const double _pinBoost = 1.25;
+/// Stiker xəritənin öz ikonlarından nə qədər böyükdür.
+/// Dəyər ayarlardan gəlir: 1.0 = eyni, 1.25 = 25% böyük, 1.75 = 75% böyük.
+double get _pinBoost => MapPinSize.instance.scale.value;
 
 /// Stiker ölçüsü xəritənin öz mağaza ikonları ilə eyni başlayır və
 /// zoom etdikcə böyüyür (PNG 120 pikseldir).
@@ -158,6 +160,28 @@ class _AppMapState extends State<AppMap> {
   /// Son çəkilən stiker ölçüsünün hesablandığı zoom.
   double? _drawnZoom;
 
+  /// Son çəkilən stiker ölçüsünün hesablandığı əlavə faiz.
+  double _appliedBoost = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    MapPinSize.instance.scale.addListener(_onPinScaleChanged);
+  }
+
+  @override
+  void dispose() {
+    MapPinSize.instance.scale.removeListener(_onPinScaleChanged);
+    super.dispose();
+  }
+
+  /// Ayarlarda ölçü dəyişəndə stikerləri yenidən çəkir.
+  void _onPinScaleChanged() {
+    _applied = '';
+    _appliedBoost = 0;
+    _sync();
+  }
+
   /// İşarələrin üst-üstə düşməsinə icazə verilibmi.
   bool _overlapSet = false;
 
@@ -204,7 +228,8 @@ class _AppMapState extends State<AppMap> {
       return;
     }
     final signature = _signature;
-    if (signature == _applied) return;
+    final boost = _pinBoost;
+    if (signature == _applied && boost == _appliedBoost) return;
 
     _busy = true;
     try {
@@ -307,6 +332,7 @@ class _AppMapState extends State<AppMap> {
       }
       _drawnZoom = zoom;
       _applied = signature;
+      _appliedBoost = boost;
     } catch (_) {
       // Xəritə hələ tam hazır deyilsə, növbəti yeniləmə təkrar cəhd edir.
       _applied = '';

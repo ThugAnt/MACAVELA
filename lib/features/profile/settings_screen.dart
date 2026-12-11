@@ -1,7 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/map_pin_size.dart';
 import 'terms_screen.dart';
+
+String _pinSizeTitle(AppLanguage language) => switch (language) {
+      AppLanguage.az => 'Mağaza stikerlərinin ölçüsü',
+      AppLanguage.en => 'Store sticker size',
+      AppLanguage.ru => 'Размер стикеров магазинов',
+    };
+
+String _pinSizeHint(AppLanguage language, int percent) =>
+    switch (language) {
+      AppLanguage.az =>
+        'Xəritədəki mağaza stikerləri xəritənin öz ikonlarından $percent% böyükdür.',
+      AppLanguage.en =>
+        'Store stickers are $percent% bigger than the map’s own icons.',
+      AppLanguage.ru =>
+        'Стикеры магазинов на $percent% больше собственных иконок карты.',
+    };
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -84,6 +101,36 @@ class SettingsScreen extends StatelessWidget {
               value: enabled,
               onChanged: (on) => settings.notifications.value = on,
             ),
+          ),
+          const Divider(),
+          ValueListenableBuilder<double>(
+            valueListenable: MapPinSize.instance.scale,
+            builder: (context, _, __) {
+              final percent = MapPinSize.instance.percent;
+              return Column(
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.place_outlined),
+                    title: Text(_pinSizeTitle(context.appLanguage)),
+                    subtitle: Text(
+                      _pinSizeHint(context.appLanguage, percent),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Slider(
+                      value: percent.toDouble(),
+                      min: 0,
+                      max: 75,
+                      divisions: 15,
+                      label: '$percent%',
+                      onChanged: (value) =>
+                          MapPinSize.instance.percent = value.round(),
+                    ),
+                  ),
+                ],
+              );
+            },
           ),
           const Divider(),
           ListTile(

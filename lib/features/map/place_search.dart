@@ -49,6 +49,13 @@ class PlaceSearch {
   static const String _endpoint =
       'https://nominatim.openstreetmap.org/search';
 
+  /// Axtarış yalnız Azərbaycanda olur. Bakı ətrafı üstün tutulur ki,
+  /// şəhərin yerləri siyahının əvvəlində görünsün.
+  static const String _countryCode = 'az';
+
+  /// Bakı ətrafı: sol, yuxarı, sağ, aşağı (lon, lat).
+  static const String _bakuViewbox = '49.70,40.50,50.02,40.28';
+
   static Future<List<PlaceResult>> suggest(
     String query, {
     String language = 'az',
@@ -63,6 +70,9 @@ class PlaceSearch {
         'limit': '6',
         'addressdetails': '1',
         'accept-language': language,
+        'countrycodes': _countryCode,
+        'viewbox': _bakuViewbox,
+        'bounded': '0',
       },
     );
 

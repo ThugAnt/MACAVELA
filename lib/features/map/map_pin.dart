@@ -87,9 +87,62 @@ MapPinStyle mapPinStyleFor(String key) {
   return kMapPinStyles[6];
 }
 
+/// İkonun rəngli hissəsinin sərhədlərini ölçür.
+///
+/// Material ikonlarının bəziləri (məsələn restoran və mağaza) şrift
+/// sahəsini tam doldurmur, ona görə eyni ölçüdə kiçik görünür.
+/// Hər ikonu eyni hədəf ölçüyə gətirmək üçün onun real sərhədini ölçürük.
+Future<Rect?> _inkBounds(IconData icon, TextStyle textStyle) async {
+  const double probeSize = 200;
+  const Offset paintAt = Offset(60, 60);
+  final recorder = ui.PictureRecorder();
+  final canvas = Canvas(recorder);
+  final painter = TextPainter(
+    textDirection: TextDirection.ltr,
+    text: TextSpan(
+      text: String.fromCharCode(icon.codePoint),
+      style: textStyle,
+    ),
+  )..layout();
+  painter.paint(canvas, paintAt);
+
+  final image = await recorder
+      .endRecording()
+      .toImage(probeSize.toInt(), probeSize.toInt());
+  final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+  image.dispose();
+  if (data == null) return null;
+
+  final pixels = data.buffer.asUint8List();
+  var left = probeSize.toInt();
+  var top = probeSize.toInt();
+  var right = 0;
+  var bottom = 0;
+  for (var y = 0; y < probeSize.toInt(); y++) {
+    for (var x = 0; x < probeSize.toInt(); x++) {
+      final alpha = pixels[(y * probeSize.toInt() + x) * 4 + 3];
+      if (alpha < 24) continue;
+      if (x < left) left = x;
+      if (y < top) top = y;
+      if (x > right) right = x;
+      if (y > bottom) bottom = y;
+    }
+  }
+  if (right <= left || bottom <= top) return null;
+  return Rect.fromLTRB(
+    left.toDouble(),
+    top.toDouble(),
+    right.toDouble(),
+    bottom.toDouble(),
+  );
+}
+
 /// Stikeri PNG şəklində çəkir. Nəticə bir dəfə yadda saxlanılır.
 Future<Uint8List> renderMapPin(MapPinStyle style) async {
   const double size = 120;
+  const double iconTarget = 50;
+  const double probeFontSize = 100;
+  const Offset paintAt = Offset(60, 60);
   final recorder = ui.PictureRecorder();
   final canvas = Canvas(recorder);
   const center = Offset(size / 2, size / 2);
@@ -112,22 +165,37 @@ Future<Uint8List> renderMapPin(MapPinStyle style) async {
       ..strokeWidth = 5,
   );
 
+  final textStyle = TextStyle(
+    fontFamily: style.icon.fontFamily ?? 'MaterialIcons',
+    package: style.icon.fontPackage,
+    fontSize: probeFontSize,
+    color: style.color,
+  );
   final painter = TextPainter(
     textDirection: TextDirection.ltr,
     text: TextSpan(
       text: String.fromCharCode(style.icon.codePoint),
-      style: TextStyle(
-        fontFamily: style.icon.fontFamily ?? 'MaterialIcons',
-        package: style.icon.fontPackage,
-        fontSize: 52,
-        color: style.color,
-      ),
+      style: textStyle,
     ),
   )..layout();
-  painter.paint(
-    canvas,
-    center - Offset(painter.width / 2, painter.height / 2),
-  );
+
+  // İkonun real sərhədini ölçüb dairəyə bərabər ölçüdə yerləşdiririk.
+  final bounds = await _inkBounds(style.icon, textStyle);
+  if (bounds == null) {
+    painter.paint(
+      canvas,
+      center - Offset(painter.width / 2, painter.height / 2),
+    );
+  } else {
+    final longest = bounds.width > bounds.height ? bounds.width : bounds.height;
+    final scale = iconTarget / longest;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.scale(scale);
+    canvas.translate(-bounds.center.dx, -bounds.center.dy);
+    painter.paint(canvas, paintAt);
+    canvas.restore();
+  }
 
   final image = await recorder
       .endRecording()

@@ -12,10 +12,11 @@ import 'map_pin.dart';
 const String kAppMapStyle = 'https://tiles.openfreemap.org/styles/bright';
 
 /// Stiker xəritənin öz ikonlarından nə qədər böyükdür.
-/// Dəyər ayarlardan gəlir: 1.0 = eyni, 1.25 = 25% böyük, 1.75 = 75% böyük.
+/// Dəyər ayarlardan gəlir: 1.0 = eyni, 2.0 = ikiqat böyük,
+/// 0.5 = iki dəfə kiçik.
 double get _pinBoost => MapPinSize.instance.scale.value;
 
-/// Stiker ölçüsü xəritənin öz mağaza ikonları ilə eyni başlayır və
+/// Stiker ölçüsü xəritənin öz ikonları ilə eyni başlayır (100%),
 /// zoom etdikcə böyüyür (PNG 120 pikseldir).
 double _pinScale(double zoom) {
   final base = zoom <= 9
@@ -235,8 +236,11 @@ class _AppMapState extends State<AppMap> {
     try {
       final zoom = map.cameraPosition?.zoom ?? widget.zoom;
       final scale = _pinScale(zoom);
-      // Ad stikerin altından başlayır (stiker 120 piksel PNG-dir).
-      final labelOffset = Offset(0, (120 * scale / 2 + 4) / 11.5);
+      // Ad stikerin altından başlayır. Stiker 120 piksel PNG-dir; ekranda
+      // cihazın piksel sıxlığına bölünür, ona görə adı da həmin ölçüyə
+      // görə yaxınlaşdırırıq (əvvəl adlar ikondan çox aşağıda idi).
+      final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
+      final labelOffset = Offset(0, (44 * scale / dpr + 2) / 11.5);
 
       await map.clearCircles();
       await map.clearSymbols();

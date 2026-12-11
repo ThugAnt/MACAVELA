@@ -16,6 +16,10 @@ const String kAppMapStyle = 'https://tiles.openfreemap.org/styles/bright';
 /// 0.5 = iki dəfə kiçik.
 double get _pinBoost => MapPinSize.instance.scale.value;
 
+/// 1:25000 miqyasına uyğun zoom həddi (Bakı enliyi üçün).
+/// Bu həddən yaxın olanda mağaza adları göstərilir.
+const double _labelsMinZoom = 14.26;
+
 /// Stiker ölçüsü xəritənin öz ikonları ilə eyni başlayır (100%),
 /// zoom etdikcə böyüyür (PNG 120 pikseldir).
 double _pinScale(double zoom) {
@@ -215,10 +219,27 @@ class _AppMapState extends State<AppMap> {
     return buffer.toString();
   }
 
-  @override
-  void didUpdateWidget(AppMap oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _sync();
+  /// Xəritənin öz obyekt (POI) ikonlarını 0.5 dəfə kiçildir.
+  Future<void> _shrinkNativeIcons() async {
+    final map = _map;
+    if (map == null) return;
+    const layers = <String, double>{
+      'poi_r20': 0.5,
+      'poi_r7': 0.5,
+      'poi_r1': 0.5,
+      'poi_transit': 0.35,
+      'airport': 0.5,
+    };
+    for (final entry in layers.entries) {
+      try {
+        await map.setLayerProperties(
+          entry.key,
+          ml.SymbolLayerProperties(iconSize: entry.value),
+        );
+      } catch (_) {
+        // Layer yoxdursa və ya üslub hazır deyilsə, keçirik.
+      }
+    }
   }
 
   Future<void> _sync() async {
@@ -241,9 +262,10 @@ class _AppMapState extends State<AppMap> {
       // görə yaxınlaşdırırıq (əvvəl adlar ikondan çox aşağıda idi).
       final dpr = MediaQuery.maybeOf(context)?.devicePixelRatio ?? 1.0;
       final labelOffset = Offset(0, (44 * scale / dpr + 2) / 11.5);
-      // 1:15000 miqyasından uzaqda (zoom < 15) mağaza adları gizlənir,
-      // yalnız ikonlar görünür; yaxın (zoom >= 15) adlar da göstərilir.
-      final showLabels = zoom >= 15.0;
+      // 1:25000 miqyasından uzaqda (zoom < _labelsMinZoom) mağaza adları
+      // gizlənir, yalnız ikonlar görünür; yaxın (zoom >= _labelsMinZoom)
+      // adlar da göstərilir.
+      final showLabels = zoom >= _labelsMinZoom;
 
       await map.clearCircles();
       await map.clearSymbols();
@@ -369,7 +391,7 @@ class _AppMapState extends State<AppMap> {
     final drawn = _drawnZoom;
     if (zoom != null && drawn != null &&
         ((zoom - drawn).abs() >= 0.5 ||
-            (drawn < 15.0) != (zoom < 15.0))) {
+            (drawn < _labelsMinZoom) != (zoom < _labelsMinZoom))) {
       _applied = '';
       _sync();
     }
@@ -409,6 +431,8 @@ class _AppMapState extends State<AppMap> {
             // Yeni üslubda şəkillər yenidən yüklənməlidir.
             _pinsAdded.clear();
             _overlapSet = false;
+            // Xəritənin öz obyekt ikonlarını 0.5 dəfə kiçilt.
+            _shrinkNativeIcons();
             _sync();
           },
           onCameraIdle: _onCameraIdle,

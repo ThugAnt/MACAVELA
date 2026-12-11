@@ -10,15 +10,35 @@ String _pinSizeTitle(AppLanguage language) => switch (language) {
       AppLanguage.ru => 'Размер стикеров магазинов',
     };
 
-String _pinSizeHint(AppLanguage language, int percent) =>
-    switch (language) {
-      AppLanguage.az =>
-        'Xəritədəki mağaza stikerləri xəritənin öz ikonlarından $percent% böyükdür.',
-      AppLanguage.en =>
-        'Store stickers are $percent% bigger than the map’s own icons.',
+String _pinSizeHint(AppLanguage language, int percent) {
+  final amount = percent.abs();
+  if (percent == 0) {
+    return switch (language) {
+      AppLanguage.az => 'Mağaza stikerləri xəritənin öz ikonları ilə eynidir.',
+      AppLanguage.en => 'Store stickers are the same size as the map’s own icons.',
       AppLanguage.ru =>
-        'Стикеры магазинов на $percent% больше собственных иконок карты.',
+        'Стикеры магазинов такого же размера, как собственные иконки карты.',
     };
+  }
+  if (percent > 0) {
+    return switch (language) {
+      AppLanguage.az =>
+        'Mağaza stikerləri xəritənin öz ikonlarından $amount% böyükdür.',
+      AppLanguage.en =>
+        'Store stickers are $amount% bigger than the map’s own icons.',
+      AppLanguage.ru =>
+        'Стикеры магазинов на $amount% больше собственных иконок карты.',
+    };
+  }
+  return switch (language) {
+    AppLanguage.az =>
+      'Mağaza stikerləri xəritənin öz ikonlarından $amount% kiçikdir.',
+    AppLanguage.en =>
+      'Store stickers are $amount% smaller than the map’s own icons.',
+    AppLanguage.ru =>
+      'Стикеры магазинов на $amount% меньше собственных иконок карты.',
+  };
+}
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -118,12 +138,23 @@ class SettingsScreen extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('-100%', style: TextStyle(fontSize: 11)),
+                        Text('0%', style: TextStyle(fontSize: 11)),
+                        Text('+100%', style: TextStyle(fontSize: 11)),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Slider(
                       value: percent.toDouble(),
-                      min: 0,
-                      max: 75,
-                      divisions: 15,
-                      label: '$percent%',
+                      min: -100,
+                      max: 100,
+                      divisions: 8,
+                      label: '${percent > 0 ? '+' : ''}$percent%',
                       onChanged: (value) =>
                           MapPinSize.instance.percent = value.round(),
                     ),

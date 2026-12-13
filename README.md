@@ -40,10 +40,18 @@ Workflow **hər branch-ə push** zamanı özü işə düşür (əl ilə də: **A
 **Build APK** → **Run workflow**).
 1. GitHub → **Actions** → **Build APK** → ən son işə bas.
 2. Səhifənin aşağısındakı **Artifacts** bölməsindən `macavela-apk` yüklə.
-3. İçindəki `macavela-<branch>-<commit>.apk` faylını telefona quraşdır.
+3. Artifact içində **bir** APK var: `macavela-<branch>-<commit>.apk`. Onu telefona quraşdır.
 
 Artifact 30 gün saxlanır. Yoxlamalar (`flutter analyze`, `flutter test`)
 APK build-ini dayandırmır; nəticə işin xülasəsində görünür.
+
+### Quraşdırma qaydası
+- Telefonda köhnə MACAVELA varsa, **əvvəlcə onu sil**. Əvvəlki build-lər hər dəfə
+yeni imza açarı ilə çıxırdı, ona görə üzərinə quraşdırmaq alınmırdı.
+- İmza açarı artıq cache-də saxlanır. Sonrakı build-ləri birbaşa üzərinə
+qurmaq olur.
+- Hər build-də `versionCode` artır (`github.run_number`), ona görə sistem
+yeniləməni köhnə versiyanın üzərinə qəbul edir.
 
 Workflow Android platform fayllarını hər build-də `flutter create` ilə yaradır
 (`android/` repoda saxlanmır), `minSdk` 24 edilir və lazımi icazələr

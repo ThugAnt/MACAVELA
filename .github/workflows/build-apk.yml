@@ -20,6 +20,25 @@ jobs:
           channel: stable
           cache: true
 
+      # İmza açarı hər build-də dəyişməsin: köhnə APK-nın üzərinə quraşdırma işləsin.
+      - name: İmza açarını bərpa et
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: android-signing-keystore-v1
+
+      - name: İmza açarı yoxdursa yarat
+        run: |
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            mkdir -p "$HOME/.android"
+            keytool -genkeypair -v \
+              -keystore "$HOME/.android/debug.keystore" \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
       - name: Android platform fayllarını yarat
         run: |
           flutter create --platforms=android --org az.macavela --project-name macavela .
@@ -35,7 +54,7 @@ jobs:
 
       - run: flutter pub get
 
-      # Yoxlamalar APK build-i dayandırmasın: nəticə işin xülasəsində görünür.
+      # Yoxlamalar APK build-ini dayandırmasın: nəticə işin xülasəsində görünür.
       - name: Analyze
         continue-on-error: true
         run: flutter analyze --no-fatal-infos --no-fatal-warnings
@@ -44,26 +63,32 @@ jobs:
         continue-on-error: true
         run: flutter test
 
+      # Hər build-də versionCode artır: yeni APK köhnənin üzərinə quraşdırıla bilir.
       - name: APK build
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number=${{ github.run_number }}
 
-      - name: APK faylını branch və commit ilə adlandır
+      - name: APK faylını tək adla hazırla
         run: |
           SHORT=$(git rev-parse --short HEAD)
           BRANCH=$(echo "${GITHUB_REF_NAME}" | tr '/' '-')
-          cp build/app/outputs/flutter-apk/app-release.apk "build/app/outputs/flutter-apk/macavela-${BRANCH}-${SHORT}.apk"
+          NAME="macavela-${BRANCH}-${SHORT}.apk"
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/${NAME}"
+          ls -l dist
           {
             echo "### APK hazırdır"
             echo ""
             echo "- Branch: \`${GITHUB_REF_NAME}\`"
             echo "- Commit: \`${SHORT}\`"
-            echo "- Fayl: \`macavela-${BRANCH}-${SHORT}.apk\`"
+            echo "- Fayl: \`${NAME}\` (versionCode ${{ github.run_number }})"
             echo ""
-            echo "APK-nı bu səhifənin aşağısındakı **Artifacts** bölməsindən endir."
+            echo "Artifacts bölməsindən \`macavela-apk\` yüklə. İçində bir APK var."
+            echo ""
+            echo "Telefonda köhnə MACAVELA varsa, əvvəlcə sil. Köhnə build-lər fərqli imza ilə çıxıb, onların üzərinə quraşdırma alınmır. Bundan sonrakı build-lər eyni imza ilə çıxacaq, onları birbaşa üzərinə quraşdırmaq olacaq."
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
           name: macavela-apk
-          path: build/app/outputs/flutter-apk/*.apk
+          path: dist/*.apk
           retention-days: 30

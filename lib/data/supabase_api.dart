@@ -563,12 +563,14 @@ class Api {
       // Ad/kol gəlmədi — əməliyyatlar yenə göstərilir.
     }
 
-    return rows.map((r) {
+    final detailed = rows.map((r) {
       final t = Txn.fromJson(r);
       final gid = (r['guide_id'] ?? '').toString();
       return t.copyWith(
           guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
     }).toList();
+    // Mağaza sahibi də çekin məhsullarını görsün.
+    return _withItems(detailed);
   }
 
   /// Serverdə komissiya hesablayır. Mobil tətbiq hesablamır.

@@ -173,11 +173,50 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
         }
 
         if (me.role == 'business') {
-          return BusinessScreen(me: me);
+          return BusinessShell(me: me);
         }
 
         return AppShell(me: me, isAdmin: isAdmin, onRefreshMe: _reload);
       },
+    );
+  }
+}
+
+/// Mağaza sahibi üçün menyu: Xəritə və Mağazam (çek tarixçəsi).
+class BusinessShell extends StatefulWidget {
+  const BusinessShell({super.key, required this.me});
+
+  final GuideInfo me;
+
+  @override
+  State<BusinessShell> createState() => _BusinessShellState();
+}
+
+class _BusinessShellState extends State<BusinessShell> {
+  int _index = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: IndexedStack(
+        index: _index,
+        children: <Widget>[
+          const MapScreen(),
+          BusinessScreen(me: widget.me),
+        ],
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
+          NavigationDestination(
+              icon: const Icon(Icons.map_outlined),
+              label: context.tr('nav.map')),
+          NavigationDestination(
+              icon: const Icon(Icons.receipt_long_outlined),
+              label: context.tr('nav.receipts')),
+        ],
+      ),
     );
   }
 }

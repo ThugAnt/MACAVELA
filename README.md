@@ -36,12 +36,17 @@ Baza icazələri üçün bir dəfə `supabase/fix_permissions.sql` işə salın�
 - `lib/features/business/` — obyekt nümayəndəsi: təsdiq / rədd.
 
 ## APK necə əldə olunur
-1. GitHub → **Actions** → **Build APK** → son işə bas.
-2. Aşağıdakı **Artifacts** bölməsindən `macavela-apk` yüklə, içindən
-   `app-release.apk` çıxar və telefona quraşdır.
+Workflow **hər branch-ə push** zamanı özü işə düşür (əl ilə də: **Actions** →
+**Build APK** → **Run workflow**).
+1. GitHub → **Actions** → **Build APK** → ən son işə bas.
+2. Səhifənin aşağısındakı **Artifacts** bölməsindən `macavela-apk` yüklə.
+3. İçindəki `macavela-<branch>-<commit>.apk` faylını telefona quraşdır.
+
+Artifact 30 gün saxlanır. Yoxlamalar (`flutter analyze`, `flutter test`)
+APK build-ini dayandırmır; nəticə işin xülasəsində görünür.
 
 Workflow Android platform fayllarını hər build-də `flutter create` ilə yaradır
-(`android/` repoda saxlanmır), `minSdk` 23 edilir və lazımi icazələr
+(`android/` repoda saxlanmır), `minSdk` 24 edilir və lazımi icazələr
 (`INTERNET`, məkan, kamera, NFC) əlavə olunur.
 
 ## Qeydlər

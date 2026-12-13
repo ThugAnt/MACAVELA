@@ -5,6 +5,7 @@ import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../map/add_store_screen.dart';
 import '../profile/settings_screen.dart';
+import 'store_receipt_sheet.dart';
 
 /// Obyekt nümayəndəsinin ekranı: bələdçi sorğularını təsdiqləmək / rədd etmək.
 class BusinessScreen extends StatefulWidget {
@@ -344,6 +345,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       txn: t,
                       onApprove: () => _approve(t),
                       onReject: () => _reject(t),
+                      onReceipt: () => showStoreReceiptSheet(context, t),
                     ),
                 const SizedBox(height: 24),
                 Text('Keçmiş əməliyyatlar',
@@ -370,13 +372,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ? const Color(0xFF2F9E44)
                               : const Color(0xFFC92A2A),
                         ),
-                        title:
-                            Text(t.guideName.isEmpty ? 'Bələdçi' : t.guideName),
+                        title: Text(
+                          '${t.guideName.isEmpty ? 'Bələdçi' : t.guideName}'
+                          ' sayəsində alış',
+                        ),
                         subtitle: Text(
                           '${dateText(t.createdAt)} · ${t.statusLabel}'
                           '${t.rejectReason.isEmpty ? '' : ' · ${t.rejectReason}'}',
                         ),
                         trailing: Text(moneyText(t.eligible ?? t.gross)),
+                        onTap: () => showStoreReceiptSheet(context, t),
                       ),
                     ),
               ],
@@ -393,11 +398,13 @@ class _PendingCard extends StatelessWidget {
     required this.txn,
     required this.onApprove,
     required this.onReject,
+    required this.onReceipt,
   });
 
   final Txn txn;
   final VoidCallback onApprove;
   final VoidCallback onReject;
+  final VoidCallback onReceipt;
 
   @override
   Widget build(BuildContext context) {
@@ -409,7 +416,8 @@ class _PendingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              txn.guideName.isEmpty ? 'Bələdçi' : txn.guideName,
+              '${txn.guideName.isEmpty ? 'Bələdçi' : txn.guideName}'
+              ' sayəsində alış',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             if (txn.guideCode.isNotEmpty)
@@ -424,6 +432,10 @@ class _PendingCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
+                TextButton(
+                  onPressed: onReceipt,
+                  child: const Text('Çek'),
+                ),
                 TextButton(
                   onPressed: onReject,
                   style: TextButton.styleFrom(foregroundColor: Colors.red[700]),

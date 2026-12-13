@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
+import '../map/add_store_screen.dart';
+import '../profile/settings_screen.dart';
 
 /// Obyekt nümayəndəsinin ekranı: bələdçi sorğularını təsdiqləmək / rədd etmək.
 class BusinessScreen extends StatefulWidget {
@@ -16,6 +19,7 @@ class BusinessScreen extends StatefulWidget {
 class _BusinessScreenState extends State<BusinessScreen> {
   late Future<List<Biz>> _bizFuture = Api.myBusinesses();
   late Future<List<Txn>> _txFuture = _loadTx();
+  late Future<int> _slotsFuture = Api.storeSlots();
   bool _busy = false;
 
   Future<List<Txn>> _loadTx() async {
@@ -27,13 +31,73 @@ class _BusinessScreenState extends State<BusinessScreen> {
     setState(() {
       _bizFuture = Api.myBusinesses();
       _txFuture = _loadTx();
+      _slotsFuture = Api.storeSlots();
     });
+  }
+
+  Future<void> _openSettings() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => SettingsScreen(
+          isBusinessOwner: true,
+          ownerName: widget.me.fullName,
+        ),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _addStore(List<Biz> stores, int slots) async {
+    if (stores.length >= slots) {
+      _toast('1 mağaza limitiniz var. Ayarlardan adminə sorğu göndərin.');
+      return;
+    }
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const AddStoreScreen(
+          initialCenter: LatLng(40.4093, 49.8671),
+          ownerMode: true,
+        ),
+      ),
+    );
+    if (added == true) _reload();
+  }
+
+  Future<void> _deleteStore(Biz biz) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Mağazanı sil'),
+        content: Text(
+          '${biz.name} silinsin? Mağaza və məhsulları istifadəçilərə '
+          'görünməyəcək. Yenidən mağaza yaratmaq üçün adminə sorğu '
+          'göndərməlisiniz.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Ləğv et'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Sil'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      await Api.deleteOwnBusiness(biz.id);
+      _toast('Mağaza silindi.');
+      _reload();
+    } catch (e) {
+      _toast(Api.errorText(e));
+    }
   }
 
   void _toast(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _approve(Txn t) async {
@@ -142,12 +206,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Obyekt paneli'),
+        title: const Text('Mağaza paneli'),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
           IconButton(
-              onPressed: () => Api.signOut(),
-              icon: const Icon(Icons.logout)),
+            tooltip: 'Ayarlar',
+            onPressed: _openSettings,
+            icon: const Icon(Icons.settings_outlined),
+          ),
+          IconButton(
+              onPressed: () => Api.signOut(), icon: const Icon(Icons.logout)),
         ],
       ),
       body: FutureBuilder<List<Txn>>(
@@ -186,29 +254,74 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   future: _bizFuture,
                   builder: (context, b) {
                     final items = b.data ?? const <Biz>[];
-                    if (items.isEmpty) {
-                      return const Card(
-                        child: Padding(
-                          padding: EdgeInsets.all(16),
-                          child: Text(
-                            'Hesabınıza obyekt bağlanmayıb. '
-                            'Admin obyekt əlavə etdikdən sonra burada görünəcək.',
+                    return FutureBuilder<int>(
+                      future: _slotsFuture,
+                      builder: (context, s) {
+                        final slots = s.data ?? 1;
+                        final canAdd = items.length < slots;
+                        return Card(
+                          child: Column(
+                            children: [
+                              if (items.isEmpty)
+                                const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Align(
+                                    alignment: Alignment.centerLeft,
+                                    child: Text(
+                                      'Mağazanız yoxdur. İlk mağazanızı əlavə '
+                                      'edin.',
+                                    ),
+                                  ),
+                                )
+                              else
+                                for (final biz in items)
+                                  ListTile(
+                                    leading: const Icon(Icons.storefront),
+                                    title: Text(biz.name),
+                                    subtitle: Text(
+                                      '${biz.categoryLabel} · ${biz.address}',
+                                    ),
+                                    trailing: IconButton(
+                                      tooltip: 'Mağazanı sil',
+                                      onPressed: () => _deleteStore(biz),
+                                      icon: const Icon(
+                                        Icons.delete_outline,
+                                      ),
+                                    ),
+                                  ),
+                              const Divider(height: 1),
+                              Padding(
+                                padding: const EdgeInsets.all(8),
+                                child: canAdd
+                                    ? SizedBox(
+                                        width: double.infinity,
+                                        child: FilledButton.icon(
+                                          onPressed: () =>
+                                              _addStore(items, slots),
+                                          icon: const Icon(Icons.add),
+                                          label: const Text(
+                                            'Mağaza əlavə et',
+                                          ),
+                                        ),
+                                      )
+                                    : SizedBox(
+                                        width: double.infinity,
+                                        child: OutlinedButton.icon(
+                                          onPressed: _openSettings,
+                                          icon: const Icon(
+                                            Icons.send_outlined,
+                                          ),
+                                          label: const Text(
+                                            'İkinci mağaza üçün ayarlardan '
+                                            'adminə müraciət et',
+                                          ),
+                                        ),
+                                      ),
+                              ),
+                            ],
                           ),
-                        ),
-                      );
-                    }
-                    return Card(
-                      child: Column(
-                        children: [
-                          for (final biz in items)
-                            ListTile(
-                              leading: const Icon(Icons.storefront),
-                              title: Text(biz.name),
-                              subtitle: Text(
-                                  '${biz.categoryLabel} · ${biz.address}'),
-                            ),
-                        ],
-                      ),
+                        );
+                      },
                     );
                   },
                 ),
@@ -257,8 +370,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ? const Color(0xFF2F9E44)
                               : const Color(0xFFC92A2A),
                         ),
-                        title: Text(
-                            t.guideName.isEmpty ? 'Bələdçi' : t.guideName),
+                        title:
+                            Text(t.guideName.isEmpty ? 'Bələdçi' : t.guideName),
                         subtitle: Text(
                           '${dateText(t.createdAt)} · ${t.statusLabel}'
                           '${t.rejectReason.isEmpty ? '' : ' · ${t.rejectReason}'}',
@@ -313,8 +426,7 @@ class _PendingCard extends StatelessWidget {
               children: [
                 TextButton(
                   onPressed: onReject,
-                  style:
-                      TextButton.styleFrom(foregroundColor: Colors.red[700]),
+                  style: TextButton.styleFrom(foregroundColor: Colors.red[700]),
                   child: const Text('Rədd et'),
                 ),
                 const SizedBox(width: 6),

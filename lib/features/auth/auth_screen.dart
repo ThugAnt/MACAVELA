@@ -19,6 +19,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _formKey = GlobalKey<FormState>();
 
   bool _register = false;
+  String _role = 'guide';
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -63,6 +64,7 @@ class _AuthScreenState extends State<AuthScreen> {
           password: _password.text,
           fullName: _fullName.text,
           phone: _phone.text,
+          role: _role,
         );
         if (Api.session == null) {
           setState(() => _info =
@@ -110,9 +112,7 @@ class _AuthScreenState extends State<AuthScreen> {
                             ?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Text(
-                      _register
-                          ? 'Bələdçi hesabı yaradın'
-                          : 'Hesabınıza daxil olun',
+                      _register ? 'Hesab yaradın' : 'Hesabınıza daxil olun',
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: theme.hintColor),
                     ),
@@ -141,6 +141,39 @@ class _AuthScreenState extends State<AuthScreen> {
                           border: OutlineInputBorder(),
                         ),
                       ),
+                      const SizedBox(height: 14),
+                      Text(
+                        'Hesabın növü',
+                        style: theme.textTheme.labelLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment<String>(
+                            value: 'guide',
+                            icon: Icon(Icons.travel_explore, size: 18),
+                            label: Text('Bələdçi'),
+                          ),
+                          ButtonSegment<String>(
+                            value: 'business',
+                            icon: Icon(Icons.storefront_outlined, size: 18),
+                            label: Text('Mağaza sahibi'),
+                          ),
+                        ],
+                        selected: <String>{_role},
+                        onSelectionChanged: (value) =>
+                            setState(() => _role = value.first),
+                      ),
+                      if (_role == 'business')
+                        Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Text(
+                            'Mağaza sahibi hesabı admin təsdiqindən sonra '
+                            'açılır.',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ),
                       const SizedBox(height: 14),
                     ],
                     TextFormField(
@@ -173,8 +206,7 @@ class _AuthScreenState extends State<AuthScreen> {
                           icon: Icon(_obscure
                               ? Icons.visibility_outlined
                               : Icons.visibility_off_outlined),
-                          onPressed: () =>
-                              setState(() => _obscure = !_obscure),
+                          onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
                       validator: (v) => (v ?? '').length < 6

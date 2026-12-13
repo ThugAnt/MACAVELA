@@ -26,12 +26,27 @@ class Api {
     required String password,
     required String fullName,
     String phone = '',
+    String role = 'guide',
   }) async {
-    await _db.auth.signUp(
+    final cleanRole = role == 'business' ? 'business' : 'guide';
+    final result = await _db.auth.signUp(
       email: email.trim(),
       password: password,
-      data: {'full_name': fullName.trim(), 'phone': phone.trim()},
+      data: {
+        'full_name': fullName.trim(),
+        'phone': phone.trim(),
+        'role': cleanRole,
+      },
     );
+    // Profil sətri avtomatik yaradılmayıbsa, rolu burada yazırıq.
+    final uid = result.user?.id;
+    if (uid != null && result.session != null) {
+      try {
+        await _db.from('profiles').update({'role': cleanRole}).eq('id', uid);
+      } catch (_) {
+        // Profil hələ yoxdur — admin təsdiqi rolu yenə təyin edəcək.
+      }
+    }
   }
 
   static Future<void> signOut() => _db.auth.signOut();
@@ -66,22 +81,31 @@ class Api {
 
     Map<String, dynamic>? guide;
     try {
-      final row = await _db
-          .from('guides')
-          .select()
-          .eq('user_id', uid)
-          .maybeSingle();
+      final row =
+          await _db.from('guides').select().eq('user_id', uid).maybeSingle();
       guide = row;
     } catch (_) {
       guide = null;
     }
 
     final meta = _db.auth.currentUser?.userMetadata ?? const {};
+    var role = (profile?['role'] ?? meta['role'] ?? 'guide').toString();
+    // Qeydiyyatda seçilən növ profildə yazılmayıbsa, onu burada yazırıq.
+    final wantedRole = (meta['role'] ?? '').toString();
+    if (wantedRole == 'business' && role == 'guide') {
+      try {
+        await _db.from('profiles').update({'role': 'business'}).eq('id', uid);
+        role = 'business';
+      } catch (_) {
+        // Profil yenilənmədi — rol sonra admin tərəfindən təyin olunur.
+      }
+    }
     return GuideInfo(
       fullName: (profile?['full_name'] ?? meta['full_name'] ?? '').toString(),
       phone: (profile?['phone'] ?? meta['phone'] ?? '').toString(),
-      email: (profile?['email'] ?? _db.auth.currentUser?.email ?? '').toString(),
-      role: (profile?['role'] ?? 'guide').toString(),
+      email:
+          (profile?['email'] ?? _db.auth.currentUser?.email ?? '').toString(),
+      role: role,
       guideCode: (guide?['guide_code'] ?? '').toString(),
       verification: (guide?['verification'] ?? 'pending').toString(),
       status: (profile?['status'] ?? 'active').toString(),
@@ -100,7 +124,8 @@ class Api {
   }) async {
     final uid = userId;
     if (uid == null) return null;
-    final safeExt = extension.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final safeExt =
+        extension.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     final path =
         'businesses/$uid-${DateTime.now().millisecondsSinceEpoch}.${safeExt.isEmpty ? 'jpg' : safeExt}';
     await _db.storage.from('business-images').uploadBinary(
@@ -155,10 +180,8 @@ class Api {
 
     final rules = <String, CommissionRule>{};
     try {
-      final ruleRows = await _db
-          .from('commission_rules')
-          .select()
-          .eq('is_active', true);
+      final ruleRows =
+          await _db.from('commission_rules').select().eq('is_active', true);
       final picked = <String, CommissionRule>{};
       for (final r in ruleRows) {
         final rule = CommissionRule.fromJson(r);
@@ -174,16 +197,14 @@ class Api {
       // Komissiya qaydası oxunmadı — obyektlər yenə göstərilir.
     }
 
-    final list = rows
-        .map<Biz>((r) {
-          final id = (r['id'] ?? '').toString();
-          return Biz.fromJson(
-            r,
-            rule: rules[id],
-            products: products[id] ?? const <BizProduct>[],
-          );
-        })
-        .toList()
+    final list = rows.map<Biz>((r) {
+      final id = (r['id'] ?? '').toString();
+      return Biz.fromJson(
+        r,
+        rule: rules[id],
+        products: products[id] ?? const <BizProduct>[],
+      );
+    }).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
   }
@@ -227,9 +248,8 @@ class Api {
       return list;
     }
     return list
-        .map((t) => items.containsKey(t.id)
-            ? t.copyWith(items: items[t.id])
-            : t)
+        .map(
+            (t) => items.containsKey(t.id) ? t.copyWith(items: items[t.id]) : t)
         .toList();
   }
 
@@ -242,8 +262,7 @@ class Api {
           .eq('id', id)
           .maybeSingle();
       if (row == null) return null;
-      final list =
-          await _withItems(await _withCommission([Txn.fromJson(row)]));
+      final list = await _withItems(await _withCommission([Txn.fromJson(row)]));
       return list.isEmpty ? null : list.first;
     } catch (_) {
       return null;
@@ -304,11 +323,8 @@ class Api {
       'full_name': fullName.trim(),
       'phone': phone.trim(),
     };
-    final updated = await _db
-        .from('profiles')
-        .update(data)
-        .eq('id', uid)
-        .select();
+    final updated =
+        await _db.from('profiles').update(data).eq('id', uid).select();
     if (updated.isEmpty) {
       await _db.from('profiles').insert({'id': uid, ...data});
     }
@@ -349,8 +365,9 @@ class Api {
   /// Açıqlamanın əvvəlindəki növ işarəsi (bax: `Biz.fromJson`).
   static const String pinMarker = '[[pin:';
 
-  /// Admin tərəfindən yeni mağaza əlavə edir (serverə). Uğurlu olarsa
-  /// əlavə edilən biznesin id-sini qaytarır.
+  /// Yeni mağaza əlavə edir (serverə). Uğurlu olarsa mağazanın id-sini
+  /// qaytarır. `linkToOwner` açıqdırsa mağaza cari istifadəçiyə bağlanır və
+  /// istifadə olunmuş mağaza icazəsi bağlanır.
   static Future<String?> insertBusiness({
     required String name,
     required String category,
@@ -359,8 +376,9 @@ class Api {
     required double longitude,
     required String description,
     required String photoUrl,
-    required double commissionPercent,
+    double? commissionPercent,
     required List<Product> products,
+    bool linkToOwner = false,
   }) async {
     final uid = userId;
     if (uid == null) return null;
@@ -384,16 +402,33 @@ class Api {
     final id = (inserted['id'] ?? '').toString();
     if (id.isEmpty) return null;
 
-    try {
-      await _db.from('commission_rules').insert({
-        'business_id': id,
-        'type': 'percent',
-        'value': commissionPercent,
-        'is_active': true,
-        'version': 1,
-      });
-    } catch (_) {
-      // Komissiya qaydası yazılmadı — mağaza yenə görünür.
+    if (linkToOwner) {
+      final link = await _db
+          .from('business_users')
+          .insert({'business_id': id, 'user_id': uid}).select('business_id');
+      if (link.isEmpty) {
+        throw Exception('Mağaza istifadəçiyə bağlanmadı.');
+      }
+      // İkinci mağaza icazəsi bir dəfəlikdir: istifadə olunanda bağlanır.
+      try {
+        await _db.rpc('consume_business_store_request');
+      } catch (_) {
+        // Köhnə baza: icazə sayı yoxdur.
+      }
+    }
+
+    if (commissionPercent != null) {
+      try {
+        await _db.from('commission_rules').insert({
+          'business_id': id,
+          'type': 'percent',
+          'value': commissionPercent,
+          'is_active': true,
+          'version': 1,
+        });
+      } catch (_) {
+        // Komissiya qaydası yazılmadı — mağaza yenə görünür.
+      }
     }
 
     for (final p in products) {
@@ -431,7 +466,61 @@ class Api {
     return rows.map<Biz>(Biz.fromJson).toList();
   }
 
-  static Future<List<Txn>> businessTransactions(List<String> businessIds) async {
+  /// Mağaza sahibi öz mağazasını silir (serverdə).
+  static Future<void> deleteOwnBusiness(String businessId) async {
+    await _db.from('businesses').delete().eq('id', businessId);
+  }
+
+  /// Cari istifadəçinin ikinci mağaza üçün etdiyi sorğular.
+  static Future<List<Map<String, dynamic>>> myStoreRequests() async {
+    final uid = userId;
+    if (uid == null) return const [];
+    try {
+      return await _db
+          .from('business_store_requests')
+          .select('id, status, used, note, created_at')
+          .eq('user_id', uid)
+          .order('created_at', ascending: false);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  /// İkinci mağaza üçün adminə sorğu göndərir.
+  static Future<void> requestSecondStore({
+    required String fullName,
+    String note = '',
+  }) async {
+    final uid = userId;
+    if (uid == null) throw Exception('Sessiya bitib');
+    await _db.from('business_store_requests').insert({
+      'user_id': uid,
+      'full_name': fullName.trim(),
+      'note': note.trim(),
+      'status': 'pending',
+      'used': false,
+    });
+  }
+
+  /// Mağaza sahibinin istifadə edə biləcəyi mağaza sayı.
+  /// Birinci mağaza pulsuzdur; hər təsdiqlənmiş sorğu bir yer açır.
+  static Future<int> storeSlots() async {
+    final requests = await myStoreRequests();
+    final approved = requests.where((r) {
+      final used = r['used'] == true || r['used'] == 'true';
+      return r['status'] == 'approved' && !used;
+    }).length;
+    return 1 + approved;
+  }
+
+  /// Gözləyən mağaza sorğusu var? (Təkrar sorğunun qarşısını alır.)
+  static Future<bool> hasPendingStoreRequest() async {
+    final requests = await myStoreRequests();
+    return requests.any((r) => r['status'] == 'pending');
+  }
+
+  static Future<List<Txn>> businessTransactions(
+      List<String> businessIds) async {
     if (businessIds.isEmpty) return const [];
     final rows = await _db
         .from('transactions')
@@ -477,7 +566,8 @@ class Api {
     return rows.map((r) {
       final t = Txn.fromJson(r);
       final gid = (r['guide_id'] ?? '').toString();
-      return t.copyWith(guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
+      return t.copyWith(
+          guideName: names[gid] ?? '', guideCode: codes[gid] ?? '');
     }).toList();
   }
 

@@ -9,11 +9,16 @@ sorğuları göndərir.
 |---|---|
 | `schema.sql` | Cədvəllər, komissiya/balans funksiyaları, təhlükəsizlik (RLS) |
 | `seed.sql` | Demo bələdçi, 5 mağaza, çeklər |
+| `admin_approvals.sql` | Admin rolu və hesab təsdiqi |
+| `admin_manage_users.sql` | İstifadəçi/mağaza idarəetməsi və şəkillər |
+| `business_owners.sql` | Mağaza sahibi hesabları, 2-ci mağaza sorğusu, 1 mağaza limiti |
 | `functions/api/index.ts` | API-nin özü (Supabase Edge Function) |
 
 ## Quraşdırma (bir dəfə)
 
 1. **Baza:** Supabase → SQL Editor → `schema.sql`-i yapışdır → Run.
+   Sonra eyni qaydada `admin_approvals.sql`, `admin_manage_users.sql` və
+   `business_owners.sql` fayllarını işlət.
 2. **Test məlumatı:** eyni qaydada `seed.sql` → Run.
 3. **İstifadəçi:** SQL Editor-də öz hesabını yarat:
    ```sql

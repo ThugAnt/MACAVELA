@@ -170,7 +170,10 @@ class ProfileScreen extends StatelessWidget {
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
-                    builder: (_) => const SettingsScreen(),
+                    builder: (_) => SettingsScreen(
+                      isBusinessOwner: me.role == 'business',
+                      ownerName: me.fullName,
+                    ),
                   ),
                 );
               },
@@ -179,6 +182,8 @@ class ProfileScreen extends StatelessWidget {
           if (isAdmin) ...[
             const SizedBox(height: 8),
             _AccountRequestsCard(onRefreshMe: onRefreshMe),
+            const SizedBox(height: 8),
+            const _StoreRequestsCard(),
             const SizedBox(height: 8),
             Card(
               child: ListTile(
@@ -261,16 +266,29 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
     setState(() => _future = AdminApi.accountRequests());
   }
 
-  Future<void> _decide(AccountRequest request, bool approved) async {
+  Future<void> _decide(
+    AccountRequest request,
+    bool approved, {
+    String role = 'guide',
+  }) async {
     setState(() => _busyUser = request.userId);
     try {
-      await AdminApi.setVerification(request.userId, approved: approved);
+      await AdminApi.setVerification(
+        request.userId,
+        approved: approved,
+        role: role,
+      );
       await widget.onRefreshMe();
       if (!mounted) return;
+      final label = switch (role) {
+        'business' => 'Mağaza sahibi',
+        'admin' => 'Admin',
+        _ => 'Bələdçi',
+      };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved ? 'Hesab qəbul edildi.' : 'Hesab rədd edildi.',
+            approved ? 'Hesab $label kimi təsdiqləndi.' : 'Hesab rədd edildi.',
           ),
         ),
       );
@@ -330,43 +348,44 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
               ),
             ] else
               FutureBuilder<List<AccountRequest>>(
-              future: _future,
-              builder: (context, snap) {
-                if (snap.connectionState == ConnectionState.waiting) {
-                  return const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  );
-                }
-                if (snap.hasError) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(
-                      Api.errorText(snap.error!),
-                      style: TextStyle(color: scheme.error),
-                    ),
-                  );
-                }
-                final items = snap.data ?? const <AccountRequest>[];
-                if (items.isEmpty) {
-                  return Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Yeni hesab sorğusu yoxdur.'),
-                  );
-                }
-                return Column(
-                  children: [
-                    for (final request in items)
-                      _RequestTile(
-                        request: request,
-                        busy: _busyUser == request.userId,
-                        onApprove: () => _decide(request, true),
-                        onReject: () => _decide(request, false),
+                future: _future,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        Api.errorText(snap.error!),
+                        style: TextStyle(color: scheme.error),
                       ),
-                  ],
-                );
-              },
-            ),
+                    );
+                  }
+                  final items = snap.data ?? const <AccountRequest>[];
+                  if (items.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Yeni hesab sorğusu yoxdur.'),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final request in items)
+                        _RequestTile(
+                          request: request,
+                          busy: _busyUser == request.userId,
+                          onApproveRole: (role) =>
+                              _decide(request, true, role: role),
+                          onReject: () => _decide(request, false),
+                        ),
+                    ],
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -378,13 +397,13 @@ class _RequestTile extends StatelessWidget {
   const _RequestTile({
     required this.request,
     required this.busy,
-    required this.onApprove,
+    required this.onApproveRole,
     required this.onReject,
   });
 
   final AccountRequest request;
   final bool busy;
-  final VoidCallback onApprove;
+  final ValueChanged<String> onApproveRole;
   final VoidCallback onReject;
 
   @override
@@ -410,6 +429,10 @@ class _RequestTile extends StatelessWidget {
                       request.displayName,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
+                    Text(
+                      'Qeydiyyat: ${request.roleLabel}',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                     if (request.phone.isNotEmpty)
                       Text(
                         request.phone,
@@ -424,8 +447,7 @@ class _RequestTile extends StatelessWidget {
                 ),
               ),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
                   color: (request.rejected ? scheme.error : scheme.primary)
                       .withValues(alpha: 0.12),
@@ -443,32 +465,213 @@ class _RequestTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: busy ? null : onApprove,
-                  icon: busy
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check, size: 18),
-                  label: const Text('Qəbul et'),
+          if (busy)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(minHeight: 2),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                FilledButton.tonalIcon(
+                  onPressed: () => onApproveRole('guide'),
+                  icon: const Icon(Icons.travel_explore, size: 18),
+                  label: const Text('Bələdçi kimi təsdiqlə'),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: busy ? null : onReject,
+                FilledButton.tonalIcon(
+                  onPressed: () => onApproveRole('business'),
+                  icon: const Icon(Icons.storefront_outlined, size: 18),
+                  label: const Text('Mağaza sahibi kimi təsdiqlə'),
+                ),
+                FilledButton.tonalIcon(
+                  onPressed: () => onApproveRole('admin'),
+                  icon:
+                      const Icon(Icons.admin_panel_settings_outlined, size: 18),
+                  label: const Text('Admin kimi təsdiqlə'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: onReject,
                   icon: const Icon(Icons.close, size: 18),
                   label: const Text('Rədd et'),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
         ],
+      ),
+    );
+  }
+}
+
+/// Admin üçün mağaza sahiblərinin ikinci mağaza sorğuları.
+class _StoreRequestsCard extends StatefulWidget {
+  const _StoreRequestsCard();
+
+  @override
+  State<_StoreRequestsCard> createState() => _StoreRequestsCardState();
+}
+
+class _StoreRequestsCardState extends State<_StoreRequestsCard> {
+  late Future<List<StoreRequest>> _future = AdminApi.storeRequests();
+  String? _busyId;
+
+  void _reload() {
+    setState(() => _future = AdminApi.storeRequests());
+  }
+
+  Future<void> _decide(StoreRequest request, bool approved) async {
+    setState(() => _busyId = request.id);
+    try {
+      await AdminApi.decideStoreRequest(request, approved: approved);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            approved
+                ? 'İkinci mağaza icazəsi verildi.'
+                : 'Mağaza sorğusu rədd edildi.',
+          ),
+        ),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.add_business_outlined, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Mağaza sorğuları',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Yenilə',
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh),
+                ),
+              ],
+            ),
+            Text(
+              'Mağaza sahibləri ikinci mağaza üçün icazə istəyir. '
+              'Təsdiqdən sonra bir mağaza yaratmaq hüququ açılır.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            if (Supabase.instance.client.auth.currentSession == null)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Text(
+                  'Mağaza sorğularını görmək üçün server admin girişi '
+                  'tələb olunur (Supabase).',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              )
+            else
+              FutureBuilder<List<StoreRequest>>(
+                future: _future,
+                builder: (context, snap) {
+                  if (snap.connectionState == ConnectionState.waiting) {
+                    return const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Center(child: CircularProgressIndicator()),
+                    );
+                  }
+                  if (snap.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(
+                        Api.errorText(snap.error!),
+                        style: TextStyle(color: scheme.error),
+                      ),
+                    );
+                  }
+                  final items = snap.data ?? const <StoreRequest>[];
+                  if (items.isEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 12),
+                      child: Text('Gözləyən mağaza sorğusu yoxdur.'),
+                    );
+                  }
+                  return Column(
+                    children: [
+                      for (final request in items)
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: scheme.outlineVariant),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                request.message,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              if (request.note.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  request.note,
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                              const SizedBox(height: 8),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: FilledButton.icon(
+                                      onPressed: _busyId == request.id
+                                          ? null
+                                          : () => _decide(request, true),
+                                      icon: const Icon(Icons.check, size: 18),
+                                      label: const Text('Təsdiq et'),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: OutlinedButton.icon(
+                                      onPressed: _busyId == request.id
+                                          ? null
+                                          : () => _decide(request, false),
+                                      icon: const Icon(Icons.close, size: 18),
+                                      label: const Text('Rədd et'),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -677,7 +880,6 @@ class _IdentityCard extends StatelessWidget {
       ),
     );
   }
-
 }
 
 /// Admin üçün bələdçilik müddətinin +1 il uzadılması sorğuları.
@@ -689,8 +891,7 @@ class _ExtensionRequestsCard extends StatefulWidget {
 }
 
 class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
-  late Future<List<ExtensionRequest>> _future =
-      AdminApi.extensionRequests();
+  late Future<List<ExtensionRequest>> _future = AdminApi.extensionRequests();
   String? _busyId;
 
   void _reload() {

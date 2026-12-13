@@ -23,9 +23,16 @@ class _ProductInput {
 
 /// Yalnız admin hesabı üçün: yeni mağaza əlavə etmə ekranı.
 class AddStoreScreen extends StatefulWidget {
-  const AddStoreScreen({super.key, required this.initialCenter});
+  const AddStoreScreen({
+    super.key,
+    required this.initialCenter,
+    this.ownerMode = false,
+  });
 
   final LatLng initialCenter;
+
+  /// Mağaza sahibi öz mağazasını əlavə edir. Komissiyanı admin təyin edir.
+  final bool ownerMode;
 
   @override
   State<AddStoreScreen> createState() => _AddStoreScreenState();
@@ -133,8 +140,9 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
-    final commission =
-        double.parse(_commission.text.trim().replaceAll(',', '.'));
+    final commission = widget.ownerMode
+        ? null
+        : double.parse(_commission.text.trim().replaceAll(',', '.'));
     final products = <Product>[];
     for (final row in _products) {
       final name = row.name.text.trim();
@@ -155,8 +163,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       address: _address.text.trim(),
       latitude: _picked.value.latitude,
       longitude: _picked.value.longitude,
-      commissionLabel: '${_percentText(commission)}%',
-      commissionPercent: commission,
+      commissionLabel: commission == null ? '' : '${_percentText(commission)}%',
+      commissionPercent: commission ?? 0,
       description: _info.text.trim(),
       imageUrl: _coverUrl,
       products: products,
@@ -174,6 +182,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
         photoUrl: store.imageUrl,
         commissionPercent: commission,
         products: store.products,
+        linkToOwner: widget.ownerMode,
       );
       if (row == null) {
         throw Exception('Server mağazanı qəbul etmədi.');
@@ -257,9 +266,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          physics: _mapLocked
-              ? const NeverScrollableScrollPhysics()
-              : null,
+          physics: _mapLocked ? const NeverScrollableScrollPhysics() : null,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             Card(
@@ -268,7 +275,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                 padding: const EdgeInsets.all(12),
                 child: Row(
                   children: [
-                    Icon(Icons.info_outline, color: scheme.onSecondaryContainer),
+                    Icon(Icons.info_outline,
+                        color: scheme.onSecondaryContainer),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
@@ -339,24 +347,29 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextFormField(
-              controller: _commission,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(
-                labelText: context.tr('add.commission'),
-                suffixText: '%',
-                border: const OutlineInputBorder(),
+            if (!widget.ownerMode) ...[
+              TextFormField(
+                controller: _commission,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(
+                  labelText: context.tr('add.commission'),
+                  suffixText: '%',
+                  border: const OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  final raw = (value ?? '').trim().replaceAll(',', '.');
+                  final number = double.tryParse(raw);
+                  if (number == null) {
+                    return context.tr('add.commissionInvalid');
+                  }
+                  if (number < 0 || number > 100) {
+                    return context.tr('add.commissionRange');
+                  }
+                  return null;
+                },
               ),
-              validator: (value) {
-                final raw = (value ?? '').trim().replaceAll(',', '.');
-                final number = double.tryParse(raw);
-                if (number == null) return context.tr('add.commissionInvalid');
-                if (number < 0 || number > 100) {
-                  return context.tr('add.commissionRange');
-                }
-                return null;
-              },
-            ),
+            ],
             const SizedBox(height: 12),
             ImagePickerField(
               label: 'Mağaza şəkli',
@@ -471,8 +484,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                       const SizedBox(height: 8),
                       TextFormField(
                         controller: _products[i].price,
-                        keyboardType:
-                            const TextInputType.numberWithOptions(decimal: true),
+                        keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true),
                         decoration: InputDecoration(
                           labelText: context.tr('add.price'),
                           suffixText: 'AZN',

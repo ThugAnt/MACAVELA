@@ -166,13 +166,14 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
           );
         }
 
-        if (me.role == 'business') {
-          return BusinessScreen(me: me);
-        }
-
         final isAdmin = me.role == 'admin' || me.role == 'super_admin';
+        // Mağaza sahibi də admin təsdiqini gözləyir.
         if (!isAdmin && !me.verified) {
           return _PendingApprovalScreen(me: me, onRefresh: _reload);
+        }
+
+        if (me.role == 'business') {
+          return BusinessScreen(me: me);
         }
 
         return AppShell(me: me, isAdmin: isAdmin, onRefreshMe: _reload);

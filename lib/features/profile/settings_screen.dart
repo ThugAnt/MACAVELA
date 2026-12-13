@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/map_pin_size.dart';
+import '../../data/supabase_api.dart';
+import '../../models/sb_models.dart';
 import 'terms_screen.dart';
 
 String _pinSizeTitle(AppLanguage language) => switch (language) {
@@ -15,7 +17,8 @@ String _pinSizeHint(AppLanguage language, int percent) {
   if (percent == 0) {
     return switch (language) {
       AppLanguage.az => 'Mağaza stikerləri xəritənin öz ikonları ilə eynidir.',
-      AppLanguage.en => 'Store stickers are the same size as the map’s own icons.',
+      AppLanguage.en =>
+        'Store stickers are the same size as the map’s own icons.',
       AppLanguage.ru =>
         'Стикеры магазинов такого же размера, как собственные иконки карты.',
     };
@@ -41,7 +44,15 @@ String _pinSizeHint(AppLanguage language, int percent) {
 }
 
 class SettingsScreen extends StatelessWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    super.key,
+    this.isBusinessOwner = false,
+    this.ownerName = '',
+  });
+
+  /// Mağaza sahibinə ikinci mağaza üçün müraciət bölməsi göstərilir.
+  final bool isBusinessOwner;
+  final String ownerName;
 
   Future<void> _chooseLanguage(BuildContext context) async {
     final settings = AppSettings.instance;
@@ -85,6 +96,7 @@ class SettingsScreen extends StatelessWidget {
       appBar: AppBar(title: Text(context.tr('settings.title'))),
       body: ListView(
         children: [
+          if (isBusinessOwner) _StorePermissionCard(ownerName: ownerName),
           ListTile(
             leading: const Icon(Icons.translate),
             title: Text(context.tr('settings.language')),
@@ -184,6 +196,174 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _StorePermissionData {
+  const _StorePermissionData({
+    required this.stores,
+    required this.requests,
+    required this.slots,
+  });
+
+  final List<Biz> stores;
+  final List<Map<String, dynamic>> requests;
+  final int slots;
+
+  bool get pending => requests.any((r) => r['status'] == 'pending');
+  bool get hasFreeSlot => stores.length < slots;
+}
+
+/// Mağaza sahibi üçün ikinci mağaza icazəsi.
+class _StorePermissionCard extends StatefulWidget {
+  const _StorePermissionCard({required this.ownerName});
+
+  final String ownerName;
+
+  @override
+  State<_StorePermissionCard> createState() => _StorePermissionCardState();
+}
+
+class _StorePermissionCardState extends State<_StorePermissionCard> {
+  late Future<_StorePermissionData> _future = _load();
+  bool _busy = false;
+
+  Future<_StorePermissionData> _load() async {
+    final stores = await Api.myBusinesses();
+    final requests = await Api.myStoreRequests();
+    final slots = await Api.storeSlots();
+    return _StorePermissionData(
+      stores: stores,
+      requests: requests,
+      slots: slots,
+    );
+  }
+
+  void _reload() {
+    setState(() => _future = _load());
+  }
+
+  Future<void> _request() async {
+    setState(() => _busy = true);
+    try {
+      await Api.requestSecondStore(fullName: widget.ownerName);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sorğu adminə göndərildi.')),
+      );
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: FutureBuilder<_StorePermissionData>(
+          future: _future,
+          builder: (context, snap) {
+            final data = snap.data;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.storefront_outlined, color: scheme.primary),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'Mağaza icazəsi',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Yenilə',
+                      onPressed: _reload,
+                      icon: const Icon(Icons.refresh),
+                    ),
+                  ],
+                ),
+                if (snap.connectionState == ConnectionState.waiting)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (snap.hasError)
+                  Text(
+                    Api.errorText(snap.error!),
+                    style: TextStyle(color: scheme.error),
+                  )
+                else if (data != null) ...[
+                  Text(
+                    'Mağazalarınız: ${data.stores.length}. '
+                    'İcazə verilən mağaza sayı: ${data.slots}.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Hər mağaza sahibi 1 mağaza yarada bilər. İkinci '
+                    'mağaza üçün adminə müraciət edin.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  const SizedBox(height: 10),
+                  if (data.pending)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: scheme.primary.withValues(alpha: 0.08),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child:
+                          const Text('Sorğunuz admin tərəfindən yoxlanılır.'),
+                    )
+                  else if (data.hasFreeSlot)
+                    Text(
+                      data.stores.isEmpty
+                          ? 'Əvvəlcə ilk mağazanızı yaradın.'
+                          : 'İkinci mağaza üçün icazəniz var. Mağaza '
+                              'panelindən yeni mağaza əlavə edin.',
+                      style: TextStyle(color: scheme.primary),
+                    )
+                  else
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : _request,
+                        icon: _busy
+                            ? const SizedBox(
+                                height: 16,
+                                width: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.send_outlined, size: 18),
+                        label: const Text(
+                          'İkinci mağaza üçün adminə müraciət et',
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            );
+          },
+        ),
       ),
     );
   }

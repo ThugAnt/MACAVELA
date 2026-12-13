@@ -282,13 +282,11 @@ class Txn {
     return Txn(
       id: j['id'].toString(),
       businessId: (j['business_id'] ?? '').toString(),
-      businessName: biz is Map && biz['name'] != null
-          ? biz['name'].toString()
-          : 'Obyekt',
+      businessName:
+          biz is Map && biz['name'] != null ? biz['name'].toString() : 'Obyekt',
       gross: asDouble(j['gross_amount']),
-      eligible: j['eligible_amount'] == null
-          ? null
-          : asDouble(j['eligible_amount']),
+      eligible:
+          j['eligible_amount'] == null ? null : asDouble(j['eligible_amount']),
       status: (j['status'] ?? 'pending').toString(),
       receiptRef: (j['receipt_ref'] ?? '').toString(),
       rejectReason: (j['reject_reason'] ?? '').toString(),
@@ -389,6 +387,20 @@ class GuideInfo {
   bool get frozen => status == 'frozen' || status == 'disabled';
   bool get deleted => status == 'deleted';
   bool get active => !frozen && !deleted;
+  bool get isBusinessOwner => role == 'business';
+
+  /// Hesabın növü: bələdçi, mağaza sahibi və ya admin.
+  String get roleLabel {
+    switch (role) {
+      case 'business':
+        return 'Mağaza sahibi';
+      case 'admin':
+      case 'super_admin':
+        return 'Admin';
+      default:
+        return 'Bələdçi';
+    }
+  }
 
   String get verificationLabel {
     switch (verification) {

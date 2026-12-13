@@ -9,6 +9,7 @@ class AccountRequest {
     this.fullName = '',
     this.email = '',
     this.phone = '',
+    this.role = 'guide',
     this.guideCode = '',
     this.verification = 'pending',
   });
@@ -17,10 +18,15 @@ class AccountRequest {
   final String fullName;
   final String email;
   final String phone;
+
+  /// İstifadəçinin qeydiyyatda seçdiyi növ: guide | business.
+  final String role;
   final String guideCode;
   final String verification;
 
   bool get rejected => verification == 'rejected';
+
+  String get roleLabel => role == 'business' ? 'Mağaza sahibi' : 'Bələdçi';
 
   String get statusLabel => rejected ? 'Rədd edilib' : 'Təsdiq gözləyir';
 
@@ -106,6 +112,28 @@ class ExtensionRequest {
 
   String get message =>
       '"$displayName" adlı istifadəçi +1 illik bələdçilik tələb edir.';
+}
+
+/// Mağaza sahibinin ikinci mağaza üçün etdiyi sorğu.
+class StoreRequest {
+  const StoreRequest({
+    required this.id,
+    required this.userId,
+    this.fullName = '',
+    this.note = '',
+    this.status = 'pending',
+  });
+
+  final String id;
+  final String userId;
+  final String fullName;
+  final String note;
+  final String status;
+
+  String get displayName =>
+      fullName.trim().isEmpty ? 'Mağaza sahibi' : fullName.trim();
+
+  String get message => '"$displayName" ikinci mağaza yaratmaq istəyir.';
 }
 
 /// Admin siyahısındakı mağazanın məhsulu.
@@ -221,18 +249,16 @@ class AdminApi {
   /// Təsdiq gözləyən və rədd edilmiş istifadəçi hesabları.
   static Future<List<AccountRequest>> accountRequests() async {
     final Map<String, Map<String, dynamic>> profiles = {};
-    final profileRows = await _db
-        .from('profiles')
-        .select('id, full_name, email, phone, role');
+    final profileRows =
+        await _db.from('profiles').select('id, full_name, email, phone, role');
     for (final row in profileRows) {
       profiles[(row['id'] ?? '').toString()] = row;
     }
 
     final Map<String, Map<String, dynamic>> guides = {};
     try {
-      final guideRows = await _db
-          .from('guides')
-          .select('user_id, guide_code, verification');
+      final guideRows =
+          await _db.from('guides').select('user_id, guide_code, verification');
       for (final row in guideRows) {
         guides[(row['user_id'] ?? '').toString()] = row;
       }
@@ -248,7 +274,7 @@ class AdminApi {
       if (id.isEmpty || id == self || seen.contains(id)) return;
       final profile = profiles[id];
       final role = (profile?['role'] ?? 'guide').toString();
-      if (role != 'guide') return;
+      if (role != 'guide' && role != 'business') return;
       final guide = guides[id];
       final verification = (guide?['verification'] ?? 'pending').toString();
       if (verification == 'verified') return;
@@ -258,6 +284,7 @@ class AdminApi {
         fullName: (profile?['full_name'] ?? '').toString(),
         email: (profile?['email'] ?? '').toString(),
         phone: (profile?['phone'] ?? '').toString(),
+        role: role,
         guideCode: (guide?['guide_code'] ?? '').toString(),
         verification: verification,
       ));
@@ -275,13 +302,37 @@ class AdminApi {
     return list;
   }
 
-  /// Hesabı qəbul edir və ya rədd edir (`guides.verification`).
+  /// Hesabı təsdiqləyir (rol ilə) və ya rədd edir.
+  /// `role`: guide | business | admin.
   static Future<void> setVerification(
     String userId, {
     required bool approved,
+    String role = 'guide',
   }) async {
     await _ensureSession();
     final value = approved ? 'verified' : 'rejected';
+    final cleanRole = switch (role) {
+      'business' => 'business',
+      'admin' => 'admin',
+      _ => 'guide',
+    };
+    if (approved) {
+      final rows = await _db
+          .from('profiles')
+          .update({'role': cleanRole})
+          .eq('id', userId)
+          .select('id');
+      if (rows.isEmpty) {
+        // Profil sətri hələ yaradılmayıbsa, onu burada yaradırıq.
+        try {
+          await _db
+              .from('profiles')
+              .insert({'id': userId, 'role': cleanRole}).select('id');
+        } catch (_) {
+          // Profil yaradıla bilmədi — istifadəçi yenə təsdiqlənir.
+        }
+      }
+    }
     final updated = await _db
         .from('guides')
         .update({'verification': value})
@@ -300,8 +351,9 @@ class AdminApi {
   static Future<List<ManagedUser>> users() async {
     List<dynamic> profileRows;
     try {
-      profileRows = await _db.from('profiles').select(
-          'id, full_name, email, phone, role, status, avatar_url');
+      profileRows = await _db
+          .from('profiles')
+          .select('id, full_name, email, phone, role, status, avatar_url');
     } catch (_) {
       try {
         profileRows = await _db
@@ -387,12 +439,16 @@ class AdminApi {
   static Future<void> deleteAccount(String userId) async {
     await _ensureSession();
     // Enum-da `deleted` yoxdur: hesab `disabled` edilir və məlumatları silinir.
-    final rows = await _db.from('profiles').update({
-      'status': 'disabled',
-      'full_name': 'Silinmiş istifadəçi',
-      'email': '',
-      'phone': '',
-    }).eq('id', userId).select('id');
+    final rows = await _db
+        .from('profiles')
+        .update({
+          'status': 'disabled',
+          'full_name': 'Silinmiş istifadəçi',
+          'email': '',
+          'phone': '',
+        })
+        .eq('id', userId)
+        .select('id');
     _ensureWritten(rows);
     try {
       await _db
@@ -443,7 +499,9 @@ class AdminApi {
       final date = next.toIso8601String().substring(0, 10);
       final updated = await _db
           .from('guides')
-          .update({'valid_until': date}).eq('user_id', request.userId).select();
+          .update({'valid_until': date})
+          .eq('user_id', request.userId)
+          .select();
       if (updated.isEmpty) {
         final digits = request.userId.replaceAll('-', '');
         await _db.from('guides').insert({
@@ -459,6 +517,45 @@ class AdminApi {
     await _db.from('guide_extension_requests').update({
       'status': approved ? 'approved' : 'rejected',
     }).eq('id', request.id);
+  }
+
+  /// Gözləyən ikinci mağaza sorğuları.
+  static Future<List<StoreRequest>> storeRequests() async {
+    try {
+      final rows = await _db
+          .from('business_store_requests')
+          .select('id, user_id, full_name, note, status')
+          .eq('status', 'pending')
+          .order('created_at', ascending: true);
+      return rows
+          .map<StoreRequest>((row) => StoreRequest(
+                id: (row['id'] ?? '').toString(),
+                userId: (row['user_id'] ?? '').toString(),
+                fullName: (row['full_name'] ?? '').toString(),
+                note: (row['note'] ?? '').toString(),
+                status: (row['status'] ?? 'pending').toString(),
+              ))
+          .toList();
+    } catch (_) {
+      return const <StoreRequest>[];
+    }
+  }
+
+  /// İkinci mağaza sorğusunu təsdiqləyir və ya rədd edir.
+  static Future<void> decideStoreRequest(
+    StoreRequest request, {
+    required bool approved,
+  }) async {
+    await _ensureSession();
+    final rows = await _db
+        .from('business_store_requests')
+        .update({
+          'status': approved ? 'approved' : 'rejected',
+          'decided_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', request.id)
+        .select('id');
+    _ensureWritten(rows);
   }
 
   /// Admin üçün bütün mağazalar.
@@ -487,21 +584,19 @@ class AdminApi {
       // Məhsullar oxunmadı — mağazalar yenə göstərilir.
     }
 
-    final list = rows
-        .map<AdminBusiness>((r) {
-          final id = (r['id'] ?? '').toString();
-          return AdminBusiness(
-            id: id,
-            name: (r['name'] ?? '').toString(),
-            category: (r['category'] ?? '').toString(),
-            address: (r['address'] ?? '').toString(),
-            description: (r['description'] ?? '').toString(),
-            photoUrl: (r['photo_url'] ?? r['image_url'] ?? '').toString(),
-            status: (r['status'] ?? 'active').toString(),
-            products: products[id] ?? const <AdminProduct>[],
-          );
-        })
-        .toList()
+    final list = rows.map<AdminBusiness>((r) {
+      final id = (r['id'] ?? '').toString();
+      return AdminBusiness(
+        id: id,
+        name: (r['name'] ?? '').toString(),
+        category: (r['category'] ?? '').toString(),
+        address: (r['address'] ?? '').toString(),
+        description: (r['description'] ?? '').toString(),
+        photoUrl: (r['photo_url'] ?? r['image_url'] ?? '').toString(),
+        status: (r['status'] ?? 'active').toString(),
+        products: products[id] ?? const <AdminProduct>[],
+      );
+    }).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     return list;
   }

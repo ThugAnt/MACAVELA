@@ -466,6 +466,170 @@ class Api {
     return rows.map<Biz>(Biz.fromJson).toList();
   }
 
+  /// Mağaza sahibinin mağazaları — redaktə üçün: məhsullar və komissiya ilə.
+  static Future<List<Biz>> myBusinessesDetailed() async {
+    final uid = userId;
+    if (uid == null) return const [];
+    final links = await _db
+        .from('business_users')
+        .select('business_id')
+        .eq('user_id', uid);
+    final ids = links
+        .map((e) => (e['business_id'] ?? '').toString())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (ids.isEmpty) return const [];
+    final rows = await _db.from('businesses').select().inFilter('id', ids);
+
+    final Map<String, List<BizProduct>> products = {};
+    try {
+      final productRows = await _db
+          .from('business_products')
+          .select()
+          .inFilter('business_id', ids);
+      for (final p in productRows) {
+        final bid = (p['business_id'] ?? '').toString();
+        if (bid.isEmpty) continue;
+        products
+            .putIfAbsent(bid, () => <BizProduct>[])
+            .add(BizProduct.fromJson(p));
+      }
+    } catch (_) {
+      // Məhsullar gəlmədi — mağaza yenə redaktə olunur.
+    }
+
+    final Map<String, CommissionRule> rules = {};
+    try {
+      final ruleRows = await _db
+          .from('commission_rules')
+          .select()
+          .inFilter('business_id', ids)
+          .eq('is_active', true);
+      for (final r in ruleRows) {
+        final rule = CommissionRule.fromJson(r);
+        final bid = (r['business_id'] ?? '').toString();
+        final current = rules[bid];
+        if (current == null || rule.version >= current.version) {
+          rules[bid] = rule;
+        }
+      }
+    } catch (_) {
+      // Komissiya qaydası gəlmədi.
+    }
+
+    return rows
+        .map<Biz>((r) {
+          final id = (r['id'] ?? '').toString();
+          return Biz.fromJson(
+            r,
+            rule: rules[id],
+            products: products[id] ?? const <BizProduct>[],
+          );
+        })
+        .toList();
+  }
+
+  /// Mağaza sahibi öz mağazasının bütün məlumatını yeniləyir.
+  /// Məhsullar: boş id — yeni sətir, dolu id — yenilənmə.
+  /// Siyahıda olmayan köhnə məhsullar silinir.
+  static Future<void> updateOwnBusiness({
+    required String businessId,
+    required String name,
+    required String category,
+    required String address,
+    required double latitude,
+    required double longitude,
+    required String description,
+    required String photoUrl,
+    double? commissionPercent,
+    required List<BizProduct> products,
+  }) async {
+    // Baza `pub` və `cafe` növlərini qəbul etmir; növ açıqlamada saxlanılır.
+    final pinOnly = _pinOnlyCategories.contains(category);
+    final rows = await _db
+        .from('businesses')
+        .update({
+          'name': name.trim(),
+          'category': pinOnly ? 'other' : category,
+          'address': address.trim(),
+          'latitude': latitude,
+          'longitude': longitude,
+          'description':
+              pinOnly ? '$pinMarker$category]]$description' : description,
+          'photo_url': photoUrl.trim(),
+        })
+        .eq('id', businessId)
+        .select('id');
+    if (rows.isEmpty) {
+      throw Exception('Mağaza yenilənmədi. İcazələri yoxlayın.');
+    }
+
+    if (commissionPercent != null) {
+      var version = 1;
+      try {
+        final old = await _db
+            .from('commission_rules')
+            .select('version')
+            .eq('business_id', businessId)
+            .order('version', ascending: false)
+            .limit(1);
+        if (old.isNotEmpty) {
+          version = ((old.first['version'] as num?)?.toInt() ?? 0) + 1;
+        }
+        await _db
+            .from('commission_rules')
+            .update({'is_active': false})
+            .eq('business_id', businessId)
+            .eq('is_active', true);
+      } catch (_) {
+        // Köhnə qaydalar bağlanmadı — yeni qayda yenə yazılır.
+      }
+      await _db.from('commission_rules').insert({
+        'business_id': businessId,
+        'type': 'percent',
+        'value': commissionPercent,
+        'is_active': true,
+        'version': version,
+      });
+    }
+
+    // Məhsullar: silinənlər, yenilər və dəyişənlər.
+    final keep = products
+        .map((p) => p.id)
+        .where((id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+    final existing = await _db
+        .from('business_products')
+        .select('id')
+        .eq('business_id', businessId);
+    final remove = existing
+        .map((e) => (e['id'] ?? '').toString())
+        .where((id) => id.isNotEmpty && !keep.contains(id))
+        .toList();
+    if (remove.isNotEmpty) {
+      await _db.from('business_products').delete().inFilter('id', remove);
+    }
+
+    for (final p in products) {
+      final row = {
+        'business_id': businessId,
+        'name': p.name.trim(),
+        'description': p.description.trim(),
+        'price_qepik': p.priceQepik ?? (p.price * 100).round(),
+        'image_url': p.imageUrl.trim(),
+      };
+      if (p.id.isEmpty) {
+        await _db.from('business_products').insert(row);
+      } else {
+        await _db
+            .from('business_products')
+            .update(row)
+            .eq('id', p.id);
+      }
+    }
+  }
+
   /// Mağaza sahibi öz mağazasını silir (serverdə).
   static Future<void> deleteOwnBusiness(String businessId) async {
     await _db.from('businesses').delete().eq('id', businessId);

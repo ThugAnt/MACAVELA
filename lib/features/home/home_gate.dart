@@ -12,6 +12,7 @@ import '../archive/archive_screen.dart';
 import '../auth/auth_screen.dart';
 import '../balance/balance_screen.dart';
 import '../business/business_screen.dart';
+import '../business/manage_stores_screen.dart';
 import '../map/map_screen.dart';
 import '../profile/profile_screen.dart';
 import '../scanner/scanner_screen.dart';
@@ -182,7 +183,7 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
   }
 }
 
-/// Mağaza sahibi üçün menyu: Xəritə və Mağazam (çek tarixçəsi).
+/// Mağaza sahibi üçün menyu: Xəritə, Çeklər və Mağazalarım.
 class BusinessShell extends StatefulWidget {
   const BusinessShell({super.key, required this.me});
 
@@ -203,6 +204,7 @@ class _BusinessShellState extends State<BusinessShell> {
         children: <Widget>[
           const MapScreen(),
           BusinessScreen(me: widget.me),
+          const ManageStoresScreen(),
         ],
       ),
       bottomNavigationBar: NavigationBar(
@@ -215,6 +217,9 @@ class _BusinessShellState extends State<BusinessShell> {
           NavigationDestination(
               icon: const Icon(Icons.receipt_long_outlined),
               label: context.tr('nav.receipts')),
+          const NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              label: 'Mağazalarım'),
         ],
       ),
     );

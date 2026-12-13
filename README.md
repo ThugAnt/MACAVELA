@@ -24,6 +24,8 @@ flutter run
 ```
 
 Baza icazələri üçün bir dəfə `supabase/fix_permissions.sql` işə salınır.
+Mağaza sahibinin öz mağazasını redaktə etməsi üçün bir dəfə
+`supabase/business_owner_edit.sql` də işə salınır.
 
 ## Struktur
 - `lib/core/config.dart` — Supabase ünvanı və açıq açar.
@@ -33,7 +35,8 @@ Baza icazələri üçün bir dəfə `supabase/fix_permissions.sql` işə salın�
 - `lib/features/map/map_home_screen.dart` — aktiv obyektlər, filtr, alış sorğusu.
 - `lib/features/wallet/` — `guide_balance` görünüşü və çıxarış sorğusu.
 - `lib/features/archive/` — əməliyyatlar və server komissiyası.
-- `lib/features/business/` — obyekt nümayəndəsi: təsdiq / rədd.
+- `lib/features/business/` — mağaza sahibi: təsdiq / rədd, çeklər və
+  **Mağazalarım** bölməsi (mağazanın bütün məlumatını redaktə edir).
 
 ## APK necə əldə olunur
 Workflow **hər branch-ə push** zamanı özü işə düşür (əl ilə də: **Actions** →

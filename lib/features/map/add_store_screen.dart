@@ -6,8 +6,8 @@ import '../../core/money.dart';
 import '../../data/supabase_api.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
-import 'app_map.dart';
 import 'image_picker_field.dart';
+import 'location_picker_field.dart';
 import 'map_pin.dart';
 
 class _ProductInput {
@@ -40,7 +40,6 @@ class AddStoreScreen extends StatefulWidget {
 
 class _AddStoreScreenState extends State<AddStoreScreen> {
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
-  final AppMapController _picker = AppMapController();
 
   final TextEditingController _name = TextEditingController();
   final TextEditingController _info = TextEditingController();
@@ -386,56 +385,19 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Listener(
-                onPointerDown: (_) {
-                  if (!_mapLocked) setState(() => _mapLocked = true);
-                },
-                onPointerUp: (_) {
-                  if (_mapLocked) setState(() => _mapLocked = false);
-                },
-                onPointerCancel: (_) {
-                  if (_mapLocked) setState(() => _mapLocked = false);
-                },
-                child: SizedBox(
-                  height: 220,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      AppMap(
-                        controller: _picker,
-                        center: widget.initialCenter,
-                        zoom: 15,
-                        minZoom: 3,
-                        maxZoom: 19,
-                        onCameraIdle: () {
-                          final center = _picker.center;
-                          if (center != null) _picked.value = center;
-                        },
-                      ),
-                      IgnorePointer(
-                        child: Icon(
-                          Icons.location_pin,
-                          size: 44,
-                          color: scheme.error,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+            LocationPickerField(
+              initialCenter: widget.initialCenter,
+              onChanged: (point) => _picked.value = point,
+              onLockChanged: (locked) {
+                if (_mapLocked != locked) {
+                  setState(() => _mapLocked = locked);
+                }
+              },
             ),
             const SizedBox(height: 8),
             ValueListenableBuilder<LatLng>(
               valueListenable: _picked,
-              builder: (context, point, _) => Text(
-                context.tr('add.picked', {
-                  'lat': point.latitude.toStringAsFixed(5),
-                  'lng': point.longitude.toStringAsFixed(5),
-                }),
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              builder: (context, point, _) => PickedPointText(point: point),
             ),
             const SizedBox(height: 20),
             Row(

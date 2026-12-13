@@ -58,6 +58,7 @@ class CommissionRule {
 /// Obyektin məhsulu: `business_products` sətri.
 class BizProduct {
   const BizProduct({
+    this.id = '',
     required this.name,
     this.description = '',
     this.price = 0,
@@ -66,6 +67,8 @@ class BizProduct {
     this.salesCount = 0,
   });
 
+  /// Bazadakı sətrin id-si. Yeni məhsulda boş olur.
+  final String id;
   final String name;
   final String description;
   final double price;
@@ -82,6 +85,7 @@ class BizProduct {
   }
 
   factory BizProduct.fromJson(Map<String, dynamic> j) => BizProduct(
+        id: (j['id'] ?? '').toString(),
         name: (j['name'] ?? '').toString(),
         description: (j['description'] ?? '').toString(),
         price: asDouble(j['price']),

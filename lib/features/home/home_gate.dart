@@ -11,7 +11,7 @@ import '../../models/sb_models.dart';
 import '../archive/archive_screen.dart';
 import '../auth/auth_screen.dart';
 import '../balance/balance_screen.dart';
-import '../business/business_screen.dart';
+import '../business/business_shell.dart';
 import '../map/map_screen.dart';
 import '../profile/profile_screen.dart';
 import '../scanner/scanner_screen.dart';
@@ -173,7 +173,7 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
         }
 
         if (me.role == 'business') {
-          return BusinessScreen(me: me);
+          return BusinessShell(me: me);
         }
 
         return AppShell(me: me, isAdmin: isAdmin, onRefreshMe: _reload);

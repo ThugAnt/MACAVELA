@@ -17,6 +17,7 @@ create table if not exists public.receipt_requests (
   guide_id          uuid not null default auth.uid(),
   business_id       uuid not null references public.businesses(id) on delete cascade,
   guide_name        text not null default '',
+  guide_phone       text not null default '',
   fiscal_id         text not null check (length(btrim(fiscal_id)) between 3 and 64),
   amount            numeric(12, 2) not null check (amount > 0),
   receipt_image_url text not null default '',
@@ -65,8 +66,12 @@ begin
   new.decided_at := null;
   new.paid_at := null;
   new.completed_at := null;
-  new.guide_name := coalesce(
-    (select p.full_name from public.profiles p where p.id = new.guide_id), '');
+  select coalesce(p.full_name, ''), coalesce(p.phone, '')
+    into new.guide_name, new.guide_phone
+    from public.profiles p
+   where p.id = new.guide_id;
+  new.guide_name := coalesce(new.guide_name, '');
+  new.guide_phone := coalesce(new.guide_phone, '');
   return new;
 end;
 $$;
@@ -102,6 +107,7 @@ select
   r.business_id,
   b.name as business_name,
   r.guide_name,
+  r.guide_phone,
   r.fiscal_id,
   r.amount,
   r.receipt_image_url,

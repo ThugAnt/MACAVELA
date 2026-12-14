@@ -5,6 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../../data/receipt_requests_api.dart';
+import '../../models/receipt_qr.dart';
+import '../../models/sb_models.dart';
 
 /// Çek sorğusu: QR oxu → çekin şəkli → məbləğ → Göndər.
 /// Sorğu seçilmiş mağazanın sahibinə gedir.
@@ -36,7 +38,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
   final TextEditingController _note = TextEditingController();
   final ImagePicker _picker = ImagePicker();
 
-  String _fiscalId = '';
+  ReceiptQrData _data = ReceiptQrData.empty;
   Uint8List? _photo;
   String _photoExt = 'jpg';
   bool _scanning = true;
@@ -55,16 +57,22 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
     if (capture.barcodes.isEmpty) return;
     final raw = capture.barcodes.first.rawValue?.trim() ?? '';
     if (raw.isEmpty) return;
+    final data = ReceiptQrData.parse(raw);
+    if (data.isEmpty) return; // Çek kodu deyil — kamera işləməyə davam edir.
     _camera.stop();
     setState(() {
-      _fiscalId = raw;
+      _data = data;
       _scanning = false;
+      final amount = data.amount;
+      if (amount != null && _amount.text.trim().isEmpty) {
+        _amount.text = amount.toStringAsFixed(2);
+      }
     });
   }
 
   Future<void> _rescan() async {
     setState(() {
-      _fiscalId = '';
+      _data = ReceiptQrData.empty;
       _scanning = true;
     });
     try {
@@ -100,7 +108,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
   }
 
   Future<void> _send() async {
-    final fiscal = _fiscalId.trim();
+    final fiscal = _data.fiscalId.trim();
     if (fiscal.isEmpty) {
       _snack('Əvvəlcə çekin QR kodunu oxudun.');
       return;
@@ -196,27 +204,16 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          if (_fiscalId.isEmpty)
+          if (_data.isEmpty)
             Text(
               'QR kod oxunmayıb.',
               style: TextStyle(color: scheme.onSurfaceVariant),
             )
           else
-            Card(
-              color: scheme.secondaryContainer,
-              child: ListTile(
-                leading: const Icon(Icons.qr_code_2),
-                title: const Text('Fiskal ID'),
-                subtitle: Text(
-                  _fiscalId,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                trailing: TextButton(
-                  onPressed: _rescan,
-                  child: const Text('Yenidən'),
-                ),
-              ),
+            _ReceiptDataCard(
+              businessName: widget.businessName,
+              data: _data,
+              onRescan: _rescan,
             ),
           const SizedBox(height: 20),
           Text(
@@ -286,6 +283,92 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
           Text(
             'Ödəniş tətbiqdən kənarda aparılır. Sahib təsdiqlədikdən sonra '
             'məbləği alıb "Aldım" düyməsini basın.',
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// QR-dən avtomatik oxunan çek məlumatları — çek görünüşündə.
+class _ReceiptDataCard extends StatelessWidget {
+  const _ReceiptDataCard({
+    required this.businessName,
+    required this.data,
+    required this.onRescan,
+  });
+
+  final String businessName;
+  final ReceiptQrData data;
+  final VoidCallback onRescan;
+
+  Widget _row(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 96,
+              child: Text(
+                label,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                value,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ],
+        ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      decoration: BoxDecoration(
+        color: scheme.secondaryContainer.withValues(alpha: 0.5),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.receipt_long_outlined, size: 18),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'QR-dən oxunan çek',
+                  style: TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              TextButton(onPressed: onRescan, child: const Text('Yenidən')),
+            ],
+          ),
+          _row('Mağaza', businessName),
+          _row('Fiskal ID', data.fiscalId),
+          _row(
+            'Məbləğ',
+            data.amount == null
+                ? 'QR-də yoxdur — 3-cü addımda yazın'
+                : moneyText(data.amount),
+          ),
+          _row(
+            'Tarix',
+            data.issuedAt == null
+                ? 'QR-də yoxdur'
+                : dateText(data.issuedAt),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Çek məlumatları avtomatik oxundu. Şəkli çəkib göndərin — '
+            'sorğu mağaza sahibinin "Çek" bölməsinə düşəcək.',
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

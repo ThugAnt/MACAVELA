@@ -7,6 +7,7 @@ import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
 import '../map/add_store_screen.dart';
 import '../profile/settings_screen.dart';
+import '../receipts/receipt_slip.dart';
 
 /// Obyekt nümayəndəsinin ekranı: bələdçi sorğularını təsdiqləmək / rədd etmək.
 class BusinessScreen extends StatefulWidget {
@@ -286,14 +287,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mağaza paneli'),
+        title: const Text('Çeklər'),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
-          IconButton(
-            tooltip: 'Ayarlar',
-            onPressed: _openSettings,
-            icon: const Icon(Icons.settings_outlined),
-          ),
           IconButton(
               onPressed: () => Api.signOut(), icon: const Icon(Icons.logout)),
         ],
@@ -590,8 +586,8 @@ class _PendingCard extends StatelessWidget {
   }
 }
 
-/// Sahibə gələn bir çek sorğusu: şəkil, fiskal ID, məbləğ, bələdçi,
-/// tarix və saat. Təsdiqlənmiş sorğu üçün "Ödədim" düyməsi var.
+/// Sahibə gələn çek sorğusu: çek görünüşü (şəkil, fiskal ID, məbləğ,
+/// bələdçinin adı və nömrəsi, tarix-saat) və qərar düymələri.
 class _ReceiptRequestCard extends StatelessWidget {
   const _ReceiptRequestCard({
     required this.request,
@@ -623,87 +619,44 @@ class _ReceiptRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final image = request.imageUrl.isEmpty
-        ? Container(
-            width: 78,
-            height: 78,
-            color: scheme.surfaceContainerHighest,
-            child: const Icon(Icons.receipt_long_outlined),
-          )
-        : Image.network(
-            request.imageUrl,
-            width: 78,
-            height: 78,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Container(
-              width: 78,
-              height: 78,
-              color: scheme.surfaceContainerHighest,
-              child: const Icon(Icons.image_not_supported_outlined),
-            ),
-          );
+    final showActions =
+        onApprove != null || onReject != null || onPaid != null;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: ReceiptSlip(
+        businessName: request.businessName,
+        fiscalId: request.fiscalId,
+        amount: request.amount,
+        guideName: request.guideName,
+        guidePhone: request.guidePhone,
+        createdAt: request.createdAt,
+        imageUrl: request.imageUrl,
+        statusLabel: request.statusLabel,
+        statusColor: _statusColor(),
+        note: request.note,
+        footer: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: image,
+            if (request.isRejected && request.rejectReason.isNotEmpty)
+              Text(
+                'Səbəb: ${request.rejectReason}',
+                style: TextStyle(color: scheme.error),
+              ),
+            if (request.dueAt != null && !request.isCompleted)
+              Text(
+                'Ödəniş tarixi: ${dateText(request.dueAt)}',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (request.isOverdue)
+              Text(
+                'Ödəniş gecikir.',
+                style: TextStyle(
+                  color: scheme.error,
+                  fontWeight: FontWeight.w600,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              request.guideName.isEmpty
-                                  ? 'Bələdçi'
-                                  : request.guideName,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Chip(
-                            label: Text(request.statusLabel),
-                            labelStyle: TextStyle(
-                              color: _statusColor(),
-                              fontWeight: FontWeight.w700,
-                              fontSize: 11,
-                            ),
-                            visualDensity: VisualDensity.compact,
-                          ),
-                        ],
-                      ),
-                      Text('Fiskal ID: ${request.fiscalId}'),
-                      Text('Məbləğ: ${moneyText(request.amount)}'),
-                      Text(
-                        '${request.businessName} · ${dateText(request.createdAt)}',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      if (request.isRejected &&
-                          request.rejectReason.isNotEmpty)
-                        Text('Səbəb: ${request.rejectReason}'),
-                      if (request.dueAt != null && !request.isCompleted)
-                        Text(
-                          'Ödəniş tarixi: ${dateText(request.dueAt)}',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            if (onApprove != null || onReject != null || onPaid != null)
+              ),
+            if (showActions)
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [

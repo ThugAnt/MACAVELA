@@ -14,6 +14,7 @@ class ReceiptRequest {
     required this.businessId,
     required this.businessName,
     required this.guideName,
+    this.guidePhone = '',
     required this.fiscalId,
     required this.amount,
     this.imageUrl = '',
@@ -31,6 +32,8 @@ class ReceiptRequest {
   final String businessName;
   final String guideName;
 
+  /// Çeki göndərən bələdçinin nömrəsi (profildən serverdə yazılır).
+  final String guidePhone;
   /// Çekin fiskal ID-si (QR-dən oxunur).
   final String fiscalId;
   final double amount;
@@ -76,6 +79,7 @@ class ReceiptRequest {
         businessId: (j['business_id'] ?? '').toString(),
         businessName: (j['business_name'] ?? '').toString(),
         guideName: (j['guide_name'] ?? '').toString(),
+        guidePhone: (j['guide_phone'] ?? '').toString(),
         fiscalId: (j['fiscal_id'] ?? '').toString(),
         amount: _num(j['amount']),
         imageUrl: (j['receipt_image_url'] ?? '').toString(),

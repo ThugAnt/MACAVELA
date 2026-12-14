@@ -10,7 +10,6 @@ import '../../data/admin_store_store.dart';
 import '../../data/repository.dart';
 import '../../data/supabase_api.dart';
 import '../../models/business.dart';
-import '../receipts/my_receipt_requests_screen.dart';
 import '../receipts/new_receipt_request_screen.dart';
 import 'add_store_screen.dart';
 import 'app_map.dart';
@@ -384,7 +383,7 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// Çek sorğusu ekranını açar; göndərilərsə status siyahısını göstərir.
+  /// Çek sorğusu ekranını açar. Sorğu "Çeklər" bölməsinə düşür.
   Future<void> _startReceiptRequest(Business business) async {
     if (Api.userId == null) {
       _snack('Çek sorğusu üçün bələdçi hesabı ilə daxil olun.');
@@ -399,11 +398,7 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
     if (sent != true || !mounted) return;
-    await Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => const MyReceiptRequestsScreen(),
-      ),
-    );
+    _snack('Sorğu göndərildi. Statusu "Çeklər" bölməsində görəcəksiniz.');
   }
 
   Future<void> _addStore() async {

@@ -6,7 +6,10 @@ import '../../core/money.dart';
 import '../../data/app_events.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
+import '../../models/receipt_request.dart';
+import '../../data/receipt_requests_api.dart';
 import '../receipts/my_receipt_requests_screen.dart';
+import '../receipts/receipt_slip.dart';
 import 'receipt_pdf.dart';
 import 'receipt_tile.dart';
 
@@ -143,15 +146,6 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     IconButton(
-                      tooltip: 'Çek sorğularım',
-                      icon: const Icon(Icons.fact_check_outlined),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const MyReceiptRequestsScreen(),
-                        ),
-                      ),
-                    ),
-                    IconButton(
                       tooltip: context.tr('receipts.pdfAll'),
                       onPressed:
                           _exporting ? null : () => _export(filtered),
@@ -204,27 +198,29 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
               ),
               _filters(context),
               Expanded(
-                child: filtered.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(24),
-                          child: Text(
-                            _query.trim().isEmpty &&
-                                    _status == null &&
-                                    _period == _Period.all
-                                ? context.tr('receipts.empty')
-                                : context.tr('receipts.noMatch'),
-                            textAlign: TextAlign.center,
-                          ),
+                child: ListView(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  children: [
+                    const _MyReceiptRequestsSection(),
+                    if (filtered.isEmpty)
+                      Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Text(
+                          _query.trim().isEmpty &&
+                                  _status == null &&
+                                  _period == _Period.all
+                              ? context.tr('receipts.empty')
+                              : context.tr('receipts.noMatch'),
+                          textAlign: TextAlign.center,
                         ),
                       )
-                    : ListView.separated(
-                        itemCount: filtered.length,
-                        separatorBuilder: (_, __) =>
-                            const Divider(height: 1),
-                        itemBuilder: (context, i) =>
-                            ReceiptListTile(transaction: filtered[i]),
-                      ),
+                    else
+                      for (var i = 0; i < filtered.length; i++) ...[
+                        if (i > 0) const Divider(height: 1),
+                        ReceiptListTile(transaction: filtered[i]),
+                      ],
+                  ],
+                ),
               ),
             ],
           );
@@ -300,4 +296,156 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
         _Period.quarter => 'receipts.periodQuarter',
         _Period.year => 'receipts.periodYear',
       };
+}
+
+/// Bələdçinin çek sorğuları — ayrıca yuxarı düymə deyil, çeklər
+/// bölməsinin öz içində göstərilir.
+class _MyReceiptRequestsSection extends StatefulWidget {
+  const _MyReceiptRequestsSection();
+
+  @override
+  State<_MyReceiptRequestsSection> createState() =>
+      _MyReceiptRequestsSectionState();
+}
+
+class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
+  late Future<List<ReceiptRequest>> _future = ReceiptRequestsApi.myRequests();
+  bool _busy = false;
+
+  void _reload() {
+    setState(() => _future = ReceiptRequestsApi.myRequests());
+  }
+
+  Future<void> _openAll() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const MyReceiptRequestsScreen(),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _confirmReceived(ReceiptRequest r) async {
+    setState(() => _busy = true);
+    try {
+      await ReceiptRequestsApi.confirmReceived(r.id);
+      _reload();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(ReceiptRequestsApi.errorText(e))),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Color _statusColor(ReceiptRequest r) {
+    switch (r.status) {
+      case 'approved':
+      case 'completed':
+        return const Color(0xFF2F9E44);
+      case 'paid':
+        return const Color(0xFF1971C2);
+      case 'rejected':
+      case 'overdue':
+        return const Color(0xFFC92A2A);
+      default:
+        return const Color(0xFFE8590C);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<ReceiptRequest>>(
+      future: _future,
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
+        if (snap.hasError) {
+          return const SizedBox.shrink();
+        }
+        final items = snap.data ?? const <ReceiptRequest>[];
+        if (items.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        final active = items
+            .where((r) => !r.isCompleted && !r.isRejected)
+            .toList();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 8, 0),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Çek sorğularım (${items.length})',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleSmall
+                          ?.copyWith(fontWeight: FontWeight.w800),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: _openAll,
+                    child: const Text('Hamısı'),
+                  ),
+                ],
+              ),
+            ),
+            if (_busy) const LinearProgressIndicator(minHeight: 2),
+            if (active.isEmpty)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text('Aktiv çek sorğusu yoxdur.'),
+              )
+            else
+              for (final r in active.take(3))
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 0, 14, 10),
+                  child: ReceiptSlip(
+                    businessName: r.businessName,
+                    fiscalId: r.fiscalId,
+                    amount: r.amount,
+                    guideName: r.guideName,
+                    guidePhone: r.guidePhone,
+                    createdAt: r.createdAt,
+                    imageUrl: r.imageUrl,
+                    statusLabel: r.statusLabel,
+                    statusColor: _statusColor(r),
+                    note: r.note,
+                    compactImage: true,
+                    footer: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (r.isOverdue)
+                          Text(
+                            'Ödəniş gecikir.',
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        if (r.isPaid)
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.icon(
+                              onPressed: () => _confirmReceived(r),
+                              icon: const Icon(Icons.check),
+                              label: const Text('Aldım'),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+            const Divider(height: 20),
+          ],
+        );
+      },
+    );
+  }
 }

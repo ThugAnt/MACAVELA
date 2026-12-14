@@ -34,9 +34,16 @@ drop policy if exists macavela_rules_read on public.commission_rules;
 create policy macavela_rules_read on public.commission_rules
   for select to authenticated using (true);
 
+-- Hər istifadəçi yalnız öz profilini görür; admin hamısını görür.
+-- (əvvəl burada `using (true)` idi — bütün e-poçt və telefonlar açıq idi)
 drop policy if exists macavela_profiles_read on public.profiles;
 create policy macavela_profiles_read on public.profiles
-  for select to authenticated using (true);
+  for select to authenticated
+  using (id = auth.uid() or exists (
+    select 1 from public.profiles me
+     where me.id = auth.uid()
+       and me.role in ('admin', 'super_admin')
+  ));
 
 drop policy if exists macavela_guides_read on public.guides;
 create policy macavela_guides_read on public.guides

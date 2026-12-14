@@ -6,6 +6,7 @@ import '../../core/money.dart';
 import '../../data/app_events.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
+import '../receipts/my_receipt_requests_screen.dart';
 import 'receipt_pdf.dart';
 import 'receipt_tile.dart';
 
@@ -140,6 +141,15 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                         'count': '${filtered.length}',
                       }),
                       style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    IconButton(
+                      tooltip: 'Çek sorğularım',
+                      icon: const Icon(Icons.fact_check_outlined),
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const MyReceiptRequestsScreen(),
+                        ),
+                      ),
                     ),
                     IconButton(
                       tooltip: context.tr('receipts.pdfAll'),

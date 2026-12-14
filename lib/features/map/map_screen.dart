@@ -8,7 +8,10 @@ import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
 import '../../data/admin_store_store.dart';
 import '../../data/repository.dart';
+import '../../data/supabase_api.dart';
 import '../../models/business.dart';
+import '../receipts/my_receipt_requests_screen.dart';
+import '../receipts/new_receipt_request_screen.dart';
 import 'add_store_screen.dart';
 import 'app_map.dart';
 import 'business_sheet.dart';
@@ -70,6 +73,8 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _requestEntry?.remove();
+    _requestEntry = null;
     _searchDebounce?.cancel();
     _searchController.dispose();
     _searchFocus.dispose();
@@ -298,6 +303,9 @@ class _MapScreenState extends State<MapScreen> {
     _buildRoute(point, context.tr('map.selectedPlace'));
   }
 
+  /// Mağaza paneli açılanda panelin kənarında "Tələb et" düyməsi.
+  OverlayEntry? _requestEntry;
+
   void _openBusiness(Business business) {
     showModalBottomSheet<void>(
       context: context,
@@ -321,6 +329,79 @@ class _MapScreenState extends State<MapScreen> {
             );
           },
         ),
+      ),
+    ).whenComplete(() {
+      _requestEntry?.remove();
+      _requestEntry = null;
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final overlay = Overlay.of(context);
+      final height = MediaQuery.of(context).size.height;
+      final scheme = Theme.of(context).colorScheme;
+      final entry = OverlayEntry(
+        builder: (overlayContext) => Positioned(
+          right: 16,
+          bottom: height * 0.78 + 12,
+          child: Material(
+            elevation: 6,
+            color: scheme.primary,
+            borderRadius: BorderRadius.circular(28),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(28),
+              onTap: () {
+                _requestEntry?.remove();
+                _requestEntry = null;
+                Navigator.of(context).pop();
+                _startReceiptRequest(business);
+              },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.receipt_long, color: scheme.onPrimary, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Tələb et',
+                      style: TextStyle(
+                        color: scheme.onPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      _requestEntry?.remove();
+      _requestEntry = entry;
+      overlay.insert(entry);
+    });
+  }
+
+  /// Çek sorğusu ekranını açar; göndərilərsə status siyahısını göstərir.
+  Future<void> _startReceiptRequest(Business business) async {
+    if (Api.userId == null) {
+      _snack('Çek sorğusu üçün bələdçi hesabı ilə daxil olun.');
+      return;
+    }
+    final sent = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => NewReceiptRequestScreen(
+          businessId: business.id,
+          businessName: business.name,
+        ),
+      ),
+    );
+    if (sent != true || !mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const MyReceiptRequestsScreen(),
       ),
     );
   }

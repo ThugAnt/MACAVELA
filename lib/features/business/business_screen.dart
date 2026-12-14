@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
+import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
 import '../map/add_store_screen.dart';
 import '../profile/settings_screen.dart';
@@ -19,6 +21,7 @@ class BusinessScreen extends StatefulWidget {
 class _BusinessScreenState extends State<BusinessScreen> {
   late Future<List<Biz>> _bizFuture = Api.myBusinesses();
   late Future<List<Txn>> _txFuture = _loadTx();
+  late Future<List<ReceiptRequest>> _reqFuture = _loadRequests();
   late Future<int> _slotsFuture = Api.storeSlots();
   bool _busy = false;
 
@@ -27,10 +30,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
     return Api.businessTransactions(biz.map((b) => b.id).toList());
   }
 
+  Future<List<ReceiptRequest>> _loadRequests() async {
+    final biz = await Api.myBusinesses();
+    return ReceiptRequestsApi.businessRequests(biz.map((b) => b.id).toList());
+  }
+
   void _reload() {
     setState(() {
       _bizFuture = Api.myBusinesses();
       _txFuture = _loadTx();
+      _reqFuture = _loadRequests();
       _slotsFuture = Api.storeSlots();
     });
   }
@@ -202,6 +211,77 @@ class _BusinessScreenState extends State<BusinessScreen> {
     }
   }
 
+  Future<void> _approveRequest(ReceiptRequest r) async {
+    setState(() => _busy = true);
+    try {
+      await ReceiptRequestsApi.approve(r.id);
+      _toast('Çek təsdiqləndi. Ödənişi gün sonuna qədər edin.');
+      _reload();
+    } catch (e) {
+      _toast(ReceiptRequestsApi.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _rejectRequest(ReceiptRequest r) async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Çeki rədd et'),
+        content: TextField(
+          controller: controller,
+          maxLines: 3,
+          decoration: const InputDecoration(
+            labelText: 'Səbəb (məcburidir)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Ləğv et')),
+          FilledButton(
+            style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(ctx).colorScheme.error),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Rədd et'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final reason = controller.text.trim();
+    if (reason.isEmpty) {
+      _toast('Səbəbi yazın.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ReceiptRequestsApi.reject(r.id, reason);
+      _toast('Çek rədd edildi.');
+      _reload();
+    } catch (e) {
+      _toast(ReceiptRequestsApi.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _markPaid(ReceiptRequest r) async {
+    setState(() => _busy = true);
+    try {
+      await ReceiptRequestsApi.markPaid(r.id);
+      _toast('Ödəniş qeyd olundu. Bələdçi "Aldım" düyməsini basmalıdır.');
+      _reload();
+    } catch (e) {
+      _toast(ReceiptRequestsApi.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -327,6 +407,73 @@ class _BusinessScreenState extends State<BusinessScreen> {
                 ),
                 if (_busy) const LinearProgressIndicator(minHeight: 2),
                 const SizedBox(height: 18),
+                FutureBuilder<List<ReceiptRequest>>(
+                  future: _reqFuture,
+                  builder: (context, r) {
+                    if (r.hasError) {
+                      return Text(ReceiptRequestsApi.errorText(r.error!));
+                    }
+                    final requests = r.data ?? const <ReceiptRequest>[];
+                    final waiting =
+                        requests.where((e) => e.isPending).toList();
+                    final others =
+                        requests.where((e) => !e.isPending).toList();
+                    final overdue =
+                        requests.where((e) => e.isOverdue).length;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Çek sorğuları (${waiting.length})',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (overdue > 0)
+                          Card(
+                            color: Theme.of(context).colorScheme.errorContainer,
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Text(
+                                'Xatırlatma: $overdue çekin ödənişi gecikir.',
+                                style: TextStyle(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onErrorContainer,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        const SizedBox(height: 6),
+                        if (waiting.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 10),
+                            child: Text('Gözləyən çek sorğusu yoxdur.'),
+                          )
+                        else
+                          for (final req in waiting)
+                            _ReceiptRequestCard(
+                              request: req,
+                              onApprove: () => _approveRequest(req),
+                              onReject: () => _rejectRequest(req),
+                            ),
+                        if (others.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          for (final req in others.take(20))
+                            _ReceiptRequestCard(
+                              request: req,
+                              onPaid: req.isApproved
+                                  ? () => _markPaid(req)
+                                  : null,
+                            ),
+                        ],
+                        const SizedBox(height: 18),
+                      ],
+                    );
+                  },
+                ),
                 Text('Təsdiq gözləyən sorğular (${pending.length})',
                     style: Theme.of(context)
                         .textTheme
@@ -436,6 +583,151 @@ class _PendingCard extends StatelessWidget {
                 ),
               ],
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Sahibə gələn bir çek sorğusu: şəkil, fiskal ID, məbləğ, bələdçi,
+/// tarix və saat. Təsdiqlənmiş sorğu üçün "Ödədim" düyməsi var.
+class _ReceiptRequestCard extends StatelessWidget {
+  const _ReceiptRequestCard({
+    required this.request,
+    this.onApprove,
+    this.onReject,
+    this.onPaid,
+  });
+
+  final ReceiptRequest request;
+  final VoidCallback? onApprove;
+  final VoidCallback? onReject;
+  final VoidCallback? onPaid;
+
+  Color _statusColor() {
+    switch (request.status) {
+      case 'approved':
+      case 'completed':
+        return const Color(0xFF2F9E44);
+      case 'paid':
+        return const Color(0xFF1971C2);
+      case 'rejected':
+      case 'overdue':
+        return const Color(0xFFC92A2A);
+      default:
+        return const Color(0xFFE8590C);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final image = request.imageUrl.isEmpty
+        ? Container(
+            width: 78,
+            height: 78,
+            color: scheme.surfaceContainerHighest,
+            child: const Icon(Icons.receipt_long_outlined),
+          )
+        : Image.network(
+            request.imageUrl,
+            width: 78,
+            height: 78,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => Container(
+              width: 78,
+              height: 78,
+              color: scheme.surfaceContainerHighest,
+              child: const Icon(Icons.image_not_supported_outlined),
+            ),
+          );
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 12, 12, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: image,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              request.guideName.isEmpty
+                                  ? 'Bələdçi'
+                                  : request.guideName,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          Chip(
+                            label: Text(request.statusLabel),
+                            labelStyle: TextStyle(
+                              color: _statusColor(),
+                              fontWeight: FontWeight.w700,
+                              fontSize: 11,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      ),
+                      Text('Fiskal ID: ${request.fiscalId}'),
+                      Text('Məbləğ: ${moneyText(request.amount)}'),
+                      Text(
+                        '${request.businessName} · ${dateText(request.createdAt)}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      if (request.isRejected &&
+                          request.rejectReason.isNotEmpty)
+                        Text('Səbəb: ${request.rejectReason}'),
+                      if (request.dueAt != null && !request.isCompleted)
+                        Text(
+                          'Ödəniş tarixi: ${dateText(request.dueAt)}',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (onApprove != null || onReject != null || onPaid != null)
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  if (onReject != null)
+                    TextButton(
+                      onPressed: onReject,
+                      style: TextButton.styleFrom(
+                        foregroundColor: scheme.error,
+                      ),
+                      child: const Text('Rədd et'),
+                    ),
+                  if (onApprove != null)
+                    FilledButton(
+                      onPressed: onApprove,
+                      child: const Text('Təsdiqlə'),
+                    ),
+                  if (onPaid != null)
+                    FilledButton.icon(
+                      onPressed: onPaid,
+                      icon: const Icon(Icons.payments_outlined, size: 18),
+                      label: const Text('Ödədim'),
+                    ),
+                ],
+              ),
           ],
         ),
       ),

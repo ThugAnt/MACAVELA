@@ -655,9 +655,9 @@ class AppStrings {
       AppLanguage.ru: 'Гид',
     },
     'profile.adminNote': {
-      AppLanguage.az: 'Test rejimi: admin123 hesabı',
-      AppLanguage.en: 'Test mode: admin123 account',
-      AppLanguage.ru: 'Тестовый режим: аккаунт admin123',
+      AppLanguage.az: 'Server administrator hesabı',
+      AppLanguage.en: 'Server administrator account',
+      AppLanguage.ru: 'Аккаунт администратора сервера',
     },
     'profile.guideNote': {
       AppLanguage.az: 'Server hesabı ilə daxil olunub',

@@ -1,7 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/api_client.dart';
-
 /// Admin üçün hesab açma sorğusu (`profiles` + `guides`).
 class AccountRequest {
   const AccountRequest({
@@ -227,14 +225,11 @@ class AdminApi {
 
   static SupabaseClient get _db => Supabase.instance.client;
 
-  /// Admin paneli lokal `admin123` girişi ilə açılsa da serverə yazmaq üçün
-  /// Supabase admin sessiyası mütləqdir. Sessiya yoxdursa burada yaradılır.
+  /// Admin əməliyyatları yalnız cari Supabase admin sessiyası ilə mümkündür.
   static Future<void> _ensureSession() async {
-    if (_db.auth.currentSession != null) return;
-    await _db.auth.signInWithPassword(
-      email: ApiClient.adminEmail,
-      password: ApiClient.adminPassword,
-    );
+    if (_db.auth.currentSession == null) {
+      throw Exception('Admin sessiyası tələb olunur.');
+    }
   }
 
   /// Server dəyişikliyi qəbul etməyibsə istifadəçiyə aydın xəta göstərilir.

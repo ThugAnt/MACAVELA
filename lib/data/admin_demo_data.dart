@@ -6,8 +6,8 @@ import '../models/product.dart';
 
 /// Administrator test rejimi üçün nümunə məlumatlar.
 ///
-/// Yalnız admin123 / admin456 ilə daxil olduqda istifadə olunur.
-/// Real bələdçi girişi həmişə serverdən oxuyur; bu məlumatlar heç bir
+/// Bu məlumatlar yalnız demo rejimi üçündür. Real bələdçi girişi serverdən
+/// oxuyur; bu məlumatlar heç bir
 /// serverə göndərilmir və real hesab sayılmır.
 class AdminDemoData {
   // Məhsul şəkilləri (Wikimedia Commons, açıq lisenziya).

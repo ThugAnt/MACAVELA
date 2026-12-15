@@ -1,7 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../core/api_client.dart';
 import 'supabase_api.dart';
 
 /// Serverdə saxlanılan bildiriş (cədvəl: public.notifications).
@@ -41,22 +40,9 @@ class NotificationsApi {
   /// Oxunmamış bildirişlərin sayı (profil nişanı üçün).
   static final ValueNotifier<int> unread = ValueNotifier<int>(0);
 
-  static bool _adminLoginTried = false;
-
-  /// Admin lokal girişi (admin123) ilə açılıbsa server sessiyası olmaya bilər.
+  /// Bildirişlər yalnız mövcud Supabase sessiyası ilə işləyir.
   static Future<bool> _ready() async {
-    if (_db.auth.currentSession != null) return true;
-    if (!ApiClient.instance.isAdmin || _adminLoginTried) return false;
-    _adminLoginTried = true;
-    try {
-      await _db.auth.signInWithPassword(
-        email: ApiClient.adminEmail,
-        password: ApiClient.adminPassword,
-      );
-      return _db.auth.currentSession != null;
-    } catch (_) {
-      return false;
-    }
+    return _db.auth.currentSession != null;
   }
 
   static Future<List<AppNotification>> list() async {

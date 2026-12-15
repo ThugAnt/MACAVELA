@@ -47,7 +47,12 @@ create policy macavela_profiles_read on public.profiles
 
 drop policy if exists macavela_guides_read on public.guides;
 create policy macavela_guides_read on public.guides
-  for select to authenticated using (true);
+  for select to authenticated
+  using (user_id = auth.uid() or exists (
+    select 1 from public.profiles me
+     where me.id = auth.uid()
+       and me.role in ('admin', 'super_admin')
+  ));
 
 drop policy if exists macavela_business_users_own on public.business_users;
 create policy macavela_business_users_own on public.business_users

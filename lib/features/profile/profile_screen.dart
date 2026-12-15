@@ -346,9 +346,8 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Hesab sorğularını idarə etmək üçün server admin girişi '
-                  'tələb olunur (Supabase). admin123/admin456 yalnız xəritə və '
-                  'digər bölmələri açır.',
+                  'Hesab sorğularını idarə etmək üçün serverdən admin '
+                  'hüququna malik hesabla daxil olun.',
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),

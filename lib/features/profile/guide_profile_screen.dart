@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/logout_confirm.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
@@ -252,7 +253,7 @@ class GuideProfileScreen extends StatelessWidget {
             ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
-            onPressed: () => Api.signOut(),
+            onPressed: () => logoutWithConfirm(context),
             icon: const Icon(Icons.logout),
             label: const Text('Çıxış'),
             style: OutlinedButton.styleFrom(

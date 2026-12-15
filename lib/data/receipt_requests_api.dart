@@ -81,6 +81,20 @@ class ReceiptRequestsApi {
     return rows.map<ReceiptRequest>(ReceiptRequest.fromJson).toList();
   }
 
+  /// Admin üçün bütün çek sorğuları (RLS adminə hamısını göstərir).
+  static Future<List<ReceiptRequest>> allRequests() async {
+    try {
+      final rows = await _db
+          .from('receipt_requests_view')
+          .select()
+          .order('created_at', ascending: false)
+          .limit(100);
+      return rows.map<ReceiptRequest>(ReceiptRequest.fromJson).toList();
+    } catch (_) {
+      return const <ReceiptRequest>[];
+    }
+  }
+
   static Future<void> approve(String id) =>
       _db.rpc('receipt_request_approve', params: {'p_id': id});
 

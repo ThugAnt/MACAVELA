@@ -5,9 +5,12 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
+import '../../core/logout_confirm.dart';
 import '../../data/guide_profile.dart';
+import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
+import '../admin/admin_requests_screen.dart';
 import '../archive/archive_screen.dart';
 import '../auth/auth_screen.dart';
 import '../balance/balance_screen.dart';
@@ -101,6 +104,7 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
     ApiClient.instance.applyServerRole(me.role);
     GuideProfile.sync(me);
     GuideValidity.syncFromServer(me.validUntil);
+    NotificationsApi.refreshUnread();
     _current = me;
     return me;
   }
@@ -124,6 +128,7 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
         GuideValidity.syncFromServer(me.validUntil);
         setState(() => _future = Future<GuideInfo>.value(me));
       }
+      NotificationsApi.refreshUnread();
     } catch (_) {
       // Şəbəkə xətası — növbəti yoxlamada yenidən cəhd edilir.
     } finally {
@@ -209,7 +214,7 @@ class _AppShellState extends State<AppShell> {
             const MapScreen(),
             const BalanceScreen(),
             ScannerScreen(active: _index == 2),
-            const ArchiveScreen(),
+            const AdminRequestsScreen(),
             ProfileScreen(
               me: widget.me,
               isAdmin: true,
@@ -244,8 +249,12 @@ class _AppShellState extends State<AppShell> {
               icon: const Icon(Icons.qr_code_scanner),
               label: context.tr('nav.scanner')),
           NavigationDestination(
-              icon: const Icon(Icons.receipt_long_outlined),
-              label: context.tr('nav.receipts')),
+              icon: Icon(widget.isAdmin
+                  ? Icons.inbox_outlined
+                  : Icons.receipt_long_outlined),
+              label: widget.isAdmin
+                  ? context.tr('nav.requests')
+                  : context.tr('nav.receipts')),
           NavigationDestination(
               icon: const Icon(Icons.person_outline),
               label: context.tr('nav.profile')),
@@ -300,10 +309,7 @@ class _BlockedAccountScreen extends StatelessWidget {
                   ),
                 ),
               FilledButton.tonal(
-                onPressed: () async {
-                  await Api.signOut();
-                  await ApiClient.instance.logout();
-                },
+                onPressed: () => logoutWithConfirm(context),
                 child: Text(context.tr('profile.logout')),
               ),
             ],
@@ -370,10 +376,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 TextButton(
-                  onPressed: () async {
-                    await Api.signOut();
-                    ApiClient.instance.logout();
-                  },
+                  onPressed: () => logoutWithConfirm(context),
                   child: Text(context.tr('profile.logout')),
                 ),
               ],
@@ -406,10 +409,7 @@ class _ErrorScreen extends StatelessWidget {
               const SizedBox(height: 20),
               FilledButton(onPressed: onRetry, child: const Text('Yenidən')),
               TextButton(
-                onPressed: () async {
-                  await Api.signOut();
-                  ApiClient.instance.logout();
-                },
+                onPressed: () => logoutWithConfirm(context),
                 child: const Text('Çıxış'),
               ),
             ],

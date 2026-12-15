@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/logout_confirm.dart';
 import '../../core/map_pin_size.dart';
+import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import 'terms_screen.dart';
@@ -195,7 +197,130 @@ class SettingsScreen extends StatelessWidget {
               context.tr('profile.version', {'version': '0.1.0'}),
             ),
           ),
+          const Divider(),
+          _AdminAppealCard(ownerName: ownerName),
+          if (isBusinessOwner) ...[
+            const SizedBox(height: 18),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+              child: FilledButton.tonalIcon(
+                onPressed: () => logoutWithConfirm(context),
+                icon: const Icon(Icons.logout),
+                label: Text(context.tr('profile.logout')),
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+              ),
+            ),
+          ],
         ],
+      ),
+    );
+  }
+}
+
+/// Bələdçi və mağaza sahibi adminə müraciət yazır.
+class _AdminAppealCard extends StatefulWidget {
+  const _AdminAppealCard({required this.ownerName});
+
+  final String ownerName;
+
+  @override
+  State<_AdminAppealCard> createState() => _AdminAppealCardState();
+}
+
+class _AdminAppealCardState extends State<_AdminAppealCard> {
+  final TextEditingController _controller = TextEditingController();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _send() async {
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      _snack('Müraciətin mətnini yazın.');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await AdminAppealsApi.send(
+        fullName: widget.ownerName,
+        message: text,
+      );
+      if (!mounted) return;
+      _controller.clear();
+      _snack('Müraciət adminə göndərildi.');
+    } catch (e) {
+      if (!mounted) return;
+      _snack(Api.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.support_agent_outlined, color: scheme.primary),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text(
+                    'Adminə müraciət',
+                    style: TextStyle(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Sualınızı və ya sorğunuzu yazın. Müraciət adminə bildiriş '
+              'kimi gedir.',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _controller,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                hintText: 'Müraciətin mətni',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                onPressed: _busy ? null : _send,
+                icon: _busy
+                    ? const SizedBox(
+                        height: 16,
+                        width: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_outlined, size: 18),
+                label: const Text('Göndər'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

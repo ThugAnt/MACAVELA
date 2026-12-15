@@ -114,6 +114,11 @@ class AppStrings {
       AppLanguage.en: 'Receipts',
       AppLanguage.ru: 'Чеки',
     },
+    'nav.requests': {
+      AppLanguage.az: 'Sorğular',
+      AppLanguage.en: 'Requests',
+      AppLanguage.ru: 'Запросы',
+    },
     'nav.scanner': {
       AppLanguage.az: 'Skaner',
       AppLanguage.en: 'Scanner',

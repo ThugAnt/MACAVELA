@@ -290,8 +290,6 @@ class _BusinessScreenState extends State<BusinessScreen> {
         title: const Text('Çeklər'),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
-          IconButton(
-              onPressed: () => Api.signOut(), icon: const Icon(Icons.logout)),
         ],
       ),
       body: FutureBuilder<List<Txn>>(

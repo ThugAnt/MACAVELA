@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
+import '../../core/logout_confirm.dart';
 import '../../core/money.dart';
 import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
+import '../../data/notifications_api.dart';
 import '../../data/guide_profile.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
@@ -28,9 +29,8 @@ class ProfileScreen extends StatelessWidget {
   final bool isAdmin;
   final Future<void> Function() onRefreshMe;
 
-  Future<void> _signOut() async {
-    await Api.signOut();
-    await ApiClient.instance.logout();
+  Future<void> _signOut(BuildContext context) async {
+    await logoutWithConfirm(context);
   }
 
   /// +1 il uzatma sorğusunu adminə göndərir (müddət avtomatik uzadılmır).
@@ -105,9 +105,14 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Card(
-            child: ValueListenableBuilder<int>(
-              valueListenable: AppEvents.unread,
-              builder: (context, unread, _) => ListTile(
+            child: AnimatedBuilder(
+              animation: Listenable.merge(
+                [AppEvents.unread, NotificationsApi.unread],
+              ),
+              builder: (context, _) {
+                final unread =
+                    AppEvents.unread.value + NotificationsApi.unread.value;
+                return ListTile(
                 leading: Icon(
                   Icons.notifications_outlined,
                   color: scheme.primary,
@@ -155,7 +160,8 @@ class ProfileScreen extends StatelessWidget {
                     ),
                   );
                 },
-              ),
+                );
+              },
             ),
           ),
           Card(
@@ -239,7 +245,7 @@ class ProfileScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           FilledButton.tonal(
-            onPressed: _signOut,
+            onPressed: () => _signOut(context),
             child: Text(context.tr('profile.logout')),
           ),
         ],
@@ -863,8 +869,15 @@ class _IdentityCard extends StatelessWidget {
                     ),
                     TextButton.icon(
                       onPressed: onRequestExtension,
-                      icon: const Icon(Icons.add, size: 18),
-                      label: Text(context.tr('profile.extend')),
+                      style: TextButton.styleFrom(foregroundColor: gold),
+                      icon: const Icon(Icons.add, size: 18, color: gold),
+                      label: Text(
+                        context.tr('profile.extend'),
+                        style: const TextStyle(
+                          color: gold,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                     ),
                   ],
                 ),

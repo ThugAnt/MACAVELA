@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,7 @@ import 'core/api_client.dart';
 import 'core/app_settings.dart';
 import 'core/config.dart';
 import 'core/prefs.dart';
+import 'core/push_notifications.dart';
 import 'data/admin_store_store.dart';
 import 'data/app_events.dart';
 import 'data/cash_out_store.dart';
@@ -88,6 +90,7 @@ class _BootAppState extends State<BootApp> {
       await GuideValidity.load();
       await _step(0.86);
       await AppSettings.instance.load();
+      unawaited(PushNotifications.init());
       await _step(1);
       if (!mounted) return;
       setState(() => _ready = true);

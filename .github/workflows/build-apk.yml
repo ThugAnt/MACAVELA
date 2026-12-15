@@ -31,8 +31,32 @@ jobs:
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts 2>/dev/null || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle 2>/dev/null || true
           MANIFEST=android/app/src/main/AndroidManifest.xml
-          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.NFC"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <uses-feature android:name="android.hardware.nfc" android:required="false"/>\n    <application|' "$MANIFEST"
+          sed -i 's|<application|<uses-permission android:name="android.permission.INTERNET"/>\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>\n    <uses-permission android:name="android.permission.CAMERA"/>\n    <uses-permission android:name="android.permission.NFC"/>\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n    <uses-feature android:name="android.hardware.nfc" android:required="false"/>\n    <application|' "$MANIFEST"
           sed -i 's|android:label="[^"]*"|android:label="MACAVELA"|' "$MANIFEST"
+
+      - name: Firebase google-services.json əlavə et
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          elif [ -f firebase/google-services.json ]; then
+            cp firebase/google-services.json android/app/google-services.json
+          fi
+          if [ -f android/app/google-services.json ]; then
+            echo "google-services.json tapıldı — push bildirişlər aktivdir"
+            if [ -f android/app/build.gradle.kts ]; then
+              sed -i '0,/^plugins {/s//plugins {\n    id("com.google.gms.google-services")/' android/app/build.gradle.kts
+              sed -i '0,/^plugins {/s//plugins {\n    id("com.google.gms.google-services") version "4.6.0" apply false/' android/settings.gradle.kts
+            else
+              sed -i '0,/apply plugin: .com.android.application./s//&\napply plugin: "com.google.gms.google-services"/' android/app/build.gradle
+              sed -i '0,/^buildscript {/s//buildscript {\n    dependencies { classpath "com.google.gms:google-services:4.6.0" }/' android/build.gradle 2>/dev/null || true
+              apply_line="apply plugin: 'com.google.gms.google-services'"
+              grep -q "com.google.gms.google-services" android/app/build.gradle || echo "$apply_line" >> android/app/build.gradle
+            fi
+          else
+            echo "google-services.json yoxdur — push bildirişlər qurulmayacaq"
+          fi
 
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings

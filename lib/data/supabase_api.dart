@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/push_notifications.dart';
 import '../models/product.dart';
 import '../models/sb_models.dart';
 
@@ -49,7 +50,10 @@ class Api {
     }
   }
 
-  static Future<void> signOut() => _db.auth.signOut();
+  static Future<void> signOut() async {
+    await PushNotifications.unregister();
+    await _db.auth.signOut();
+  }
 
   /// Cari istifadəçinin profili + bələdçi məlumatı.
   static Future<GuideInfo> me() async {

@@ -23,7 +23,8 @@ flutter pub get
 flutter run
 ```
 
-Baza icazələri üçün bir dəfə `supabase/fix_permissions.sql` işə salınır.
+Baza uyğunlaşdırılması və icazələr üçün bir dəfə
+`supabase/run_all_fix.sql` işə salınır.
 
 ## Struktur
 - `lib/core/config.dart` — Supabase ünvanı və açıq açar.

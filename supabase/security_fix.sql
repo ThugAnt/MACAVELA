@@ -239,10 +239,14 @@ declare
   v_gross    numeric;
   v_eligible numeric;
   v_percent  numeric;
+  v_rule_type text;
+  v_rule_value numeric;
+  v_rule_sql text;
   v_commission bigint;
   v_sets     text := '';
   v_key      text;
   v_cast     text;
+  v_count integer;
   j          jsonb;
 begin
   select t.business_id, t.status
@@ -273,22 +277,45 @@ begin
   end if;
 
   v_eligible := coalesce(p_eligible, v_gross, 0);
+  if v_gross is null or v_gross <= 0 then
+    raise exception 'Çekin məbləği düzgün deyil';
+  end if;
+  if v_eligible <= 0 or v_eligible > v_gross then
+    raise exception 'Hesaba alınan məbləğ çek məbləğindən böyük və ya sıfır ola bilməz';
+  end if;
 
   -- Komissiya faizi: aktiv komissiya qaydası, yoxdursa mağazanın faizi.
   if to_regclass('public.commission_rules') is not null then
-    execute 'select r.value::numeric from public.commission_rules r
-              where r.business_id = $1 and r.is_active
-              order by r.version desc nulls last limit 1'
-      into v_percent using v_business;
+    v_rule_sql := 'select r.type, r.value::numeric
+                     from public.commission_rules r
+                    where r.business_id = $1 and r.is_active';
+    if public.macavela_col_exists('commission_rules', 'valid_from') then
+      v_rule_sql := v_rule_sql || ' and (r.valid_from is null or r.valid_from <= now())';
+    end if;
+    if public.macavela_col_exists('commission_rules', 'valid_to') then
+      v_rule_sql := v_rule_sql || ' and (r.valid_to is null or r.valid_to >= now())';
+    end if;
+    v_rule_sql := v_rule_sql || ' order by r.version desc nulls last limit 1';
+    execute v_rule_sql into v_rule_type, v_rule_value using v_business;
   end if;
-  if v_percent is null then
+  if v_rule_value is null then
     select b.commission_percent into v_percent
       from public.businesses b where b.id = v_business;
+  else
+    v_percent := v_rule_value;
   end if;
   v_percent := coalesce(v_percent, 10);
-  -- eligible AZN ilə gəlir, komissiya qəpikdə saxlanılır:
-  -- eligible * 100 (qəpik) * percent / 100 = eligible * percent
-  v_commission := round(v_eligible * v_percent)::bigint;
+  if v_percent < 0 then
+    raise exception 'Komissiya dəyəri düzgün deyil';
+  end if;
+  if coalesce(v_rule_type, 'percent') = 'fixed' then
+    v_commission := round(v_percent * 100)::bigint;
+  else
+    if v_percent > 100 then
+      raise exception 'Komissiya faizi 100%-dən böyük ola bilməz';
+    end if;
+    v_commission := round(v_eligible * v_percent)::bigint;
+  end if;
 
   j := jsonb_build_object(
     'status',                     'approved',
@@ -314,8 +341,14 @@ begin
     raise exception 'transactions cədvəlində yazılacaq sütun yoxdur';
   end if;
 
-  execute format('update public.transactions set %s where id = $1', v_sets)
+  execute format('update public.transactions set %s
+                   where id = $1
+                     and status in (''draft'', ''pending'', ''disputed'')', v_sets)
     using p_tx, j;
+  get diagnostics v_count = row_count;
+  if v_count <> 1 then
+    raise exception 'Bu çek artıq yekunlaşıb';
+  end if;
 
   return 'approved';
 end;
@@ -334,6 +367,7 @@ declare
   v_status   text;
   v_sets     text := '';
   v_key      text;
+  v_count integer;
   j          jsonb;
 begin
   select t.business_id, t.status
@@ -376,8 +410,14 @@ begin
     raise exception 'transactions cədvəlində yazılacaq sütun yoxdur';
   end if;
 
-  execute format('update public.transactions set %s where id = $1', v_sets)
+  execute format('update public.transactions set %s
+                   where id = $1
+                     and status in (''draft'', ''pending'', ''disputed'')', v_sets)
     using p_tx, j;
+  get diagnostics v_count = row_count;
+  if v_count <> 1 then
+    raise exception 'Bu çek artıq yekunlaşıb';
+  end if;
 
   return 'rejected';
 end;
@@ -407,6 +447,19 @@ begin
     return new;
   end if;
 
+  if tg_op = 'INSERT' then
+    if new.id is distinct from auth.uid() then
+      raise exception 'Profil yalnız öz istifadəçiyə aid olmalıdır';
+    end if;
+    if new.role in ('admin', 'super_admin') and not public.is_admin() then
+      raise exception 'Admin rolunu yalnız admin təyin edə bilər';
+    end if;
+    if coalesce(new.status, 'active') <> 'active' then
+      raise exception 'Hesab statusunu yalnız admin təyin edə bilər';
+    end if;
+    return new;
+  end if;
+
   if public.is_admin() then
     return new;
   end if;
@@ -430,7 +483,7 @@ $$;
 
 drop trigger if exists macavela_guard_profile on public.profiles;
 create trigger macavela_guard_profile
-  before update on public.profiles
+  before insert or update on public.profiles
   for each row execute function public.macavela_guard_profile();
 
 -- ------------------------------------------------------------

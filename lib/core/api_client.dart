@@ -5,7 +5,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/supabase_api.dart';
-import 'prefs.dart';
 
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});
@@ -25,13 +24,8 @@ class ApiClient {
   /// flutter run --dart-define=API_BASE_URL=https://...
   static const String baseUrl = String.fromEnvironment('API_BASE_URL');
 
-  /// Administrator üçün lokal giriş identifikatorları.
-  static const String adminIdentifier = 'admin123';
-  static const String adminPassword = 'admin456';
-
   static const FlutterSecureStorage _storage = FlutterSecureStorage();
   static const String _tokenKey = 'access_token';
-  static const String _adminKey = 'admin_session_v1';
 
   final ValueNotifier<bool> loggedIn = ValueNotifier<bool>(false);
   String? _token;
@@ -39,35 +33,12 @@ class ApiClient {
 
   bool get isConfigured => baseUrl.isNotEmpty;
 
-  /// Administrator hüququ: lokal admin girişi və ya serverdən gələn rol.
+  /// Administrator hüququ yalnız serverdən gələn roldur.
   bool get isAdmin => _admin;
-
-  /// Admin123 shortcut-u Supabase-də real admin hesabına bağlamaq üçün.
-  /// Bu e-poçt/parol Supabase-də yaradılmış admin istifadəçisini göstərir.
-  static const String adminEmail = 'admin@macavela.az';
-  // adminPassword artıq yuxarıda təyin olunub ('admin456').
 
   /// Serverdən gələn rolu tətbiqə ötürür (`profiles.role`).
   void applyServerRole(String? role) {
     _admin = role == 'admin' || role == 'super_admin';
-  }
-
-  /// Administrator girişi: lokal admin sessiyası qurulur və (mümkünsə)
-  /// Supabase-dəki admin hesabına daxil olunur ki, hesab sorğuları
-  /// və mağaza əlavə etmə kimi server əməliyyatları işləsin.
-  Future<void> loginAdmin() async {
-    _admin = true;
-    _token = null;
-    await Prefs.setBool(_adminKey, true);
-    loggedIn.value = true;
-
-    // Supabase admin sessiyasını arxa planda yaratmağa çalış.
-    try {
-      await Api.signIn(adminEmail, adminPassword);
-    } catch (_) {
-      // Supabase admin istifadəçisi yoxdursa və ya şəbəkə yoxdursa,
-      // lokal admin rejimi (xəritə və digər bölmələr) işləməyə davam edir.
-    }
   }
 
   Future<void> loadToken() async {
@@ -76,16 +47,8 @@ class ApiClient {
     } catch (_) {
       _token = null;
     }
-    _admin = Prefs.getBool(_adminKey);
-    loggedIn.value = _token != null || _admin;
-
-    // Lokal admin sessiyası bərpa olunanda Supabase admin sessiyasını
-    // da arxa planda yaratmağa çalış.
-    if (_admin) {
-      try {
-        await Api.signIn(adminEmail, adminPassword);
-      } catch (_) {}
-    }
+    _admin = false;
+    loggedIn.value = _token != null;
   }
 
   Future<void> login(String identifier, String password) async {
@@ -116,7 +79,6 @@ class ApiClient {
     try {
       await _storage.delete(key: _tokenKey);
     } catch (_) {}
-    await Prefs.setBool(_adminKey, false);
     try {
       await Api.signOut();
     } catch (_) {}

@@ -28,26 +28,6 @@ class HomeGate extends StatelessWidget {
     return ValueListenableBuilder<bool>(
       valueListenable: ApiClient.instance.loggedIn,
       builder: (context, loggedIn, _) {
-        // Lokal admin girişi (admin123 / admin456): server sessiyası tələb olunmur.
-        if (ApiClient.instance.isAdmin) {
-          GuideProfile.sync(const GuideInfo(
-            fullName: 'Administrator',
-            email: 'admin123',
-            role: 'admin',
-            verification: 'verified',
-          ));
-          return AppShell(
-            me: const GuideInfo(
-              fullName: 'Administrator',
-              email: 'admin123',
-              role: 'admin',
-              verification: 'verified',
-            ),
-            isAdmin: true,
-            onRefreshMe: () async {},
-          );
-        }
-
         return StreamBuilder<AuthState>(
           stream: Supabase.instance.client.auth.onAuthStateChange,
           builder: (context, snapshot) {

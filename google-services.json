@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1021681953398",
+    "project_id": "macavela-c467f",
+    "storage_bucket": "macavela-c467f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1021681953398:android:19babd507ff9d2ceb88d57",
+        "android_client_info": {
+          "package_name": "az.macavela.macavela"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAjfCT8qphKIhjXjb9g0h-3XaV7Tr2HMOE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

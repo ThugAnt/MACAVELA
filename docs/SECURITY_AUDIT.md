@@ -100,7 +100,7 @@ Ayrıca köhnə HTTP API (`supabase/functions/api`) və push funksiyası
 ### Migrasiya / deploy
 - `supabase/migrations/20261218000001_security_hardening.sql` — idempotent,
   heç bir cədvəl/sütun silmir.
-- `supabase/migrations/20261218000001_security_hardening_rollback.sql` — əlavə
+- `supabase/rollback/20261218000001_security_hardening_rollback.sql` — əlavə
   trigger-ləri söndürür; məlumat silmir.
 - `.github/workflows/supabase-migrate.yml` — yalnız əl ilə (`workflow_dispatch`)
   başladılan deploy workflow-u.
@@ -109,7 +109,7 @@ Ayrıca köhnə HTTP API (`supabase/functions/api`) və push funksiyası
 ## 4. Dəyişdirilmiş / yaradılmış fayllar
 
 - `supabase/migrations/20261218000001_security_hardening.sql` (yeni)
-- `supabase/migrations/20261218000001_security_hardening_rollback.sql` (yeni)
+- `supabase/rollback/20261218000001_security_hardening_rollback.sql` (yeni)
 - `supabase/migrations/README.md` (yeni)
 - `supabase/tests/security_test.mjs` (yeni)
 - `.github/workflows/supabase-migrate.yml` (yeni)

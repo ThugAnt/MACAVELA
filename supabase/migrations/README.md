@@ -6,7 +6,7 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 | Fayl | Nə edir |
 |---|---|
 | `20261218000001_security_hardening.sql` | RLS, maliyyə ledger-i, audit log, çek/qəbz qaydaları, payout limiti, storage və push secret qaydaları |
-| `20261218000001_security_hardening_rollback.sql` | Fövqəladə halda əlavə trigger-ləri söndürür (məlumat silmir) |
+| `../rollback/20261218000001_security_hardening_rollback.sql` | Fövqəladə halda əlavə trigger-ləri söndürür (məlumat silmir). Migrasiya kimi tətbiq olunmur. |
 | `../tests/security_test.mjs` | 43 ssenarili avtomatik SQL testləri (PGlite) |
 
 ## Tətbiq sırası

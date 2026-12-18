@@ -22,4 +22,4 @@ jobs:
             echo "SUPABASE_DB_URL secret-i təyin olunmayıb."
             exit 1
           fi
-          supabase db push --db-url "$SUPABASE_DB_URL" --include-all
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes

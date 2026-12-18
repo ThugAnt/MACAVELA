@@ -22,6 +22,11 @@ jobs:
             echo "SUPABASE_DB_URL secret-i təyin olunmayıb."
             exit 1
           fi
-          echo "--- public cədvəllərin sütunları ---"
-          psql "$SUPABASE_DB_URL" -Atc "select table_name || '.' || column_name || ':' || data_type from information_schema.columns where table_schema = 'public' and table_name in ('transactions','payouts','guides','profiles','businesses','commission_entries','commission_rules','receipt_requests','business_users','business_products','transaction_items') order by table_name, ordinal_position;" || true
-          supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes
+          echo "--- enumlar ---"
+          psql "$SUPABASE_DB_URL" -Atc "select t.typname || '=' || string_agg(e.enumlabel, ',' order by e.enumsortorder) from pg_type t join pg_enum e on e.enumtypid = t.oid where t.typnamespace = 'public'::regnamespace group by t.typname order by t.typname;"
+          echo "--- funksiyalar ---"
+          psql "$SUPABASE_DB_URL" -Atc "select p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ') => ' || pg_get_functiondef(p.oid) from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname in ('approve_transaction','reject_transaction','guide_balance','review_transaction','mark_transaction_paid','receipt_request_approve','receipt_request_reject','receipt_request_mark_paid','receipt_request_confirm_received','receipt_overdue_count','is_admin','handle_new_user','register_device_token','consume_business_store_request') order by p.proname;"
+          echo "--- cədvəl və RLS ---"
+          psql "$SUPABASE_DB_URL" -Atc "select tablename || ' rls=' || rowsecurity from pg_tables where schemaname = 'public' order by tablename;"
+          echo "--- sütun defaultları ---"
+          psql "$SUPABASE_DB_URL" -Atc "select table_name || '.' || column_name || ' null=' || is_nullable || ' default=' || coalesce(column_default, '') from information_schema.columns where table_schema = 'public' and table_name in ('transactions','payouts','guides','profiles','businesses','commission_entries','commission_rules','receipt_requests','business_users','notifications','device_tokens','admin_appeals','business_store_requests','guide_extension_requests') order by table_name, ordinal_position;"

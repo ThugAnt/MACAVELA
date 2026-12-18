@@ -22,4 +22,6 @@ jobs:
             echo "SUPABASE_DB_URL secret-i təyin olunmayıb."
             exit 1
           fi
+          echo "--- public cədvəllərin sütunları ---"
+          psql "$SUPABASE_DB_URL" -Atc "select table_name || '.' || column_name || ':' || data_type from information_schema.columns where table_schema = 'public' and table_name in ('transactions','payouts','guides','profiles','businesses','commission_entries','commission_rules','receipt_requests','business_users','business_products','transaction_items') order by table_name, ordinal_position;" || true
           supabase db push --db-url "$SUPABASE_DB_URL" --include-all --yes

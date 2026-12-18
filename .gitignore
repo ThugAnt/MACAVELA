@@ -13,3 +13,5 @@ key.properties
 .idea/
 .vscode/
 .DS_Store
+google-services.json
+firebase/google-services.json

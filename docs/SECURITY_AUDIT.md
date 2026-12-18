@@ -170,8 +170,10 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
   Bu, app-da "demo/əlçatan" kimi göstərilməlidir.
 - **LOW:** `supabase/functions/api` köhnə HTTP qatıdır; mobil tətbiq ondan
   istifadə etmir. İstehsalda istifadə olunmursa, funksiya söndürülməlidir.
-- **LOW:** `google-services.json`-dakı Firebase API açarı tətbiq üçün açıq
-  açardır; yenə də Firebase Console-da API məhdudiyyətləri təyin edin.
+- **HIGH:** `google-services.json` repo-dan silindi və `.gitignore`-a əlavə
+  olundu. Köhnə commit-lərdə qalan açıq Firebase API açarı ləğv edilməli və
+  Android paketi (`az.macavela.macavela`) + SHA-1 ilə məhdudlaşdırılmalıdır.
+  Build workflow açarı `GOOGLE_SERVICES_JSON` secret-indən götürür.
 - **LOW:** `supabase/run_all_fix.sql` faylındakı `approve_transaction`
   funksiyasında `100%-dən` mətni PL/pgSQL-də `%%` olmalıdır; migrasiya bu
   funksiyanı düzgün versiya ilə əvəz edir.

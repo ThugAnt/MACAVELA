@@ -51,9 +51,12 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
-          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+          if [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d.get("project_info")' 2>/dev/null; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
-          elif [ -f firebase/google-services.json ]; then
+          elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "GOOGLE_SERVICES_JSON secret-i etibarsiz JSON-dur — push bildirisiz build edilir"
+          fi
+          if [ ! -f android/app/google-services.json ] && [ -f firebase/google-services.json ]; then
             cp firebase/google-services.json android/app/google-services.json
           fi
           if [ -f android/app/google-services.json ]; then

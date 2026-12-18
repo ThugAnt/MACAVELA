@@ -74,6 +74,17 @@ $$;
 revoke all on function public.register_device_token(text, text) from public, anon;
 grant execute on function public.register_device_token(text, text) to authenticated;
 
+-- Edge Function çağırışı üçün gizli başlıq (send-push yoxlayır).
+create table if not exists public.app_secrets (
+  key   text primary key,
+  value text not null
+);
+alter table public.app_secrets enable row level security;
+revoke all on public.app_secrets from anon, authenticated;
+insert into public.app_secrets (key, value)
+values ('push_webhook_secret', 'REPLACE_WITH_LONG_RANDOM_SECRET')
+on conflict (key) do nothing;
+
 -- Yeni bildiriş yarananda Supabase Edge Function "send-push" çağırılır.
 create or replace function public.macavela_push_on_notification()
 returns trigger
@@ -81,12 +92,23 @@ language plpgsql
 security definer
 set search_path = public, extensions, pg_temp
 as $$
+declare
+  v_secret text := '';
 begin
+  begin
+    select s.value into v_secret
+      from public.app_secrets s
+     where s.key = 'push_webhook_secret';
+  exception when others then
+    v_secret := '';
+  end;
+
   perform net.http_post(
     url := 'https://bxbitbjvwzozhqkspcxi.supabase.co/functions/v1/send-push',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'apikey', 'sb_publishable_AK_8xV7pPLTpNbGI9mDREg_NsFOMf6R'
+      'apikey', 'sb_publishable_AK_8xV7pPLTpNbGI9mDREg_NsFOMf6R',
+      'x-webhook-secret', coalesce(v_secret, '')
     ),
     body := jsonb_build_object('notification_id', new.id),
     timeout_milliseconds := 5000

@@ -10,6 +10,7 @@ import 'core/app_settings.dart';
 import 'core/config.dart';
 import 'core/prefs.dart';
 import 'core/push_notifications.dart';
+import 'core/secure_session_storage.dart';
 import 'data/admin_store_store.dart';
 import 'data/app_events.dart';
 import 'data/cash_out_store.dart';
@@ -73,6 +74,9 @@ class _BootAppState extends State<BootApp> {
         await Supabase.initialize(
           url: supabaseUrl,
           publishableKey: supabaseAnonKey,
+          authOptions: FlutterAuthClientOptions(
+            localStorage: SecureLocalStorage(),
+          ),
         );
         _supabaseReady = true;
       }

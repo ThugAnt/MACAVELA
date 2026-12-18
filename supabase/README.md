@@ -27,15 +27,34 @@ sorğuları göndərir.
    (Demo hesab: `demo` / `demo1234`.)
 4. **Server:** Edge Functions → Deploy a new function → adı **`api`** →
    `functions/api/index.ts`-i yapışdır → **Verify JWT söndür** → Deploy.
-5. **Secret:** Project Settings → Edge Functions → Secrets →
+5. **Secret:** [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions) →
    `JWT_SECRET` = uzun təsadüfi sətir.
 6. **Yoxla:** brauzerdə aç
    `https://<layihə>.supabase.co/functions/v1/api/health`
    → `{"ok":true,...}` görməlisən.
-7. **Tətbiq:** GitHub → Settings → Secrets and variables → Actions →
-   Variables → `API_BASE_URL` =
-   `https://<layihə>.supabase.co/functions/v1/api`
-   Sonra "Build Android APK" işini yenidən başlat.
+7. **Tətbiq:** [GitHub Actions variables](https://github.com/ThugAnt/MACAVELA/settings/variables/actions) →
+   `API_BASE_URL` = `https://<layihə>.supabase.co/functions/v1/api`.
+   Sonra [Build APK workflow](https://github.com/ThugAnt/MACAVELA/actions/workflows/build-apk.yml)
+   işini yenidən başlat.
+
+## Təhlükəsizlik düzəlişləri
+
+`run_all_fix.sql`-dən sonra `supabase/migrations/20261218000001_security_hardening.sql`
+faylını tətbiq et. Təlimat: `supabase/migrations/README.md`.
+Tam audit hesabatı: `docs/SECURITY_AUDIT.md`.
+
+Tətbiqdən sonra məcburi ayarlar:
+
+1. `app_secrets` cədvəlindəki `push_webhook_secret` dəyərini uzun təsadüfi sətirlə əvəz et.
+2. [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions) →
+   `PUSH_WEBHOOK_SECRET` = həmin sətir.
+3. `api` funksiyası üçün `JWT_SECRET` ən azı 32 simvol olmalıdır:
+   [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions).
+4. Demo hesabı (`demo / demo1234`) istehsal bazasından sil
+   ([SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new)).
+
+Testlər: `node supabase/tests/security_test.mjs` (PGlite tələb edir;
+təlimat `supabase/migrations/README.md`-dədir).
 
 ## Biznes qaydaları (dəyişmək üçün yer)
 

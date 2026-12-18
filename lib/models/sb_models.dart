@@ -293,6 +293,9 @@ class Txn {
       createdAt: DateTime.tryParse('${j['created_at'] ?? ''}'),
       touristName: (j['tourist_name'] ?? '').toString(),
       cardLast8: (j['card_last8'] ?? '').toString(),
+      commission: j['commission_qepik'] == null
+          ? null
+          : asDouble(j['commission_qepik']) / 100,
     );
   }
 

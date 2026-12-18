@@ -30,7 +30,8 @@ class Api {
     String role = 'guide',
   }) async {
     final cleanRole = role == 'business' ? 'business' : 'guide';
-    final result = await _db.auth.signUp(
+    // Rol istifadəçi tərəfindən sonradan dəyişdirilmir; admin təsdiqdə təyin edir.
+    await _db.auth.signUp(
       email: email.trim(),
       password: password,
       data: {
@@ -39,15 +40,6 @@ class Api {
         'role': cleanRole,
       },
     );
-    // Profil sətri avtomatik yaradılmayıbsa, rolu burada yazırıq.
-    final uid = result.user?.id;
-    if (uid != null && result.session != null) {
-      try {
-        await _db.from('profiles').update({'role': cleanRole}).eq('id', uid);
-      } catch (_) {
-        // Profil hələ yoxdur — admin təsdiqi rolu yenə təyin edəcək.
-      }
-    }
   }
 
   static Future<void> signOut() async {
@@ -85,25 +77,18 @@ class Api {
 
     Map<String, dynamic>? guide;
     try {
-      final row =
-          await _db.from('guides').select().eq('user_id', uid).maybeSingle();
+      final row = await _db
+          .from('guides')
+          .select('user_id, guide_code, verification, valid_until')
+          .eq('user_id', uid)
+          .maybeSingle();
       guide = row;
     } catch (_) {
       guide = null;
     }
 
     final meta = _db.auth.currentUser?.userMetadata ?? const {};
-    var role = (profile?['role'] ?? meta['role'] ?? 'guide').toString();
-    // Qeydiyyatda seçilən növ profildə yazılmayıbsa, onu burada yazırıq.
-    final wantedRole = (meta['role'] ?? '').toString();
-    if (wantedRole == 'business' && role == 'guide') {
-      try {
-        await _db.from('profiles').update({'role': 'business'}).eq('id', uid);
-        role = 'business';
-      } catch (_) {
-        // Profil yenilənmədi — rol sonra admin tərəfindən təyin olunur.
-      }
-    }
+    final role = (profile?['role'] ?? 'guide').toString();
     return GuideInfo(
       fullName: (profile?['full_name'] ?? meta['full_name'] ?? '').toString(),
       phone: (profile?['phone'] ?? meta['phone'] ?? '').toString(),
@@ -591,22 +576,35 @@ class Api {
   }
 
   /// Server xətalarını istifadəçiyə oxunaqlı göstərir.
+  /// Daxili SQL/sxem mətnləri istifadəçiyə ötürülmür.
   static String errorText(Object e) {
     if (e is PostgrestException) {
       final msg = e.message;
+      final lower = msg.toLowerCase();
       final code = e.code;
-      if (code == '23505' || msg.toLowerCase().contains('duplicate')) {
+      if (code == '23505' || lower.contains('duplicate')) {
         return 'Bu qəbz artıq daxil edilib.';
       }
-      if (msg.toLowerCase().contains('commission')) {
+      if (lower.contains('commission')) {
         return 'Bu obyekt üçün aktiv komissiya qaydası yoxdur.';
       }
-      if (msg.toLowerCase().contains('jwt') ||
-          code == '401' ||
-          code == 'PGRST301') {
+      if (lower.contains('jwt') || code == '401' || code == 'PGRST301') {
         return 'Sessiya bitib. Yenidən daxil olun.';
       }
-      return msg.isEmpty ? 'Server xətası.' : msg;
+      final allowed = <String>[
+        'məbləğ', 'icazə', 'çek', 'sorğu', 'profil', 'rol',
+        'admin', 'status', 'mağaza', 'fiskal', 'balans',
+        'sessiya', 'token', 'yenilə', 'təsdiq', 'rədd',
+      ];
+      final safe = msg.isNotEmpty &&
+          allowed.any(lower.contains) &&
+          !lower.contains('violates') &&
+          !lower.contains('relation') &&
+          !lower.contains('column') &&
+          !lower.contains('syntax') &&
+          !lower.contains('policy') &&
+          !lower.contains('permission denied');
+      return safe ? msg : 'Server xətası. Yenidən cəhd edin.';
     }
     if (e is AuthException) {
       final m = e.message.toLowerCase();
@@ -615,7 +613,7 @@ class Api {
         return 'Bu e-poçt artıq qeydiyyatdan keçib.';
       }
       if (m.contains('password')) return 'Parol ən azı 6 simvol olmalıdır.';
-      return e.message;
+      return 'Giriş alınmadı. Məlumatları yoxlayın.';
     }
     final s = e.toString();
     if (s.contains('SocketException') || s.contains('Failed host lookup')) {

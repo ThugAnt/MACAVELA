@@ -41,8 +41,72 @@ class HttpError extends Error {
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS, 'Content-Type': 'application/json' },
+    headers: {
+      ...CORS,
+      'Content-Type': 'application/json',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Referrer-Policy': 'no-referrer',
+    },
   })
+
+// Audit log: heç vaxt parol/token yazılmır.
+async function logSecurityEvent(
+  action: string,
+  details: Record<string, unknown> = {},
+): Promise<void> {
+  try {
+    await db.from('security_audit_log').insert({
+      actor_id: null,
+      actor_role: 'anonymous',
+      action,
+      table_name: null,
+      row_id: null,
+      details,
+    })
+  } catch {
+    // Audit cədvəli hələ yoxdursa girişi bloklamırıq.
+  }
+}
+
+// ------------------------------------------------------------
+// Giriş cəhdlərinin məhdudlaşdırılması (brute-force qarşısı)
+// ------------------------------------------------------------
+const LOGIN_WINDOW_MS = 15 * 60 * 1000
+const LOGIN_MAX_FAILS = 10
+const loginFails = new Map<string, { count: number; resetAt: number }>()
+
+function clientIp(req: Request): string {
+  const fwd = req.headers.get('x-forwarded-for') ?? ''
+  return fwd.split(',')[0].trim() || req.headers.get('cf-connecting-ip') || 'unknown'
+}
+
+function checkLoginRate(key: string): void {
+  const now = Date.now()
+  const entry = loginFails.get(key)
+  if (entry && entry.resetAt <= now) {
+    loginFails.delete(key)
+    return
+  }
+  if (entry && entry.count >= LOGIN_MAX_FAILS) {
+    throw new HttpError(429, 'Çox sayda cəhd. Bir az sonra yenidən yoxlayın.')
+  }
+}
+
+function recordLoginFail(key: string): void {
+  const now = Date.now()
+  const entry = loginFails.get(key)
+  if (!entry || entry.resetAt <= now) {
+    loginFails.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS })
+  } else {
+    entry.count++
+  }
+  if (loginFails.size > 5000) {
+    for (const [k, v] of loginFails) {
+      if (v.resetAt <= now) loginFails.delete(k)
+    }
+  }
+}
 
 /** Qəpik (tam ədəd) -> "10.00" sətri. Pul heç vaxt float kimi ötürülmür. */
 const som = (qepik: number | string | null | undefined): string => {
@@ -63,15 +127,49 @@ async function issueToken(sub: string, role: string): Promise<string> {
 
 async function requireGuide(req: Request): Promise<{ id: string; role: string }> {
   const raw = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '').trim()
-  if (!raw) throw new HttpError(401, 'Token yoxdur')
+  if (!raw) {
+    await logSecurityEvent('unauthorized_request', { reason: 'missing_token' })
+    throw new HttpError(401, 'Token yoxdur')
+  }
+  let id = ''
   try {
     const { payload } = await jwtVerify(raw, secretKey())
-    const id = String(payload.sub ?? '')
+    id = String(payload.sub ?? '')
     if (!id) throw new Error('sub yoxdur')
-    return { id, role: String(payload.role ?? 'guide') }
   } catch {
+    await logSecurityEvent('unauthorized_request', { reason: 'invalid_token' })
     throw new HttpError(401, 'Token etibarsızdır və ya vaxtı bitib')
   }
+
+  // Rol və hesab vəziyyəti hər sorğuda serverdən yoxlanılır.
+  const { data: prof, error } = await db
+    .from('profiles')
+    .select('role,status')
+    .eq('id', id)
+    .maybeSingle()
+  if (error) {
+    console.error('profil yoxlanmadı:', error.message)
+    throw new HttpError(500, 'Server xətası')
+  }
+  const status = String((prof as { status?: string } | null)?.status ?? 'active')
+  if (!prof || ['disabled', 'frozen', 'deleted'].includes(status)) {
+    await logSecurityEvent('unauthorized_request', { reason: 'inactive_account' })
+    throw new HttpError(401, 'Hesab aktiv deyil')
+  }
+  const role = String((prof as { role?: string }).role ?? 'guide')
+
+  // Bələdçi sətri varsa `active=false` olan hesab bağlıdır.
+  const { data: guideRow } = await db
+    .from('guides')
+    .select('active')
+    .eq('user_id', id)
+    .maybeSingle()
+  if (guideRow && (guideRow as { active?: boolean }).active === false) {
+    await logSecurityEvent('unauthorized_request', { reason: 'inactive_guide' })
+    throw new HttpError(401, 'Hesab aktiv deyil')
+  }
+
+  return { id, role }
 }
 
 // ------------------------------------------------------------
@@ -87,6 +185,20 @@ async function login(req: Request): Promise<Response> {
     throw new HttpError(400, 'identifier və password tələb olunur')
   }
 
+  const ip = clientIp(req)
+  const ipKey = `ip:${ip}`
+  const idKey = `id:${identifier.toLowerCase()}`
+  try {
+    checkLoginRate(ipKey)
+    checkLoginRate(idKey)
+  } catch (e) {
+    await logSecurityEvent('login_rate_limited', {
+      ip,
+      identifier: identifier.slice(0, 64).toLowerCase(),
+    })
+    throw e
+  }
+
   const { data, error } = await db.rpc('verify_guide', {
     p_identifier: identifier,
     p_password: password,
@@ -97,10 +209,38 @@ async function login(req: Request): Promise<Response> {
   }
 
   const row = (data as Array<{ id: string; role: string }> | null)?.[0]
-  if (!row) throw new HttpError(401, 'İstifadəçi adı və ya parol yanlışdır')
+  if (!row) {
+    recordLoginFail(ipKey)
+    recordLoginFail(idKey)
+    await logSecurityEvent('login_failed', {
+      ip,
+      identifier: identifier.slice(0, 64).toLowerCase(),
+    })
+    throw new HttpError(401, 'İstifadəçi adı və ya parol yanlışdır')
+  }
+
+  // Hesab dondurulubsa/silinibsə token verilmir.
+  const { data: prof } = await db
+    .from('profiles')
+    .select('role,status')
+    .eq('id', row.id)
+    .maybeSingle()
+  const profRole = String((prof as { role?: string } | null)?.role ?? row.role)
+  const profStatus = String((prof as { status?: string } | null)?.status ?? 'active')
+  if (prof && ['disabled', 'frozen', 'deleted'].includes(profStatus)) {
+    recordLoginFail(ipKey)
+    recordLoginFail(idKey)
+    await logSecurityEvent('login_failed', {
+      ip,
+      identifier: identifier.slice(0, 64).toLowerCase(),
+      reason: 'inactive_account',
+    })
+    throw new HttpError(401, 'İstifadəçi adı və ya parol yanlışdır')
+  }
+  loginFails.delete(idKey)
 
   return json({
-    access_token: await issueToken(row.id, row.role),
+    access_token: await issueToken(row.id, profRole),
     token_type: 'Bearer',
     expires_in: 30 * 24 * 60 * 60,
   })
@@ -224,6 +364,9 @@ Deno.serve(async (req) => {
 
   try {
     if (!JWT_SECRET) throw new HttpError(500, 'JWT_SECRET təyin olunmayıb')
+    if (JWT_SECRET.length < 32) {
+      throw new HttpError(500, 'JWT_SECRET çox qısadır (ən azı 32 simvol)')
+    }
 
     const route = routeOf(new URL(req.url).pathname)
 
@@ -249,7 +392,7 @@ Deno.serve(async (req) => {
       return await transactions(guide.id)
     }
 
-    throw new HttpError(404, `Naməlum yol: ${route}`)
+    throw new HttpError(404, 'Yol tapılmadı')
   } catch (e) {
     if (e instanceof HttpError) return json({ error: e.message }, e.status)
     console.error('Gözlənilməz xəta:', e)

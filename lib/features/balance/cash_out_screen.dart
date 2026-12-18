@@ -78,8 +78,7 @@ class _CashOutScreenState extends State<CashOutScreen> {
 
     final request = CashOutRequest(
       id: 'cash-${DateTime.now().millisecondsSinceEpoch}',
-      cardNumber: digits,
-      expiry: '${expiryDigits.substring(0, 2)}/${expiryDigits.substring(2)}',
+      last4: digits.substring(12),
       amount: amount,
       code: CashOutStore.newCode(),
       createdAt: DateTime.now(),
@@ -110,8 +109,7 @@ class _CashOutScreenState extends State<CashOutScreen> {
     if (current == null) return;
     final renewed = CashOutRequest(
       id: current.id,
-      cardNumber: current.cardNumber,
-      expiry: current.expiry,
+      last4: current.last4,
       amount: current.amount,
       code: CashOutStore.newCode(),
       createdAt: current.createdAt,

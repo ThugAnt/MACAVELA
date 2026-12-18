@@ -1,0 +1,25 @@
+name: Supabase Migrations
+
+# Yalnız əl ilə başladılır. Avtomatik deploy yoxdur.
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Migrasiyaları tətbiq et
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then
+            echo "SUPABASE_DB_URL secret-i təyin olunmayıb."
+            exit 1
+          fi
+          supabase db push --db-url "$SUPABASE_DB_URL" --include-all

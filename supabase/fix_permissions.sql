@@ -11,7 +11,6 @@ grant select on public.business_users to authenticated;
 grant select, insert on public.transactions to authenticated;
 grant select on public.commission_entries to authenticated;
 grant select, insert on public.payouts to authenticated;
-grant select on public.guide_balance to authenticated;
 
 alter table public.businesses enable row level security;
 alter table public.commission_rules enable row level security;

@@ -10,8 +10,7 @@ import '../core/prefs.dart';
 class CashOutRequest {
   CashOutRequest({
     required this.id,
-    required this.cardNumber,
-    required this.expiry,
+    required this.last4,
     required this.amount,
     required this.code,
     required this.createdAt,
@@ -20,11 +19,9 @@ class CashOutRequest {
 
   final String id;
 
-  /// 16 rəqəmli kart nömrəsi.
-  final String cardNumber;
-
-  /// Bitmə müddəti "AA/İİ".
-  final String expiry;
+  /// Kart nömrəsinin yalnız son 4 rəqəmi.
+  /// Tam kart nömrəsi və bitmə müddəti telefonda saxlanmır.
+  final String last4;
   final Money amount;
 
   /// Kart sahibinə göndərilən 4 rəqəmli təsdiq kodu.
@@ -34,30 +31,33 @@ class CashOutRequest {
 
   /// "•••• •••• •••• 3456".
   String get maskedCard {
-    if (cardNumber.length < 4) return cardNumber;
-    return '•••• •••• •••• ${cardNumber.substring(cardNumber.length - 4)}';
+    if (last4.length < 4) return last4;
+    return '•••• •••• •••• ${last4.substring(last4.length - 4)}';
   }
 
   Map<String, dynamic> toJson() => <String, dynamic>{
         'id': id,
-        'card': cardNumber,
-        'expiry': expiry,
+        'last4': last4,
         'qepik': amount.qepik,
         'code': code,
         'at': createdAt.toIso8601String(),
         'completed': completed,
       };
 
-  factory CashOutRequest.fromJson(Map<String, dynamic> j) => CashOutRequest(
-        id: j['id']?.toString() ?? '',
-        cardNumber: j['card']?.toString() ?? '',
-        expiry: j['expiry']?.toString() ?? '',
-        amount: Money((j['qepik'] as num?)?.toInt() ?? 0),
-        code: j['code']?.toString() ?? '',
-        createdAt: DateTime.tryParse(j['at']?.toString() ?? '')?.toLocal() ??
-            DateTime.now(),
-        completed: j['completed'] == true,
-      );
+  factory CashOutRequest.fromJson(Map<String, dynamic> j) {
+    // Köhnə yaddaşdakı tam kart nömrəsi varsa, yalnız son 4 rəqəm götürülür.
+    final raw = (j['last4'] ?? j['card'] ?? '').toString();
+    final last4 = raw.length > 4 ? raw.substring(raw.length - 4) : raw;
+    return CashOutRequest(
+      id: j['id']?.toString() ?? '',
+      last4: last4,
+      amount: Money((j['qepik'] as num?)?.toInt() ?? 0),
+      code: j['code']?.toString() ?? '',
+      createdAt: DateTime.tryParse(j['at']?.toString() ?? '')?.toLocal() ??
+          DateTime.now(),
+      completed: j['completed'] == true,
+    );
+  }
 }
 
 /// Nağdlaşdırma sorğularını və çıxarılan məbləği saxlayır.
@@ -96,7 +96,7 @@ class CashOutStore {
   static Money availableFrom(Money base) =>
       Money(base.qepik - withdrawnQepik, currency: base.currency);
 
-  static String newCode() => '${Random().nextInt(9000) + 1000}';
+  static String newCode() => '${Random.secure().nextInt(9000) + 1000}';
 
   static Future<void> complete(CashOutRequest request) async {
     request.completed = true;

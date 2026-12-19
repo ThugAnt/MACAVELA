@@ -98,6 +98,7 @@ class AdminAppeal {
     this.fullName = '',
     this.message = '',
     this.status = 'pending',
+    this.adminReply = '',
     this.createdAt,
   });
 
@@ -106,6 +107,7 @@ class AdminAppeal {
   final String fullName;
   final String message;
   final String status;
+  final String adminReply;
   final DateTime? createdAt;
 
   String get displayName =>
@@ -117,6 +119,7 @@ class AdminAppeal {
         fullName: (j['full_name'] ?? '').toString(),
         message: (j['message'] ?? '').toString(),
         status: (j['status'] ?? 'pending').toString(),
+        adminReply: (j['admin_reply'] ?? '').toString(),
         createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
       );
 }
@@ -158,6 +161,15 @@ class AdminAppealsApi {
   static Future<void> decide(String id, {required bool approved}) async {
     await _db.from('admin_appeals').update({
       'status': approved ? 'approved' : 'rejected',
+      'decided_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id);
+  }
+
+  /// Admin müraciətə cavab yazır. Müraciət bağlanır, istifadəçiyə bildiriş gedir.
+  static Future<void> reply(String id, String message) async {
+    await _db.from('admin_appeals').update({
+      'admin_reply': message.trim(),
+      'status': 'answered',
       'decided_at': DateTime.now().toUtc().toIso8601String(),
     }).eq('id', id);
   }

@@ -124,6 +124,44 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     );
   }
 
+  Future<void> _replyAppeal(AdminAppeal appeal) async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Cavab ver'),
+        content: TextField(
+          controller: controller,
+          maxLines: 4,
+          decoration: const InputDecoration(
+            labelText: 'Cavab (məcburidir)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Ləğv et'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Göndər'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final text = controller.text.trim();
+    if (text.isEmpty) {
+      _snack('Cavabı yazın.');
+      return;
+    }
+    await _run(
+      () => AdminAppealsApi.reply(appeal.id, text),
+      'Cavab göndərildi.',
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return SafeArea(
@@ -198,6 +236,7 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                             () => AdminAppealsApi.decide(a.id, approved: true),
                             'Müraciət qeydə alındı.',
                           ),
+                          onReply: () => _replyAppeal(a),
                           onReject: () => _run(
                             () => AdminAppealsApi.decide(a.id, approved: false),
                             'Müraciət bağlandı.',
@@ -435,6 +474,7 @@ class _RequestBox extends StatelessWidget {
     this.extra,
     this.onApprove,
     this.onReject,
+    this.onReply,
   });
 
   final String title;
@@ -442,6 +482,7 @@ class _RequestBox extends StatelessWidget {
   final Widget? extra;
   final VoidCallback? onApprove;
   final VoidCallback? onReject;
+  final VoidCallback? onReply;
 
   @override
   Widget build(BuildContext context) {
@@ -470,11 +511,18 @@ class _RequestBox extends StatelessWidget {
             const SizedBox(height: 8),
             extra!,
           ],
-          if (onApprove != null || onReject != null) ...[
+          if (onApprove != null || onReject != null || onReply != null) ...[
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
+              runSpacing: 4,
               children: [
+                if (onReply != null)
+                  TextButton(
+                    onPressed: onReply,
+                    child: const Text('Cavab ver'),
+                  ),
                 if (onReject != null)
                   TextButton(
                     onPressed: onReject,

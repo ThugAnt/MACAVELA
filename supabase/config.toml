@@ -1,0 +1,5 @@
+# Supabase layihə konfiqurasiyası
+# send-push webhook-u publishable açarla çağırılır, ona görə Verify JWT söndürülür.
+# Funksiya özü x-webhook-secret başlığını yoxlayır.
+[functions.send-push]
+verify_jwt = false

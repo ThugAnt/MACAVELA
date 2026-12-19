@@ -27,6 +27,7 @@ jobs:
             exit 1
           fi
           supabase functions deploy send-push \
-            --project-ref bxbitbjvwzozhqkspcxi \
+            --remote=bxbitbjvwzozhqkspcxi \
             --no-verify-jwt \
-            --use-api
+            --use-api \
+            --yes

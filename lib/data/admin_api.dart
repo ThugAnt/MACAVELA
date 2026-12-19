@@ -244,8 +244,15 @@ class AdminApi {
   /// Təsdiq gözləyən və rədd edilmiş istifadəçi hesabları.
   static Future<List<AccountRequest>> accountRequests() async {
     final Map<String, Map<String, dynamic>> profiles = {};
-    final profileRows =
-        await _db.from('profiles').select('id, full_name, email, phone, role');
+    List<dynamic> profileRows;
+    try {
+      profileRows = await _db
+          .from('profiles')
+          .select('id, full_name, email, phone, role, status');
+    } catch (_) {
+      profileRows =
+          await _db.from('profiles').select('id, full_name, email, phone, role');
+    }
     for (final row in profileRows) {
       profiles[(row['id'] ?? '').toString()] = row;
     }
@@ -268,6 +275,10 @@ class AdminApi {
     void add(String id) {
       if (id.isEmpty || id == self || seen.contains(id)) return;
       final profile = profiles[id];
+      // Silinmiş və ya dondurulmuş hesab yeni hesab sorğusu sayılmır.
+      // İstifadəçi yeni müraciət etsə, yeni sətir yaranır və sorğu görünür.
+      final status = (profile?['status'] ?? 'active').toString();
+      if (status != 'active') return;
       final role = (profile?['role'] ?? 'guide').toString();
       if (role != 'guide' && role != 'business') return;
       final guide = guides[id];

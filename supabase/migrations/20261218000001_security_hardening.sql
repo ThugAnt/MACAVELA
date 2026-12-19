@@ -293,21 +293,34 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_comm bigint := 0;
 begin
   -- Komissiya təsdiqlənəndə müsbət yazı (bir dəfə).
-  if new.status = 'approved' and coalesce(new.commission_qepik, 0) > 0 then
-    if tg_op = 'INSERT' then
+  -- İstehsalat sxemində commission_qepik sütunu yoxdur; komissiya AZN-dir.
+  if new.status = 'approved'
+     and (tg_op = 'INSERT' or old.status is distinct from 'approved') then
+    select coalesce(round(sum(ce.amount) * 100), 0)::bigint
+      into v_comm
+      from public.commission_entries ce
+     where ce.transaction_id = new.id
+       and coalesce(ce.status::text, 'approved') = 'approved';
+
+    if coalesce(v_comm, 0) <= 0 then
+      select round(
+               coalesce(new.eligible_amount, new.gross_amount, 0)
+               * coalesce(b.commission_percent, 10) / 100 * 100
+             )::bigint
+        into v_comm
+        from public.businesses b
+       where b.id = new.business_id;
+    end if;
+
+    if coalesce(v_comm, 0) > 0 then
       insert into public.financial_ledger
         (guide_id, entry_type, amount_qepik, transaction_id, idempotency_key, actor_id)
       values
-        (new.guide_id, 'commission', new.commission_qepik, new.id,
-         'tx-commission:' || new.id::text, auth.uid())
-      on conflict (idempotency_key) do nothing;
-    elsif old.status is distinct from 'approved' then
-      insert into public.financial_ledger
-        (guide_id, entry_type, amount_qepik, transaction_id, idempotency_key, actor_id)
-      values
-        (new.guide_id, 'commission', new.commission_qepik, new.id,
+        (new.guide_id, 'commission', v_comm, new.id,
          'tx-commission:' || new.id::text, auth.uid())
       on conflict (idempotency_key) do nothing;
     end if;
@@ -316,14 +329,20 @@ begin
   -- Təsdiqlənmiş komissiya çıxanda (paid / rejected / reversed) mənfi yazı.
   if tg_op = 'UPDATE'
      and old.status = 'approved'
-     and new.status in ('paid', 'rejected', 'reversed')
-     and coalesce(old.commission_qepik, 0) > 0 then
-    insert into public.financial_ledger
-      (guide_id, entry_type, amount_qepik, transaction_id, idempotency_key, actor_id)
-    values
-      (old.guide_id, 'commission_reversal', -old.commission_qepik, new.id,
-       'tx-exit:' || new.id::text, auth.uid())
-    on conflict (idempotency_key) do nothing;
+     and new.status in ('paid', 'rejected', 'reversed') then
+    select coalesce(round(sum(ce.amount) * 100), 0)::bigint
+      into v_comm
+      from public.commission_entries ce
+     where ce.transaction_id = new.id
+       and coalesce(ce.status::text, 'approved') = 'approved';
+    if coalesce(v_comm, 0) > 0 then
+      insert into public.financial_ledger
+        (guide_id, entry_type, amount_qepik, transaction_id, idempotency_key, actor_id)
+      values
+        (old.guide_id, 'commission_reversal', -v_comm, new.id,
+         'tx-exit:' || new.id::text, auth.uid())
+      on conflict (idempotency_key) do nothing;
+    end if;
   end if;
 
   return new;
@@ -334,7 +353,7 @@ revoke all on function public.macavela_ledger_tx() from public, anon, authentica
 
 drop trigger if exists trg_ledger_transaction on public.transactions;
 create trigger trg_ledger_transaction
-  after insert or update of status, commission_qepik on public.transactions
+  after insert or update of status on public.transactions
   for each row execute function public.macavela_ledger_tx();
 
 create or replace function public.macavela_ledger_payout()
@@ -369,7 +388,7 @@ begin
         (new.guide_id, 'payout_paid', 0, new.id,
          'payout-paid:' || new.id::text, auth.uid())
       on conflict (idempotency_key) do nothing;
-    elsif new.status = 'failed' and old.status is distinct from 'failed' then
+    elsif new.status = 'rejected' and old.status is distinct from 'rejected' then
       insert into public.financial_ledger
         (guide_id, entry_type, amount_qepik, payout_id, idempotency_key, actor_id)
       values
@@ -661,8 +680,6 @@ begin
 
   new.guide_id := auth.uid();
   new.status := 'pending';
-  new.commission_qepik := null;
-  new.commission_percent_applied := null;
   new.eligible_amount := null;
   new.reject_reason := '';
   new.created_at := now();
@@ -808,8 +825,10 @@ language plpgsql
 security definer
 set search_path = public, pg_temp
 as $$
+declare
+  v_amount numeric := 0;
 begin
-  if new.status <> 'approved' or coalesce(new.commission_qepik, 0) <= 0 then
+  if new.status <> 'approved' then
     return new;
   end if;
   if to_regclass('public.commission_entries') is null then
@@ -821,8 +840,21 @@ begin
     ) then
       return new;
     end if;
-    insert into public.commission_entries (transaction_id, guide_id, amount)
-    values (new.id, new.guide_id, round(new.commission_qepik / 100.0, 2));
+    select round(
+             coalesce(new.eligible_amount, new.gross_amount, 0)
+             * coalesce(b.commission_percent, 10) / 100, 2
+           )
+      into v_amount
+      from public.businesses b
+     where b.id = new.business_id;
+    if coalesce(v_amount, 0) <= 0 then
+      return new;
+    end if;
+    insert into public.commission_entries
+      (transaction_id, beneficiary_id, guide_id, amount, currency, status)
+    values
+      (new.id, coalesce(new.guide_id, new.business_id), new.guide_id,
+       v_amount, 'AZN', 'approved');
   exception when others then
     -- Mövcud cədvəldə başqa məcburi sütunlar varsa, təsdiq pozulmasın.
     raise notice 'commission_entries yazılmadı: %', sqlerrm;
@@ -885,13 +917,25 @@ begin
 
   new.guide_id := v_uid;
   new.status := 'requested';
-  new.paid_at := null;
 
-  select coalesce(sum(t.commission_qepik), 0) / 100.0
+  -- Balans: əvvəlcə commission_entries (AZN), yoxdursa təsdiqlənmiş çeklərin faizi.
+  select coalesce(sum(ce.amount), 0)
     into v_available
-    from public.transactions t
-   where t.guide_id = v_uid
-     and t.status = 'approved';
+    from public.commission_entries ce
+   where ce.guide_id = v_uid
+     and coalesce(ce.status::text, 'approved') = 'approved';
+
+  if coalesce(v_available, 0) <= 0 then
+    select coalesce(sum(
+             round(coalesce(t.eligible_amount, t.gross_amount, 0)
+                   * coalesce(b.commission_percent, 10) / 100, 2)
+           ), 0)
+      into v_available
+      from public.transactions t
+      join public.businesses b on b.id = t.business_id
+     where t.guide_id = v_uid
+       and t.status = 'approved';
+  end if;
 
   select coalesce(sum(
            coalesce(
@@ -918,59 +962,9 @@ create trigger macavela_zz_guard_payout
   before insert on public.payouts
   for each row execute function public.macavela_zz_guard_payout();
 
--- guide_balance: IDOR bağlanır (yalnız özü + admin/service).
-create or replace function public.guide_balance(p_guide uuid)
-returns table (
-  total_earned_qepik bigint,
-  available_qepik    bigint,
-  pending_qepik      bigint,
-  paid_qepik         bigint,
-  cancelled_qepik    bigint
-)
-language plpgsql
-stable
-security definer
-set search_path = public, pg_temp
-as $$
-declare
-  v_payouts bigint := 0;
-begin
-  if auth.uid() is not null
-     and p_guide is distinct from auth.uid()
-     and not public.is_admin() then
-    raise exception 'İcazə yoxdur';
-  end if;
-
-  select coalesce(sum(
-           coalesce(
-             (to_jsonb(p) ->> 'amount_qepik')::bigint,
-             round(coalesce((to_jsonb(p) ->> 'amount')::numeric, 0) * 100)::bigint,
-             0
-           )
-         ), 0)::bigint
-    into v_payouts
-    from public.payouts p
-   where p.guide_id = p_guide
-     and p.status in ('requested', 'processing', 'paid');
-
-  return query
-  select
-    coalesce(sum(t.commission_qepik) filter (where t.status in ('approved', 'paid')), 0)::bigint,
-    greatest(
-      coalesce(sum(t.commission_qepik) filter (where t.status = 'approved'), 0)::bigint
-        - v_payouts,
-      0::bigint
-    )::bigint,
-    coalesce(sum(t.commission_qepik) filter (where t.status = 'pending'), 0)::bigint,
-    coalesce(sum(t.commission_qepik) filter (where t.status = 'paid'), 0)::bigint,
-    coalesce(sum(t.commission_qepik) filter (where t.status in ('rejected', 'reversed', 'disputed')), 0)::bigint
-  from public.transactions t
-  where t.guide_id = p_guide;
-end;
-$$;
-
-revoke all on function public.guide_balance(uuid) from public, anon;
-grant execute on function public.guide_balance(uuid) to authenticated, service_role;
+-- `guide_balance` istehsalatda görünüşdür (tətbiq ondan oxuyur).
+-- Funksiya yaratmırıq; görünüş öz RLS-i ilə işləyir.
+-- (Köhnə sxemdə funksiya varsa, toxunmuruq.)
 
 -- ------------------------------------------------------------
 -- 12. Çek təsdiqi / rəddi: öz çekini təsdiqləmək olmaz

@@ -52,14 +52,14 @@ jobs:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
         run: |
           if [ -n "$GOOGLE_SERVICES_JSON" ] && printf '%s' "$GOOGLE_SERVICES_JSON" | python3 -c '
-import json, sys
-d = json.load(sys.stdin)
-pi = d.get("project_info") or {}
-assert pi.get("project_number") and pi.get("project_id")
-clients = d.get("client") or []
-assert any((c.get("api_key") or [{}])[0].get("current_key") for c in clients)
-assert any((c.get("client_info") or {}).get("android_client_info", {}).get("package_name") == "az.macavela.macavela" for c in clients)
-' 2>/dev/null; then
+          import json, sys
+          d = json.load(sys.stdin)
+          pi = d.get("project_info") or {}
+          assert pi.get("project_number") and pi.get("project_id")
+          clients = d.get("client") or []
+          assert any((c.get("api_key") or [{}])[0].get("current_key") for c in clients)
+          assert any((c.get("client_info") or {}).get("android_client_info", {}).get("package_name") == "az.macavela.macavela" for c in clients)
+          ' 2>/dev/null; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
           elif [ -n "$GOOGLE_SERVICES_JSON" ]; then
             echo "GOOGLE_SERVICES_JSON secret-i natamamdır (project_number/project_id/api_key/package yoxdur) — push bildirisiz build edilir"

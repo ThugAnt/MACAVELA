@@ -107,10 +107,12 @@ jobs:
           if kts.exists():
               p = kts
               s = p.read_text()
-              loader = 'val keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }\n}\n\nandroid {'
+              loader = 'val keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n}\n\nandroid {'
               if 'keystorePropertiesFile' not in s:
                   if 'android {' not in s:
                       sys.exit('android blokunu tapmadı')
+                  if 'import java.util.Properties' not in s:
+                      s = 'import java.util.Properties\nimport java.io.FileInputStream\n\n' + s
                   s = s.replace('android {', loader, 1)
               signing = '    signingConfigs {\n        create("release") {\n            keyAlias = keystoreProperties["keyAlias"] as String\n            keyPassword = keystoreProperties["keyPassword"] as String\n            storeFile = rootProject.file("app/macavela-release.p12")\n            storePassword = keystoreProperties["storePassword"] as String\n        }\n    }\n    buildTypes {'
               if 'signingConfigs {' not in s:

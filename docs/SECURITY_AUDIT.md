@@ -178,6 +178,15 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
   barmaq izi ilə məhdudlaşdırılıb.
 - `supabase/run_all_fix.sql` və `supabase/security_fix.sql` fayllarındakı
   PL/pgSQL `100%-dən` xətası `100%%-dən` ilə düzəldilib.
+- `20261221000001_fix_transaction_status_cast.sql` migrasiyası istehsalda
+  tətbiq olunub: `approve_transaction` / `reject_transaction` `status`
+  sütununu enum tipinə (`tx_status`) düzgün cast edir. Əvvəlki versiya
+  `::text` yazdığı üçün istehsalatda çek təsdiqi xəta verə bilərdi.
+- `supabase/tests/security_test.mjs` istehsalat sxeminə uyğun yenilənib
+  (enum tipləri, `commission_entries` sütunları, `guide_balance` görünüşü).
+  Nəticə: 43 PASS, 0 FAIL.
+- `guide_balance` istehsalatda `security_invoker=on` olan görünüşdür; yalnız
+  öz balansını göstərir, IDOR yoxdur.
 
 ### Hələ qalan (yeni funksiya tələb edir, bu auditin əhatəsindən kənar)
 - **MEDIUM:** Şifrə bərpası axını yoxdur; Supabase Auth-un e-poçt bərpası

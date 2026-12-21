@@ -82,6 +82,68 @@ jobs:
             echo "google-services.json yoxdur — push bildirişlər qurulmayacaq"
           fi
 
+      - name: Release imzası (sabit keystore)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
+            echo "ANDROID_KEYSTORE_BASE64 secret-i yoxdur — debug imzası ilə build edilir"
+            exit 0
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/macavela-release.p12
+          {
+            echo "storeFile=app/macavela-release.p12"
+            echo "storePassword=$ANDROID_KEYSTORE_PASSWORD"
+            echo "keyAlias=$ANDROID_KEY_ALIAS"
+            echo "keyPassword=$ANDROID_KEY_PASSWORD"
+          } > android/key.properties
+          python3 - <<'PY'
+          import pathlib, re, sys
+          kts = pathlib.Path('android/app/build.gradle.kts')
+          groovy = pathlib.Path('android/app/build.gradle')
+          if kts.exists():
+              p = kts
+              s = p.read_text()
+              loader = 'val keystoreProperties = java.util.Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }\n}\n\nandroid {'
+              if 'keystorePropertiesFile' not in s:
+                  if 'android {' not in s:
+                      sys.exit('android blokunu tapmadı')
+                  s = s.replace('android {', loader, 1)
+              signing = '    signingConfigs {\n        create("release") {\n            keyAlias = keystoreProperties["keyAlias"] as String\n            keyPassword = keystoreProperties["keyPassword"] as String\n            storeFile = rootProject.file("app/macavela-release.p12")\n            storePassword = keystoreProperties["storePassword"] as String\n        }\n    }\n    buildTypes {'
+              if 'signingConfigs {' not in s:
+                  if 'buildTypes {' not in s:
+                      sys.exit('buildTypes blokunu tapmadı')
+                  s = s.replace('buildTypes {', signing, 1)
+              s = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', 'signingConfig = signingConfigs.getByName("release")', s)
+              if 'signingConfigs.getByName("release")' not in s:
+                  sys.exit('release signingConfig təyin olunmadı')
+              p.write_text(s)
+          elif groovy.exists():
+              p = groovy
+              s = p.read_text()
+              loader = 'def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file(\'key.properties\')\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n}\n\nandroid {'
+              if 'keystorePropertiesFile' not in s:
+                  if 'android {' not in s:
+                      sys.exit('android blokunu tapmadı')
+                  s = s.replace('android {', loader, 1)
+              signing = '    signingConfigs {\n        release {\n            keyAlias keystoreProperties[\'keyAlias\']\n            keyPassword keystoreProperties[\'keyPassword\']\n            storeFile rootProject.file("app/macavela-release.p12")\n            storePassword keystoreProperties[\'storePassword\']\n        }\n    }\n    buildTypes {'
+              if 'signingConfigs {' not in s:
+                  if 'buildTypes {' not in s:
+                      sys.exit('buildTypes blokunu tapmadı')
+                  s = s.replace('buildTypes {', signing, 1)
+              s = re.sub(r'signingConfig\s+signingConfigs\.debug', 'signingConfig signingConfigs.release', s)
+              s = re.sub(r'signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)', 'signingConfig signingConfigs.release', s)
+              if 'signingConfigs.release' not in s:
+                  sys.exit('release signingConfig təyin olunmadı')
+              p.write_text(s)
+          else:
+              sys.exit('build.gradle faylı tapılmadı')
+          print('release imzası aktivdir')
+          PY
+
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos --no-fatal-warnings
       - run: flutter test

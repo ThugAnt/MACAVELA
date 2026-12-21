@@ -173,7 +173,8 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 - Köhnə `api` Edge Function söndürülüb (404).
 - Repo tarixçəsindəki Firebase Android API açarı (`AIza...HMOE`) silinib.
   Əvəzinə yalnız FCM üçün 5 xidmətə açıq yeni açar yaradılıb. Yeni APK
-  bu açarla qurulub (run 180) və sabit release keystore ilə imzalanır.
+  bu açarla qurulub (Build APK run 184, uğurlu) və sabit release keystore
+  ilə imzalanır.
   Yeni açar `az.macavela.macavela` paketi + release sertifikatın SHA-1
   barmaq izi ilə məhdudlaşdırılıb.
 - `supabase/run_all_fix.sql` və `supabase/security_fix.sql` fayllarındakı

@@ -6,6 +6,8 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 | Fayl | Nə edir |
 |---|---|
 | `20261218000001_security_hardening.sql` | RLS, maliyyə ledger-i, audit log, çek/qəbz qaydaları, payout limiti, storage və push secret qaydaları |
+| `20261219000001_appeal_reply.sql` | Admin müraciətinin cavabı və bağlanması |
+| `20261221000001_fix_transaction_status_cast.sql` | `approve_transaction` / `reject_transaction` funksiyalarında `status` enum cast xətasını düzəldir |
 | `../rollback/20261218000001_security_hardening_rollback.sql` | Fövqəladə halda əlavə trigger-ləri söndürür (məlumat silmir). Migrasiya kimi tətbiq olunmur. |
 | `../tests/security_test.mjs` | 43 ssenarili avtomatik SQL testləri (PGlite) |
 
@@ -16,8 +18,13 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 2. Sonra `20261218000001_security_hardening.sql` tətbiq olunur.
    Təkrar işə salmaq təhlükəsizdir.
 
-**Vəziyyət (2026-12-21):** hər iki migrasiya (`20261218000001_security_hardening`
-və `20261219000001_appeal_reply`) istehsal bazasına tətbiq olunub.
+**Vəziyyət (2026-12-21):** bütün migrasiyalar (`20261218000001_security_hardening`,
+`20261219000001_appeal_reply`, `20261221000001_fix_transaction_status_cast`)
+istehsal bazasına tətbiq olunub.
+
+**Testlər:** `security_test.mjs` istehsalat sxeminə (enum tipləri,
+`commission_entries`, `guide_balance` görünüşü) uyğun yenilənib.
+Nəticə: 43 PASS, 0 FAIL.
 
 ## Necə tətbiq etməli
 

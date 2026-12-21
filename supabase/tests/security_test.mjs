@@ -34,10 +34,10 @@ const RR_B = '00000000-0000-0000-0000-0000000000e1'
 const RR_SELF = '00000000-0000-0000-0000-0000000000e2'
 const RR_A = '00000000-0000-0000-0000-0000000000e3'
 
-const migration = readFileSync(
-  new URL('../migrations/20261218000001_security_hardening.sql', import.meta.url),
-  'utf8',
-)
+const migration = [
+  '../migrations/20261218000001_security_hardening.sql',
+  '../migrations/20261221000001_fix_transaction_status_cast.sql',
+].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
 
 const baseSchema = `
 create role anon nologin;
@@ -55,27 +55,31 @@ $$;
 
 create table auth.users (id uuid primary key);
 
+create type public.user_role as enum ('guide', 'business', 'admin', 'super_admin');
+create type public.account_status as enum ('active', 'restricted', 'disabled');
+create type public.business_status as enum ('pending', 'active', 'paused', 'disabled');
+create type public.tx_status as enum ('draft', 'pending', 'approved', 'rejected', 'paid', 'reversed', 'disputed');
+create type public.payout_status as enum ('requested', 'processing', 'paid', 'rejected');
+create type public.entry_status as enum ('approved', 'cancelled');
+create type public.verification_status as enum ('pending', 'verified', 'rejected');
+create type public.commission_type as enum ('percent', 'fixed');
+
 create table public.profiles (
   id uuid primary key,
   full_name text not null default '',
   phone text not null default '',
   email text not null default '',
-  role text not null default 'guide',
-  status text not null default 'active',
+  role public.user_role not null default 'guide',
+  status public.account_status not null default 'active',
+  created_at timestamptz not null default now(),
   avatar_url text not null default ''
 );
 
 create table public.guides (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid,
-  identifier text,
-  full_name text not null default '',
-  password_hash text not null default '',
-  role text not null default 'guide',
-  active boolean not null default true,
-  created_at timestamptz not null default now(),
+  user_id uuid primary key,
   guide_code text not null default '',
-  verification text not null default 'pending',
+  verification public.verification_status not null default 'pending',
+  created_at timestamptz not null default now(),
   valid_until date
 );
 
@@ -83,17 +87,20 @@ create table public.businesses (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   category text not null default '',
+  city text not null default '',
   address text not null default '',
-  latitude double precision not null default 0,
-  longitude double precision not null default 0,
-  commission_percent numeric(5,2) not null default 10,
-  commission_label text not null default '',
+  latitude numeric not null default 0,
+  longitude numeric not null default 0,
+  phone text not null default '',
   description text not null default '',
-  image_url text not null default '',
-  active boolean not null default true,
+  working_hours text not null default '',
+  photo_url text not null default '',
+  status public.business_status not null default 'active',
   created_at timestamptz not null default now(),
-  status text not null default 'active',
-  photo_url text not null default ''
+  image_url text not null default '',
+  commission_percent numeric not null default 10,
+  commission_label text not null default '',
+  created_by uuid default auth.uid()
 );
 
 create table public.business_products (
@@ -104,12 +111,14 @@ create table public.business_products (
   price_qepik bigint not null default 0,
   image_url text not null default '',
   sales_count integer not null default 0,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  price numeric
 );
 
 create table public.business_users (
   business_id uuid not null references public.businesses(id) on delete cascade,
   user_id uuid not null,
+  permission text,
   created_at timestamptz not null default now(),
   primary key (business_id, user_id)
 );
@@ -118,19 +127,18 @@ create table public.transactions (
   id uuid primary key default gen_random_uuid(),
   guide_id uuid not null,
   business_id uuid not null,
-  status text not null default 'pending',
-  gross_qepik bigint,
   gross_amount numeric(12,2) not null default 0,
   eligible_amount numeric(12,2),
-  commission_percent_applied numeric(5,2),
-  commission_qepik bigint,
+  currency text not null default 'AZN',
+  status public.tx_status not null default 'pending',
   receipt_ref text not null default '',
-  reference text not null default '',
+  rule_id uuid,
+  decided_by uuid,
+  decided_at timestamptz,
   reject_reason text not null default '',
+  created_at timestamptz not null default now(),
   tourist_name text not null default '',
   card_last8 text not null default '',
-  note text not null default '',
-  created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
@@ -139,38 +147,46 @@ create table public.transaction_items (
   transaction_id uuid not null references public.transactions(id) on delete cascade,
   name text not null,
   quantity integer not null default 1,
-  unit_price_qepik bigint not null default 0
+  unit_price_qepik bigint not null default 0,
+  created_at timestamptz not null default now(),
+  unit_price numeric
 );
 
 create table public.commission_rules (
   id uuid primary key default gen_random_uuid(),
   business_id uuid not null,
-  type text not null default 'percent',
+  type public.commission_type not null default 'percent',
   value numeric not null default 10,
-  is_active boolean not null default true,
+  valid_from date,
+  valid_to date,
   version integer not null default 1,
-  valid_from timestamptz,
-  valid_to timestamptz
+  is_active boolean not null default true,
+  created_by uuid,
+  created_at timestamptz not null default now(),
+  label text not null default ''
 );
 
 create table public.commission_entries (
   id uuid primary key default gen_random_uuid(),
   transaction_id uuid not null,
+  beneficiary_id uuid not null,
+  amount numeric not null,
+  currency text not null default 'AZN',
+  status public.entry_status not null default 'approved',
+  created_at timestamptz not null default now(),
   guide_id uuid,
-  amount numeric(12,2) not null default 0,
-  created_at timestamptz not null default now()
+  idempotency_key text
 );
 
 create table public.payouts (
   id uuid primary key default gen_random_uuid(),
   guide_id uuid not null,
-  amount numeric(12,2),
-  amount_qepik bigint,
-  status text not null default 'requested',
-  method text not null default 'bank',
-  reference text not null default '',
+  amount numeric,
+  currency text not null default 'AZN',
+  provider_ref text,
+  status public.payout_status not null default 'requested',
   created_at timestamptz not null default now(),
-  paid_at timestamptz
+  processed_at timestamptz
 );
 
 create table public.receipt_requests (
@@ -178,9 +194,8 @@ create table public.receipt_requests (
   guide_id uuid not null default auth.uid(),
   business_id uuid not null,
   guide_name text not null default '',
-  guide_phone text not null default '',
   fiscal_id text not null,
-  amount numeric(12,2) not null,
+  amount numeric not null,
   receipt_image_url text not null default '',
   note text not null default '',
   status text not null default 'pending',
@@ -190,7 +205,8 @@ create table public.receipt_requests (
   paid_at timestamptz,
   completed_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  guide_phone text not null default ''
 );
 
 create table public.notifications (
@@ -212,7 +228,8 @@ create table public.admin_appeals (
   message text not null,
   status text not null default 'pending',
   created_at timestamptz not null default now(),
-  decided_at timestamptz
+  decided_at timestamptz,
+  admin_reply text not null default ''
 );
 
 create table public.business_store_requests (
@@ -241,9 +258,43 @@ create table public.device_tokens (
   updated_at timestamptz not null default now()
 );
 
+create view public.guide_balance with (security_invoker = on) as
+with me as (
+  select auth.uid() as uid
+), earned as (
+  select
+    coalesce(sum(ce.amount) filter (where t.status = any (array['approved'::public.tx_status, 'paid'::public.tx_status])), 0::numeric) as total,
+    coalesce(sum(ce.amount) filter (where t.status = any (array['reversed'::public.tx_status, 'rejected'::public.tx_status])), 0::numeric) as cancelled
+  from public.commission_entries ce
+  join public.transactions t on t.id = ce.transaction_id, me
+  where t.guide_id = me.uid
+), pend as (
+  select count(*) as cnt, coalesce(sum(t.gross_amount), 0::numeric) as gross
+  from public.transactions t, me
+  where t.guide_id = me.uid and t.status = 'pending'::public.tx_status
+), pay as (
+  select
+    coalesce(sum(p.amount) filter (where p.status = 'paid'::public.payout_status), 0::numeric) as paid,
+    coalesce(sum(p.amount) filter (where p.status = any (array['requested'::public.payout_status, 'processing'::public.payout_status])), 0::numeric) as requested
+  from public.payouts p, me
+  where p.guide_id = me.uid
+)
+select
+  me.uid as guide_id,
+  earned.total as total_earned,
+  pay.paid as paid_amount,
+  pay.requested as requested_amount,
+  earned.cancelled as cancelled_amount,
+  pend.cnt as pending_count,
+  pend.gross as pending_gross,
+  (earned.total - pay.paid - pay.requested) as available_balance
+from me, earned, pend, pay
+where me.uid is not null;
+
 grant usage on schema public to anon, authenticated, service_role;
 grant usage on schema auth to anon, authenticated, service_role;
 grant execute on function auth.uid() to public;
+grant select on public.guide_balance to authenticated;
 
 -- Fixture məlumatları (migration-dan əvvəl; created_by backfill yoxlanır)
 insert into public.profiles (id, full_name, email, role, status) values
@@ -254,9 +305,9 @@ insert into public.profiles (id, full_name, email, role, status) values
   ('${OWNER_B}', 'Owner B', 'ob@example.test', 'business', 'active'),
   ('${OWNER_C}', 'Owner C', 'oc@example.test', 'business', 'active');
 
-insert into public.guides (id, user_id, identifier, full_name, password_hash, guide_code, verification) values
-  ('${GUIDE_A}', '${GUIDE_A}', 'guidea', 'Guide A', 'hash-a', 'MAC-AAAAAA', 'verified'),
-  ('${GUIDE_B}', '${GUIDE_B}', 'guideb', 'Guide B', 'hash-b', 'MAC-BBBBBB', 'verified');
+insert into public.guides (user_id, guide_code, verification) values
+  ('${GUIDE_A}', 'MAC-AAAAAA', 'verified'),
+  ('${GUIDE_B}', 'MAC-BBBBBB', 'verified');
 
 insert into public.businesses (id, name, commission_percent) values
   ('${BIZ_A}', 'Store A', 10),
@@ -269,13 +320,12 @@ insert into public.business_users (business_id, user_id) values
   ('${BIZ_SELF}', '${GUIDE_A}');
 
 insert into public.transactions
-  (id, guide_id, business_id, status, gross_qepik, gross_amount,
-   commission_percent_applied, commission_qepik, receipt_ref)
+  (id, guide_id, business_id, status, gross_amount, receipt_ref)
 values
-  ('${TX_B}', '${GUIDE_B}', '${BIZ_B}', 'approved', 10000, 100, 10, 1000, 'REF-B-1'),
-  ('${TX_A_PENDING}', '${GUIDE_A}', '${BIZ_A}', 'pending', 10000, 100, null, null, 'REF-A-1'),
-  ('${TX_SELF}', '${GUIDE_A}', '${BIZ_SELF}', 'pending', 10000, 100, null, null, 'REF-SELF-1'),
-  ('${TX_B2}', '${GUIDE_B}', '${BIZ_B}', 'pending', 10000, 100, null, null, 'REF-B-2');
+  ('${TX_B}', '${GUIDE_B}', '${BIZ_B}', 'approved', 100, 'REF-B-1'),
+  ('${TX_A_PENDING}', '${GUIDE_A}', '${BIZ_A}', 'pending', 100, 'REF-A-1'),
+  ('${TX_SELF}', '${GUIDE_A}', '${BIZ_SELF}', 'pending', 100, 'REF-SELF-1'),
+  ('${TX_B2}', '${GUIDE_B}', '${BIZ_B}', 'pending', 100, 'REF-B-2');
 
 insert into public.receipt_requests
   (id, guide_id, business_id, fiscal_id, amount, status)
@@ -334,39 +384,31 @@ try {
 
   // ---------------- 1. Başqa bələdçinin balansı / tranzaksiyaları ----------------
   await asUser(GUIDE_A)
-  await expectFail(
-    'Guide A -> Guide B balansı',
-    'select * from public.guide_balance($1)',
-    [GUIDE_B],
-    /İcazə yoxdur/,
-  )
+  const balOther = await db.query('select * from public.guide_balance where guide_id = $1', [GUIDE_B])
+  check('Guide A -> Guide B balansını görmür', balOther.rows.length === 0)
   const txOther = await db.query('select id from public.transactions where guide_id = $1', [GUIDE_B])
   check('Guide A Guide B tranzaksiyalarını görmür', txOther.rows.length === 0)
   const profOther = await db.query('select id from public.profiles where id = $1', [GUIDE_B])
   check('Guide A başqa profili görmür', profOther.rows.length === 0)
   const guideOther = await db.query('select user_id from public.guides where user_id = $1', [GUIDE_B])
   check('Guide A başqa bələdçi sətrini görmür', guideOther.rows.length === 0)
-  await expectFail(
-    'Guide A guides.password_hash oxuya bilmir',
-    'select password_hash from public.guides where user_id = $1',
-    [GUIDE_A],
-    /permission denied|icazə/i,
+  const guideOwn = await db.query('select user_id from public.guides')
+  check(
+    'Guide A yalnız öz guides sətrini görür',
+    guideOwn.rows.length === 1 && guideOwn.rows[0].user_id === GUIDE_A,
   )
 
   // ---------------- 2. Balans/komissiya manipulyasiyası ----------------
   const forged = await db.query(
     `insert into public.transactions
-       (guide_id, business_id, status, gross_amount, commission_qepik,
-        commission_percent_applied, eligible_amount, receipt_ref)
-     values ($1, $2, 'approved', 100, 999999, 100, 100, 'FORGED-1')
-     returning status, commission_qepik, commission_percent_applied`,
+       (guide_id, business_id, status, gross_amount, eligible_amount, receipt_ref)
+     values ($1, $2, 'approved', 100, 100, 'FORGED-1')
+     returning status, eligible_amount`,
     [GUIDE_A, BIZ_A],
   )
   check(
-    'Guide A forged komissiya yaza bilmir (server sıfırlayır)',
-    forged.rows[0].status === 'pending' &&
-      forged.rows[0].commission_qepik === null &&
-      forged.rows[0].commission_percent_applied === null,
+    'Guide A forged status/eligible dəyərləri yaza bilmir (server sıfırlayır)',
+    forged.rows[0].status === 'pending' && forged.rows[0].eligible_amount === null,
     JSON.stringify(forged.rows[0]),
   )
   await expectFail(
@@ -501,13 +543,20 @@ try {
   )
   await asPostgres()
   const txRow = await db.query(
-    'select status, commission_qepik, eligible_amount from public.transactions where id = $1',
+    'select status, eligible_amount from public.transactions where id = $1',
+    [TX_A_PENDING],
+  )
+  const ceRow = await db.query(
+    'select amount, status from public.commission_entries where transaction_id = $1',
     [TX_A_PENDING],
   )
   check(
-    'Komissiya serverdə hesablandı (100 AZN * 10% = 1000 qəpik)',
-    txRow.rows[0].status === 'approved' && Number(txRow.rows[0].commission_qepik) === 1000,
-    JSON.stringify(txRow.rows[0]),
+    'Komissiya serverdə hesablandı (100 AZN * 10% = 10 AZN)',
+    txRow.rows[0].status === 'approved' &&
+      Number(txRow.rows[0].eligible_amount) === 100 &&
+      ceRow.rows.length === 1 &&
+      Number(ceRow.rows[0].amount) === 10,
+    JSON.stringify({ tx: txRow.rows[0], ce: ceRow.rows[0] }),
   )
   const ledgerCount = await db.query(
     `select count(*)::int as c from public.financial_ledger where transaction_id = $1 and entry_type = 'commission'`,
@@ -536,8 +585,8 @@ try {
 
   // ---------------- 9. Payout limiti ----------------
   await asUser(GUIDE_A)
-  const bal = await db.query('select available_qepik from public.guide_balance($1)', [GUIDE_A])
-  check('Guide A balansı 1000 qəpikdir', Number(bal.rows[0].available_qepik) === 1000, JSON.stringify(bal.rows[0]))
+  const bal = await db.query('select available_balance from public.guide_balance')
+  check('Guide A balansı 10 AZN-dir', Number(bal.rows[0]?.available_balance) === 10, JSON.stringify(bal.rows[0]))
   await expectFail(
     'Balansdan çox payout yazılmır',
     `insert into public.payouts (guide_id, amount, status) values ($1, 100, 'requested')`,
@@ -553,10 +602,15 @@ try {
   )
   await asPostgres()
   const payoutLedger = await db.query(
-    `select count(*)::int as c from public.financial_ledger where guide_id = $1 and entry_type = 'payout_request'`,
+    `select count(*)::int as c, coalesce(sum(amount_qepik), 0)::bigint as total
+       from public.financial_ledger where guide_id = $1 and entry_type = 'payout_request'`,
     [GUIDE_A],
   )
-  check('Payout ledger yazısı yarandı', payoutLedger.rows[0].c === 1)
+  check(
+    'Payout ledger yazısı yarandı (5 AZN = -500 qəpik)',
+    payoutLedger.rows[0].c === 1 && Number(payoutLedger.rows[0].total) === -500,
+    JSON.stringify(payoutLedger.rows[0]),
+  )
 
   // ---------------- 10. Anonim / token yoxdur ----------------
   await asAnon()

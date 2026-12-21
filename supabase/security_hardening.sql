@@ -996,7 +996,7 @@ declare
   v_commission bigint;
   v_sets     text := '';
   v_key      text;
-  v_cast     text;
+  v_type     text;
   v_count integer;
   j          jsonb;
 begin
@@ -1037,13 +1037,13 @@ begin
   end if;
 
   if to_regclass('public.commission_rules') is not null then
-    select r.type, r.value::numeric
+    select r.type::text, r.value::numeric
       into v_rule_type, v_rule_value
       from public.commission_rules r
      where r.business_id = v_business
        and r.is_active
-       and (r.valid_from is null or r.valid_from <= now())
-       and (r.valid_to is null or r.valid_to >= now())
+       and (r.valid_from is null or r.valid_from <= current_date)
+       and (r.valid_to is null or r.valid_to >= current_date)
      order by r.version desc nulls last
      limit 1;
   end if;
@@ -1081,13 +1081,18 @@ begin
 
   for v_key in select * from jsonb_object_keys(j) loop
     if public.macavela_col_exists('transactions', v_key) then
-      v_cast := case
-                  when v_key in ('eligible_amount', 'commission_percent_applied') then 'numeric'
-                  when v_key = 'commission_qepik' then 'bigint'
-                  when v_key = 'updated_at' then 'timestamptz'
-                  else 'text'
-                end;
-      v_sets := v_sets || format('%I = ($2 ->> %L)::%s, ', v_key, v_key, v_cast);
+      select pg_catalog.format_type(a.atttypid, a.atttypmod)
+        into v_type
+        from pg_catalog.pg_attribute a
+        join pg_catalog.pg_class c on c.oid = a.attrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relname = 'transactions'
+         and a.attname = v_key
+         and a.attnum > 0
+         and not a.attisdropped;
+      v_sets := v_sets || format(
+        '%I = ($2 ->> %L)::%s, ', v_key, v_key, coalesce(v_type, 'text'));
     end if;
   end loop;
   v_sets := rtrim(v_sets, ', ');
@@ -1107,6 +1112,89 @@ begin
   return 'approved';
 end;
 $$;
+
+create or replace function public.reject_transaction(
+  p_tx     uuid,
+  p_reason text default ''
+) returns text
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_business uuid;
+  v_guide    uuid;
+  v_status   text;
+  v_sets     text := '';
+  v_key      text;
+  v_type     text;
+  v_count integer;
+  j          jsonb;
+begin
+  select t.business_id, t.guide_id, t.status
+    into v_business, v_guide, v_status
+    from public.transactions t
+   where t.id = p_tx
+   for update;
+
+  if v_status is null then
+    raise exception 'Çek tapılmadı';
+  end if;
+
+  if auth.uid() is not null then
+    if not (public.is_admin() or public.owns_business(v_business)) then
+      raise exception 'Bu çek üçün icazəniz yoxdur';
+    end if;
+    if v_guide = auth.uid() and not public.is_admin() then
+      raise exception 'Öz çekiniz barədə qərar verə bilməzsiniz';
+    end if;
+  end if;
+
+  if v_status not in ('draft', 'pending', 'disputed') then
+    raise exception 'Bu çek artıq yekunlaşıb (status: %)', v_status;
+  end if;
+
+  j := jsonb_build_object(
+    'status',        'rejected',
+    'reject_reason', coalesce(btrim(p_reason), ''),
+    'updated_at',    now()
+  );
+
+  for v_key in select * from jsonb_object_keys(j) loop
+    if public.macavela_col_exists('transactions', v_key) then
+      select pg_catalog.format_type(a.atttypid, a.atttypmod)
+        into v_type
+        from pg_catalog.pg_attribute a
+        join pg_catalog.pg_class c on c.oid = a.attrelid
+        join pg_catalog.pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relname = 'transactions'
+         and a.attname = v_key
+         and a.attnum > 0
+         and not a.attisdropped;
+      v_sets := v_sets || format(
+        '%I = ($2 ->> %L)::%s, ', v_key, v_key, coalesce(v_type, 'text'));
+    end if;
+  end loop;
+  v_sets := rtrim(v_sets, ', ');
+  if v_sets = '' then
+    raise exception 'transactions cədvəlində yazılacaq sütun yoxdur';
+  end if;
+
+  execute format('update public.transactions set %s
+                   where id = $1
+                     and status in (''draft'', ''pending'', ''disputed'')', v_sets)
+    using p_tx, j;
+  get diagnostics v_count = row_count;
+  if v_count <> 1 then
+    raise exception 'Bu çek artıq yekunlaşıb';
+  end if;
+
+  return 'rejected';
+end;
+$$;
+
+revoke all on function public.approve_transaction(uuid, numeric) from public, anon;
 
 create or replace function public.reject_transaction(
   p_tx     uuid,

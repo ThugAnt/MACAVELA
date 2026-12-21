@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
@@ -106,6 +107,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
   @override
   Widget build(BuildContext context) {
     final readOnly = widget.readOnly;
+    final theme = Theme.of(context);
     return Padding(
       padding: EdgeInsets.only(
         left: 20,
@@ -117,15 +119,35 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(context.tr('purchase.title'),
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700)),
+            Text(
+              context.tr('purchase.title'),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text(widget.biz.name,
-                style: TextStyle(color: Theme.of(context).hintColor)),
-            const SizedBox(height: 18),
+            Row(
+              children: [
+                const Icon(
+                  Icons.storefront_outlined,
+                  size: 16,
+                  color: LuxuryColors.gold,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    widget.biz.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: LuxuryColors.muted,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             TextField(
               controller: _amount,
               enabled: !readOnly,
@@ -134,7 +156,6 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               decoration: InputDecoration(
                 labelText: context.tr('purchase.amount'),
                 hintText: '100.00',
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.payments_outlined),
               ),
             ),
@@ -145,7 +166,6 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               decoration: InputDecoration(
                 labelText: context.tr('purchase.receipt'),
                 hintText: context.tr('purchase.receiptHint'),
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.receipt_outlined),
               ),
             ),
@@ -156,7 +176,6 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               textCapitalization: TextCapitalization.words,
               decoration: InputDecoration(
                 labelText: context.tr('purchase.tourist'),
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.person_outline),
               ),
             ),
@@ -170,22 +189,43 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                 labelText: context.tr('purchase.cardLast8'),
                 hintText: '12345678',
                 counterText: '',
-                border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.credit_card),
               ),
             ),
-            const SizedBox(height: 10),
-            Text(
-              context.tr('purchase.note'),
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0x0DFFFFFF),
+                borderRadius: BorderRadius.circular(LuxuryRadii.sm),
+                border: Border.all(color: LuxuryColors.cardBorder),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: LuxuryColors.muted,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      context.tr('purchase.note'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 18),
             SizedBox(
               width: double.infinity,
               child: FilledButton(
                 onPressed: readOnly || _busy ? null : _submit,
                 style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
+                  minimumSize: const Size.fromHeight(52),
                 ),
                 child: _busy
                     ? const SizedBox(

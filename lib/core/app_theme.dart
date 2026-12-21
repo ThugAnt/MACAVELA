@@ -2,34 +2,39 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
-/// Vahid dizayn sistemi: rənglər.
+/// Vahid dizayn sistemi: rənglər (tünd navy + gold).
 class LuxuryColors {
-  static const background = Color(0xFF070A0F);
-  static const backgroundAlt = Color(0xFF0D1A33);
-  static const surface = Color(0xFF111827);
-  static const surfaceHigh = Color(0xFF182134);
-  static const card = Color(0x14FFFFFF); // ~8% ağ
+  static const background = Color(0xFF050A15);
+  static const backgroundAlt = Color(0xFF0C1B36);
+  static const surface = Color(0xFF0E1A2F);
+  static const surfaceHigh = Color(0xFF15243E);
+  static const card = Color(0x12FFFFFF); // ~7% ağ
   static const cardBorder = Color(0x1FFFFFFF); // ~12% ağ
-  static const cardSolid = Color(0xF2111A2C);
-  static const primary = Colors.white;
-  static const onPrimary = Color(0xFF070A0F);
-  static const accent = Color(0xFF4764A5);
-  static const turquoise = Color(0xFF2EE6D6);
-  static const textPrimary = Color(0xFFF4F6FB);
-  static const textSecondary = Color(0xFFE6EAF5);
-  static const muted = Color(0xFF9DA4BC);
-  static const mutedDark = Color(0xFF6E7893);
-  static const danger = Color(0xFFFF5C63);
+  static const cardSolid = Color(0xF20E1A30);
+  static const primary = Color(0xFFE3BD6F); // gold
+  static const gold = Color(0xFFE3BD6F);
+  static const goldSoft = Color(0xFFF3E2B8);
+  static const goldDeep = Color(0xFFB18A43);
+  static const onPrimary = Color(0xFF081120);
+  static const accent = Color(0xFFE3BD6F);
+  static const textPrimary = Color(0xFFF5F7FC);
+  static const textSecondary = Color(0xFFE2E7F2);
+  static const muted = Color(0xFFA3ACC4);
+  static const mutedDark = Color(0xFF6F7A95);
+  static const danger = Color(0xFFFF6B70);
   static const success = Color(0xFF3DDC97);
-  static const mapAccent = Color(0xFF0B8F86);
+  static const warning = Color(0xFFF0B36A);
+  static const info = Color(0xFF7FA8F5);
+  static const mapAccent = Color(0xFF9C7A32);
 }
 
 /// Vahid dizayn sistemi: radiuslar.
 class LuxuryRadii {
-  static const sm = 14.0;
-  static const md = 18.0;
-  static const lg = 24.0;
-  static const xl = 28.0;
+  static const xs = 10.0;
+  static const sm = 12.0;
+  static const md = 16.0;
+  static const lg = 20.0;
+  static const xl = 26.0;
   static const pill = 999.0;
 }
 
@@ -52,15 +57,29 @@ class LuxuryMotion {
   static const curve = Curves.easeOutCubic;
 }
 
+/// Qızılı vurğu gradienti (seçilmiş elementlər üçün).
+const LinearGradient goldGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [LuxuryColors.goldSoft, LuxuryColors.gold, LuxuryColors.goldDeep],
+);
+
+/// Tünd navy kart gradienti (balans kartı, vəsiqə kartı).
+const LinearGradient navyCardGradient = LinearGradient(
+  begin: Alignment.topLeft,
+  end: Alignment.bottomRight,
+  colors: [Color(0xFF14294B), Color(0xFF0B1C38), Color(0xFF081428)],
+);
+
 /// Arxa fon gradienti.
 class LuxuryGradient {
   static const background = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color(0xFF06090E),
-      Color(0xFF0D1A33),
-      Color(0xFF070C14),
+      Color(0xFF03070F),
+      Color(0xFF0A1830),
+      Color(0xFF040912),
     ],
   );
 }
@@ -85,7 +104,7 @@ BoxDecoration glassDecoration({
   );
 }
 
-/// Tətbiqin ümumi arxa fonu: tünd gradient + yüngül firuzəyi işıq.
+/// Tətbiqin ümumi arxa fonu: tünd navy gradient + yüngül qızılı işıq.
 class LuxuryBackground extends StatelessWidget {
   const LuxuryBackground({super.key, required this.child});
 
@@ -98,16 +117,32 @@ class LuxuryBackground extends StatelessWidget {
       child: Stack(
         children: [
           Positioned(
-            top: -160,
-            right: -120,
+            top: -180,
+            right: -140,
             child: IgnorePointer(
               child: Container(
-                width: 360,
-                height: 360,
+                width: 380,
+                height: 380,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   gradient: RadialGradient(
-                    colors: [Color(0x242EE6D6), Color(0x002EE6D6)],
+                    colors: [Color(0x22E3BD6F), Color(0x00E3BD6F)],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: -220,
+            left: -160,
+            child: IgnorePointer(
+              child: Container(
+                width: 420,
+                height: 420,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0x1F4A7BD0), Color(0x004A7BD0)],
                   ),
                 ),
               ),
@@ -120,26 +155,27 @@ class LuxuryBackground extends StatelessWidget {
   }
 }
 
-/// Premium dark tema.
+/// Premium dark tema (navy + gold).
 ThemeData luxuryDarkTheme() {
   final scheme = ColorScheme.fromSeed(
-    seedColor: LuxuryColors.accent,
+    seedColor: const Color(0xFF0B1F3A),
     brightness: Brightness.dark,
   ).copyWith(
-    primary: LuxuryColors.primary,
+    primary: LuxuryColors.gold,
     onPrimary: LuxuryColors.onPrimary,
-    primaryContainer: const Color(0xFF1A2A4A),
-    onPrimaryContainer: const Color(0xFFDCE7FF),
-    secondary: LuxuryColors.accent,
-    onSecondary: Colors.white,
-    secondaryContainer: const Color(0xFF1B2B4D),
-    onSecondaryContainer: const Color(0xFFDCE7FF),
+    primaryContainer: const Color(0xFF1A2C4E),
+    onPrimaryContainer: const Color(0xFFF3E2B8),
+    secondary: LuxuryColors.gold,
+    onSecondary: LuxuryColors.onPrimary,
+    secondaryContainer: const Color(0xFF1B2D4F),
+    onSecondaryContainer: const Color(0xFFF3E2B8),
+    tertiary: LuxuryColors.success,
     surface: LuxuryColors.surface,
     onSurface: LuxuryColors.textPrimary,
     onSurfaceVariant: LuxuryColors.muted,
     surfaceContainerHighest: LuxuryColors.surfaceHigh,
     error: LuxuryColors.danger,
-    onError: Colors.white,
+    onError: const Color(0xFF1A0507),
     outline: const Color(0x3DFFFFFF),
     outlineVariant: const Color(0x1FFFFFFF),
   );
@@ -180,13 +216,13 @@ ThemeData luxuryDarkTheme() {
       color: LuxuryColors.textPrimary,
     ),
     titleSmall: TextStyle(
-      fontSize: 14,
-      height: 1.35,
+      fontSize: 14.5,
+      height: 1.3,
       fontWeight: FontWeight.w600,
       color: LuxuryColors.textPrimary,
     ),
     bodyLarge: TextStyle(
-      fontSize: 16,
+      fontSize: 15.5,
       height: 1.45,
       color: LuxuryColors.textSecondary,
     ),
@@ -203,7 +239,7 @@ ThemeData luxuryDarkTheme() {
     labelLarge: TextStyle(
       fontSize: 14,
       height: 1.2,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w700,
       letterSpacing: 0.1,
       color: Colors.white,
     ),
@@ -211,20 +247,20 @@ ThemeData luxuryDarkTheme() {
       fontSize: 12,
       height: 1.2,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.2,
-      color: Color(0xFFC7CEE0),
+      letterSpacing: 0.4,
+      color: Color(0xFFB9C2DA),
     ),
     labelSmall: TextStyle(
       fontSize: 11,
       height: 1.3,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.4,
+      letterSpacing: 0.6,
       color: LuxuryColors.muted,
     ),
   );
 
   final radius16 = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(16),
+    borderRadius: BorderRadius.circular(LuxuryRadii.md),
   );
 
   return ThemeData(
@@ -233,7 +269,7 @@ ThemeData luxuryDarkTheme() {
     scaffoldBackgroundColor: Colors.transparent,
     textTheme: textTheme,
     cardTheme: CardThemeData(
-      color: LuxuryColors.card,
+      color: LuxuryColors.surface,
       elevation: 0,
       margin: const EdgeInsets.symmetric(vertical: 4),
       surfaceTintColor: Colors.transparent,
@@ -249,6 +285,7 @@ ThemeData luxuryDarkTheme() {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: false,
+      titleSpacing: 20,
       titleTextStyle: TextStyle(
         color: Colors.white,
         fontSize: 20,
@@ -259,30 +296,30 @@ ThemeData luxuryDarkTheme() {
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
-      fillColor: const Color(0x0FFFFFFF),
+      fillColor: const Color(0x0DFFFFFF),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(LuxuryRadii.md),
         borderSide: const BorderSide(color: LuxuryColors.cardBorder),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(LuxuryRadii.md),
         borderSide: const BorderSide(color: LuxuryColors.cardBorder),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: Color(0x992EE6D6), width: 1.4),
+        borderRadius: BorderRadius.circular(LuxuryRadii.md),
+        borderSide: const BorderSide(color: LuxuryColors.gold, width: 1.4),
       ),
       errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(LuxuryRadii.md),
         borderSide: const BorderSide(color: LuxuryColors.danger),
       ),
       focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(LuxuryRadii.md),
         borderSide: const BorderSide(color: LuxuryColors.danger, width: 1.4),
       ),
       labelStyle: const TextStyle(color: LuxuryColors.muted),
-      floatingLabelStyle: const TextStyle(color: Color(0xFFB9C2DA)),
+      floatingLabelStyle: const TextStyle(color: LuxuryColors.goldSoft),
       hintStyle: const TextStyle(color: LuxuryColors.muted),
       prefixIconColor: const Color(0xFFB9C2DA),
       suffixIconColor: const Color(0xFFB9C2DA),
@@ -290,6 +327,10 @@ ThemeData luxuryDarkTheme() {
     ),
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        backgroundColor: LuxuryColors.gold,
+        foregroundColor: LuxuryColors.onPrimary,
+        disabledBackgroundColor: const Color(0x24FFFFFF),
+        disabledForegroundColor: const Color(0x80FFFFFF),
         minimumSize: const Size(64, 52),
         padding: const EdgeInsets.symmetric(horizontal: 20),
         shape: radius16,
@@ -302,7 +343,7 @@ ThemeData luxuryDarkTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        foregroundColor: Colors.white,
+        foregroundColor: LuxuryColors.textPrimary,
         minimumSize: const Size(64, 48),
         padding: const EdgeInsets.symmetric(horizontal: 18),
         side: const BorderSide(color: Color(0x33FFFFFF)),
@@ -312,7 +353,7 @@ ThemeData luxuryDarkTheme() {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
-        foregroundColor: Colors.white,
+        foregroundColor: LuxuryColors.gold,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(LuxuryRadii.sm),
@@ -322,7 +363,7 @@ ThemeData luxuryDarkTheme() {
     ),
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
-        backgroundColor: Colors.white,
+        backgroundColor: LuxuryColors.gold,
         foregroundColor: LuxuryColors.onPrimary,
         elevation: 0,
         minimumSize: const Size(64, 50),
@@ -337,12 +378,12 @@ ThemeData luxuryDarkTheme() {
       ),
     ),
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
-      backgroundColor: Colors.white,
+      backgroundColor: LuxuryColors.gold,
       foregroundColor: LuxuryColors.onPrimary,
-      elevation: 4,
-      focusElevation: 4,
-      hoverElevation: 6,
-      highlightElevation: 6,
+      elevation: 3,
+      focusElevation: 3,
+      hoverElevation: 4,
+      highlightElevation: 4,
       shape: CircleBorder(),
     ),
     segmentedButtonTheme: SegmentedButtonThemeData(
@@ -352,13 +393,15 @@ ThemeData luxuryDarkTheme() {
           EdgeInsets.symmetric(horizontal: 14),
         ),
         shape: WidgetStatePropertyAll(
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
         ),
         side: const WidgetStatePropertyAll(
           BorderSide(color: Color(0x24FFFFFF)),
         ),
         backgroundColor: WidgetStateProperty.resolveWith((states) {
-          if (states.contains(WidgetState.selected)) return Colors.white;
+          if (states.contains(WidgetState.selected)) {
+            return LuxuryColors.gold;
+          }
           return const Color(0x0AFFFFFF);
         }),
         foregroundColor: WidgetStateProperty.resolveWith((states) {
@@ -388,30 +431,32 @@ ThemeData luxuryDarkTheme() {
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     ),
     chipTheme: ChipThemeData(
-      backgroundColor: const Color(0x12FFFFFF),
-      selectedColor: const Color(0x332EE6D6),
+      backgroundColor: const Color(0x0FFFFFFF),
+      selectedColor: const Color(0x33E3BD6F),
+      checkmarkColor: LuxuryColors.goldSoft,
       side: const BorderSide(color: LuxuryColors.cardBorder),
       labelStyle: const TextStyle(
-        color: LuxuryColors.textPrimary,
-        fontSize: 12,
+        color: LuxuryColors.textSecondary,
+        fontSize: 12.5,
         fontWeight: FontWeight.w600,
       ),
       secondaryLabelStyle: const TextStyle(
-        color: LuxuryColors.onPrimary,
-        fontSize: 12,
+        color: LuxuryColors.goldSoft,
+        fontSize: 12.5,
         fontWeight: FontWeight.w700,
       ),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(LuxuryRadii.pill),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      showCheckmark: false,
     ),
     dialogTheme: DialogThemeData(
-      backgroundColor: const Color(0xFF101828),
+      backgroundColor: const Color(0xFF101D35),
       surfaceTintColor: Colors.transparent,
       elevation: 12,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(LuxuryRadii.lg),
+        borderRadius: BorderRadius.circular(LuxuryRadii.xl),
         side: const BorderSide(color: Color(0x24FFFFFF)),
       ),
       titleTextStyle: const TextStyle(
@@ -426,16 +471,18 @@ ThemeData luxuryDarkTheme() {
       ),
     ),
     bottomSheetTheme: const BottomSheetThemeData(
-      backgroundColor: LuxuryColors.surface,
-      modalBackgroundColor: LuxuryColors.surface,
+      backgroundColor: Color(0xFF0E1A30),
+      modalBackgroundColor: Color(0xFF0E1A30),
       surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      dragHandleColor: Color(0x33FFFFFF),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
-      backgroundColor: const Color(0xFF182134),
+      backgroundColor: const Color(0xFF17263F),
       elevation: 6,
       contentTextStyle: const TextStyle(
         color: Colors.white,
@@ -450,49 +497,49 @@ ThemeData luxuryDarkTheme() {
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return const Color(0xFF06110F);
+          return LuxuryColors.onPrimary;
         }
         return Colors.white;
       }),
       trackColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return LuxuryColors.turquoise;
+          return LuxuryColors.gold;
         }
         return const Color(0x26FFFFFF);
       }),
       trackOutlineColor: WidgetStateProperty.resolveWith((states) {
         if (states.contains(WidgetState.selected)) {
-          return LuxuryColors.turquoise;
+          return LuxuryColors.gold;
         }
         return const Color(0x33FFFFFF);
       }),
     ),
     sliderTheme: const SliderThemeData(
-      activeTrackColor: LuxuryColors.turquoise,
+      activeTrackColor: LuxuryColors.gold,
       inactiveTrackColor: Color(0x24FFFFFF),
-      thumbColor: Colors.white,
-      overlayColor: Color(0x292EE6D6),
+      thumbColor: LuxuryColors.goldSoft,
+      overlayColor: Color(0x29E3BD6F),
       trackHeight: 4,
       thumbShape: RoundSliderThumbShape(enabledThumbRadius: 8),
       overlayShape: RoundSliderOverlayShape(overlayRadius: 18),
     ),
     progressIndicatorTheme: const ProgressIndicatorThemeData(
-      color: LuxuryColors.turquoise,
+      color: LuxuryColors.gold,
       refreshBackgroundColor: Colors.transparent,
     ),
     dividerTheme: const DividerThemeData(
-      color: Color(0x14FFFFFF),
+      color: Color(0x1AFFFFFF),
       thickness: 1,
       space: 1,
     ),
     textSelectionTheme: const TextSelectionThemeData(
-      cursorColor: LuxuryColors.turquoise,
-      selectionColor: Color(0x4D2EE6D6),
-      selectionHandleColor: LuxuryColors.turquoise,
+      cursorColor: LuxuryColors.gold,
+      selectionColor: Color(0x4DE3BD6F),
+      selectionHandleColor: LuxuryColors.gold,
     ),
     tooltipTheme: TooltipThemeData(
       decoration: BoxDecoration(
-        color: const Color(0xFF1B2438),
+        color: const Color(0xFF1B2A45),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0x24FFFFFF)),
       ),
@@ -500,7 +547,7 @@ ThemeData luxuryDarkTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: LuxuryColors.card,
-      indicatorColor: LuxuryColors.primary,
+      indicatorColor: LuxuryColors.gold,
       labelTextStyle: WidgetStateProperty.all(
         const TextStyle(color: Colors.white, fontSize: 12),
       ),
@@ -520,19 +567,23 @@ class GlassContainer extends StatelessWidget {
     this.radius = 20,
     this.padding,
     this.margin,
+    this.fill,
+    this.border,
   });
 
   final Widget child;
   final double radius;
   final EdgeInsetsGeometry? padding;
   final EdgeInsetsGeometry? margin;
+  final Color? fill;
+  final Color? border;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       margin: margin,
       padding: padding,
-      decoration: glassDecoration(radius: radius),
+      decoration: glassDecoration(radius: radius, fill: fill, border: border),
       child: child,
     );
   }
@@ -571,11 +622,11 @@ class GlassNavBar extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0xC20E1A2C), // tünd göy, yarımşəffaf
-                    Color(0xDB050A12),
+                    Color(0xD9122140), // tünd navy, yarımşəffaf
+                    Color(0xE6050B17),
                   ],
                 ),
-                border: Border.all(color: const Color(0x2EFFFFFF), width: 1),
+                border: Border.all(color: const Color(0x2BFFFFFF), width: 1),
                 boxShadow: const [
                   BoxShadow(
                     color: Color(0x73000000),
@@ -620,7 +671,7 @@ class _GlassNavItem extends StatelessWidget {
     final icon = selected
         ? (destination.selectedIcon ?? destination.icon)
         : destination.icon;
-    final color = selected ? Colors.white : const Color(0xB3FFFFFF);
+    final color = selected ? LuxuryColors.goldSoft : const Color(0xB3FFFFFF);
 
     return InkWell(
       onTap: onTap,
@@ -636,22 +687,13 @@ class _GlassNavItem extends StatelessWidget {
               ? const LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x382EE6D6), Color(0x0D2EE6D6)],
+                  colors: [Color(0x33E3BD6F), Color(0x0DE3BD6F)],
                 )
               : null,
           border: Border.all(
-            color: selected ? const Color(0x45FFFFFF) : Colors.transparent,
+            color: selected ? const Color(0x3DE3BD6F) : Colors.transparent,
             width: 1,
           ),
-          boxShadow: selected
-              ? const [
-                  BoxShadow(
-                    color: Color(0x522EE6D6),
-                    blurRadius: 18,
-                    spreadRadius: 0,
-                  ),
-                ]
-              : null,
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -659,20 +701,20 @@ class _GlassNavItem extends StatelessWidget {
           children: [
             IconTheme(
               data: IconThemeData(
-                color: selected ? Colors.white : const Color(0xCCFFFFFF),
+                color: selected ? LuxuryColors.gold : const Color(0xCCFFFFFF),
                 size: 22,
               ),
               child: icon,
             ),
-            const SizedBox(height: 2),
+            const SizedBox(height: 3),
             Text(
               destination.label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 10.5,
                 color: color,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
               ),
             ),
           ],

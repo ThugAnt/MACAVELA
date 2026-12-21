@@ -115,15 +115,15 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                       height: 76,
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Color(0x122EE6D6),
+                        color: Color(0x14E3BD6F),
                         border: Border.fromBorderSide(
-                          BorderSide(color: Color(0x332EE6D6)),
+                          BorderSide(color: Color(0x33E3BD6F)),
                         ),
                       ),
                       child: const Icon(
                         Icons.storefront_outlined,
                         size: 34,
-                        color: LuxuryColors.turquoise,
+                        color: LuxuryColors.gold,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -171,15 +171,15 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0x1A2EE6D6),
+                          color: const Color(0x1AE3BD6F),
                           borderRadius:
                               BorderRadius.circular(LuxuryRadii.pill),
-                          border: Border.all(color: const Color(0x332EE6D6)),
+                          border: Border.all(color: const Color(0x33E3BD6F)),
                         ),
                         child: Text(
                           '${stores.length}',
                           style: const TextStyle(
-                            color: LuxuryColors.turquoise,
+                            color: LuxuryColors.gold,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -296,12 +296,12 @@ class _StoreThumb extends StatelessWidget {
         height: 52,
         color: scheme.surfaceContainerHighest,
         child: url.isEmpty
-            ? const Icon(Icons.storefront, color: LuxuryColors.turquoise)
+            ? const Icon(Icons.storefront, color: LuxuryColors.gold)
             : Image.network(
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.storefront, color: LuxuryColors.turquoise),
+                    const Icon(Icons.storefront, color: LuxuryColors.gold),
               ),
       ),
     );

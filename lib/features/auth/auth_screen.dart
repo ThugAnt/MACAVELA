@@ -257,7 +257,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   const SizedBox(height: 16),
                                   _Note(
                                     text: _info!,
-                                    color: LuxuryColors.turquoise,
+                                    color: LuxuryColors.goldSoft,
                                     icon: Icons.mark_email_read_outlined,
                                   ),
                                 ],
@@ -323,14 +323,10 @@ class _AuthScreenState extends State<AuthScreen> {
           width: 68,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [Color(0xFF2EE6D6), Color(0xFF1B7FA8)],
-            ),
+            gradient: goldGradient,
             boxShadow: const [
               BoxShadow(
-                color: Color(0x4D2EE6D6),
+                color: Color(0x3DE3BD6F),
                 blurRadius: 28,
                 offset: Offset(0, 10),
               ),
@@ -339,7 +335,7 @@ class _AuthScreenState extends State<AuthScreen> {
           alignment: Alignment.center,
           child: const Icon(
             Icons.travel_explore,
-            color: Color(0xFF06110F),
+            color: Color(0xFF081120),
             size: 34,
           ),
         ),
@@ -347,8 +343,9 @@ class _AuthScreenState extends State<AuthScreen> {
         Text(
           'MACAVELA',
           style: theme.textTheme.headlineMedium?.copyWith(
-            letterSpacing: 2.4,
+            letterSpacing: 4,
             fontWeight: FontWeight.w800,
+            color: LuxuryColors.textPrimary,
           ),
         ),
         const SizedBox(height: 8),

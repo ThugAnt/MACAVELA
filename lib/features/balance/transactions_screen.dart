@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/async_view.dart';
+import '../../core/ui_kit.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
 import '../archive/receipt_tile.dart';
@@ -16,8 +17,7 @@ List<GuideTransaction> applyTransactionFilter(
   return switch (filter) {
     TransactionFilter.pending =>
       items.where((t) => t.status == 'pending').toList(),
-    TransactionFilter.paid =>
-      items.where((t) => t.status == 'paid').toList(),
+    TransactionFilter.paid => items.where((t) => t.status == 'paid').toList(),
     TransactionFilter.cancelled => items
         .where((t) => t.status == 'rejected' || t.status == 'reversed')
         .toList(),
@@ -49,12 +49,26 @@ class TransactionsScreen extends StatelessWidget {
         },
         builder: (context, items) {
           if (items.isEmpty) {
-            return Center(child: Text(context.tr('balance.empty')));
+            return LuxuryEmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: context.tr('balance.empty'),
+            );
           }
-          return ListView.separated(
-            itemCount: items.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) => ReceiptListTile(transaction: items[i]),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              LuxuryCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < items.length; i++) ...[
+                      if (i > 0) const Divider(height: 1, indent: 72),
+                      ReceiptListTile(transaction: items[i]),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),

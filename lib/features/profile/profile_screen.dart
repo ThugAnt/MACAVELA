@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
 import '../../data/notifications_api.dart';
@@ -58,23 +60,38 @@ class ProfileScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 120),
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: scheme.primaryContainer,
+              Container(
+                width: 56,
+                height: 56,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: const Color(0xFF15243E),
+                  border: Border.all(
+                    color: LuxuryColors.gold.withValues(alpha: 0.55),
+                    width: 1.5,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33E3BD6F),
+                      blurRadius: 18,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
                 child: Icon(
                   isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
-                  color: scheme.onPrimaryContainer,
+                  color: LuxuryColors.goldSoft,
+                  size: 26,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -84,8 +101,9 @@ class ProfileScreen extends StatelessWidget {
                       style: Theme.of(context)
                           .textTheme
                           .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                          ?.copyWith(fontWeight: FontWeight.w800),
                     ),
+                    const SizedBox(height: 2),
                     Text(
                       context.tr(
                           isAdmin ? 'profile.adminNote' : 'profile.guideNote'),
@@ -96,91 +114,88 @@ class ProfileScreen extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           _IdentityCard(
             me: me,
             onRequestExtension: () => _requestExtension(context, me),
           ),
           const SizedBox(height: 16),
-          Card(
-            child: AnimatedBuilder(
-              animation: Listenable.merge(
-                [AppEvents.unread, NotificationsApi.unread],
-              ),
-              builder: (context, _) {
-                final unread =
-                    AppEvents.unread.value + NotificationsApi.unread.value;
-                return ListTile(
-                leading: Icon(
-                  Icons.notifications_outlined,
-                  color: scheme.primary,
-                ),
-                title: Text(
-                  context.tr('notifications.title'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  unread == 0
-                      ? context.tr('notifications.emptyShort')
-                      : context.tr('notifications.unread', {
-                          'count': '$unread',
-                        }),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (unread > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '$unread',
-                          style: TextStyle(
-                            color: scheme.onPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                AnimatedBuilder(
+                  animation: Listenable.merge(
+                    [AppEvents.unread, NotificationsApi.unread],
+                  ),
+                  builder: (context, _) {
+                    final unread =
+                        AppEvents.unread.value + NotificationsApi.unread.value;
+                    return LuxuryRow(
+                      icon: Icons.notifications_outlined,
+                      title: context.tr('notifications.title'),
+                      subtitle: unread == 0
+                          ? context.tr('notifications.emptyShort')
+                          : context.tr('notifications.unread', {
+                              'count': '$unread',
+                            }),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (unread > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: LuxuryColors.gold,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '$unread',
+                                style: const TextStyle(
+                                  color: LuxuryColors.onPrimary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.chevron_right,
+                            color: LuxuryColors.muted,
+                            size: 22,
                           ),
+                        ],
+                      ),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => const NotificationsScreen(),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                const Divider(height: 1, indent: 68),
+                LuxuryRow(
+                  icon: Icons.settings_outlined,
+                  title: context.tr('profile.settings'),
+                  subtitle: context.tr('profile.settingsHint'),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => SettingsScreen(
+                          isBusinessOwner: me.role == 'business',
+                          ownerName: me.fullName,
                         ),
                       ),
-                    const Icon(Icons.chevron_right),
-                  ],
+                    );
+                  },
                 ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NotificationsScreen(),
-                    ),
-                  );
-                },
-                );
-              },
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.settings_outlined, color: scheme.primary),
-              title: Text(
-                context.tr('profile.settings'),
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(context.tr('profile.settingsHint')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(
-                      isBusinessOwner: me.role == 'business',
-                      ownerName: me.fullName,
-                    ),
-                  ),
-                );
-              },
+              ],
             ),
           ),
           if (isAdmin) ...[
@@ -189,15 +204,12 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const _StoreRequestsCard(),
             const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.people_alt_outlined, color: scheme.primary),
-                title: Text(
-                  context.tr('admin.manageUsers'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(context.tr('admin.manageUsersHint')),
-                trailing: const Icon(Icons.chevron_right),
+            LuxuryCard(
+              padding: EdgeInsets.zero,
+              child: LuxuryRow(
+                icon: Icons.people_alt_outlined,
+                title: context.tr('admin.manageUsers'),
+                subtitle: context.tr('admin.manageUsersHint'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -208,15 +220,12 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.storefront_outlined, color: scheme.primary),
-                title: Text(
-                  context.tr('admin.manageStores'),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(context.tr('admin.manageStoresHint')),
-                trailing: const Icon(Icons.chevron_right),
+            LuxuryCard(
+              padding: EdgeInsets.zero,
+              child: LuxuryRow(
+                icon: Icons.storefront_outlined,
+                title: context.tr('admin.manageStores'),
+                subtitle: context.tr('admin.manageStoresHint'),
                 onTap: () {
                   Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -229,18 +238,28 @@ class ProfileScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const _ExtensionRequestsCard(),
           ],
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('MACAVELA'),
-            subtitle: Text(
-              context.tr('profile.version', {'version': '0.1.0'}),
+          const SizedBox(height: 12),
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: LuxuryRow(
+              icon: Icons.info_outline,
+              iconColor: LuxuryColors.muted,
+              title: 'MACAVELA',
+              subtitle: context.tr('profile.version', {'version': '0.1.0'}),
             ),
           ),
-          const SizedBox(height: 16),
-          FilledButton.tonal(
+          const SizedBox(height: 18),
+          OutlinedButton.icon(
             onPressed: () => _signOut(context),
-            child: Text(context.tr('profile.logout')),
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size.fromHeight(52),
+              foregroundColor: LuxuryColors.danger,
+              side: BorderSide(
+                color: LuxuryColors.danger.withValues(alpha: 0.35),
+              ),
+            ),
+            icon: const Icon(Icons.logout, size: 18),
+            label: Text(context.tr('profile.logout')),
           ),
         ],
       ),
@@ -684,7 +703,7 @@ class _IdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFE7C46A);
+    const gold = LuxuryColors.gold;
     final white = Colors.white.withValues(alpha: 0.92);
     final muted = Colors.white.withValues(alpha: 0.62);
     final verified = me.verified;
@@ -693,17 +712,14 @@ class _IdentityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF102A46), Color(0xFF061527)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(LuxuryRadii.xl),
+        gradient: navyCardGradient,
+        border: Border.all(color: const Color(0x26E3BD6F)),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: Color(0x59000000),
+            blurRadius: 26,
+            offset: Offset(0, 14),
           ),
         ],
       ),

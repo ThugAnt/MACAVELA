@@ -566,7 +566,7 @@ class _MapScreenState extends State<MapScreen> {
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(26),
                     borderSide:
-                        const BorderSide(color: Color(0x992EE6D6), width: 1.4),
+                        const BorderSide(color: Color(0xCCE3BD6F), width: 1.4),
                   ),
                 ),
               ),
@@ -648,7 +648,7 @@ class _MapScreenState extends State<MapScreen> {
                 dense: true,
                 leading: const Icon(
                   Icons.storefront,
-                  color: LuxuryColors.turquoise,
+                  color: LuxuryColors.gold,
                   size: 20,
                 ),
                 title: Text(
@@ -686,7 +686,7 @@ class _MapScreenState extends State<MapScreen> {
                 dense: true,
                 leading: const Icon(
                   Icons.place_outlined,
-                  color: Color(0xFF8AB4FF),
+                  color: Color(0xFF9DB6F0),
                   size: 20,
                 ),
                 title: Text(
@@ -725,7 +725,7 @@ class _MapScreenState extends State<MapScreen> {
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.w700,
               letterSpacing: 1.0,
-              color: LuxuryColors.turquoise,
+              color: LuxuryColors.gold,
             ),
       ),
     );
@@ -743,7 +743,7 @@ class _MapScreenState extends State<MapScreen> {
         padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
         child: Row(
           children: <Widget>[
-            const Icon(Icons.place, color: LuxuryColors.turquoise, size: 30),
+            const Icon(Icons.place, color: LuxuryColors.gold, size: 30),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -801,13 +801,23 @@ class _MapScreenState extends State<MapScreen> {
             heroTag: 'add-store',
             tooltip: context.tr('map.addStore'),
             onPressed: _addStore,
+            backgroundColor: const Color(0xF20E1A30),
+            foregroundColor: LuxuryColors.goldSoft,
+            shape: CircleBorder(
+              side: BorderSide(color: LuxuryColors.gold.withValues(alpha: 0.35)),
+            ),
             child: const Icon(Icons.add_business_outlined),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         FloatingActionButton(
           heroTag: 'my-location',
           tooltip: context.tr('map.myLocation'),
           onPressed: _locating ? null : () => _locate(),
+          backgroundColor: const Color(0xF20E1A30),
+          foregroundColor: LuxuryColors.goldSoft,
+          shape: CircleBorder(
+            side: BorderSide(color: LuxuryColors.gold.withValues(alpha: 0.35)),
+          ),
           child: _locating
               ? const SizedBox(
                   height: 22,

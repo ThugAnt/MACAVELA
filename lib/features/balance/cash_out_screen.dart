@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/app_events.dart';
 import '../../data/cash_out_store.dart';
 
@@ -187,30 +189,21 @@ class _CashOutScreenState extends State<CashOutScreen> {
   }
 
   Widget _availableCard(ColorScheme scheme) {
-    return Container(
-      width: double.infinity,
+    return NavyCardSurface(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.primary.withValues(alpha: 0.78)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(Icons.account_balance_wallet_outlined,
-                  color: scheme.onPrimary, size: 20),
+              const Icon(Icons.account_balance_wallet_outlined,
+                  color: LuxuryColors.goldSoft, size: 20),
               const SizedBox(width: 8),
               Text(
                 context.tr('balance.available'),
-                style: TextStyle(
-                  color: scheme.onPrimary.withValues(alpha: 0.8),
-                  fontSize: 13,
+                style: const TextStyle(
+                  color: LuxuryColors.muted,
+                  fontSize: 12.5,
                 ),
               ),
             ],
@@ -218,10 +211,11 @@ class _CashOutScreenState extends State<CashOutScreen> {
           const SizedBox(height: 6),
           Text(
             _available.toString(),
-            style: TextStyle(
-              color: scheme.onPrimary,
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 26,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -0.4,
             ),
           ),
         ],
@@ -230,9 +224,9 @@ class _CashOutScreenState extends State<CashOutScreen> {
   }
 
   Widget _formCard() {
-    return Card(
+    return LuxuryCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -254,7 +248,6 @@ class _CashOutScreenState extends State<CashOutScreen> {
               decoration: InputDecoration(
                 labelText: context.tr('cashout.amount'),
                 prefixIcon: const Icon(Icons.payments_outlined),
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -266,7 +259,6 @@ class _CashOutScreenState extends State<CashOutScreen> {
                 labelText: context.tr('cashout.cardNumber'),
                 hintText: '0000 0000 0000 0000',
                 prefixIcon: const Icon(Icons.credit_card),
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -278,7 +270,6 @@ class _CashOutScreenState extends State<CashOutScreen> {
                 labelText: context.tr('cashout.expiry'),
                 hintText: 'MM/YY',
                 prefixIcon: const Icon(Icons.event_outlined),
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 16),
@@ -304,15 +295,18 @@ class _CashOutScreenState extends State<CashOutScreen> {
   Widget _codeCard(ColorScheme scheme) {
     final request = _request;
     if (request == null) return const SizedBox.shrink();
-    return Card(
+    return LuxuryCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.notifications_active_outlined, color: scheme.primary),
+                const IconBadge(
+                  icon: Icons.notifications_active_outlined,
+                  size: 38,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -372,7 +366,6 @@ class _CashOutScreenState extends State<CashOutScreen> {
                 labelText: context.tr('cashout.code'),
                 prefixIcon: const Icon(Icons.password_outlined),
                 counterText: '',
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 4),
@@ -398,39 +391,38 @@ class _CashOutScreenState extends State<CashOutScreen> {
 
   Widget _successCard(ColorScheme scheme) {
     final request = _request;
-    return Card(
-      color: scheme.primaryContainer,
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.check_circle,
-                    color: scheme.onPrimaryContainer, size: 28),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    context.tr('cashout.done'),
-                    style: TextStyle(
-                      color: scheme.onPrimaryContainer,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
+    return LuxuryCard(
+      fill: const Color(0x1FE3BD6F),
+      border: const Color(0x3DE3BD6F),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.check_circle,
+                  color: LuxuryColors.gold, size: 28),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  context.tr('cashout.done'),
+                  style: const TextStyle(
+                    color: LuxuryColors.goldSoft,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 16,
                   ),
                 ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            if (request != null)
-              Text(
-                context.tr('cashout.doneBody', {
-                  'amount': request.amount.toString(),
-                  'card': request.maskedCard,
-                }),
-                style: TextStyle(color: scheme.onPrimaryContainer),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (request != null)
+            Text(
+              context.tr('cashout.doneBody', {
+                'amount': request.amount.toString(),
+                'card': request.maskedCard,
+              }),
+              style: const TextStyle(color: LuxuryColors.textSecondary),
+            ),
             const SizedBox(height: 14),
             Row(
               children: [
@@ -451,7 +443,6 @@ class _CashOutScreenState extends State<CashOutScreen> {
             ),
           ],
         ),
-      ),
     );
   }
 
@@ -461,22 +452,22 @@ class _CashOutScreenState extends State<CashOutScreen> {
       builder: (context, items, _) {
         final completed =
             items.where((r) => r.completed).toList().reversed.toList();
-        return Card(
+        return LuxuryCard(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(Icons.history, color: scheme.primary),
-                    const SizedBox(width: 8),
+                    const IconBadge(icon: Icons.history, size: 38),
+                    const SizedBox(width: 10),
                     Text(
                       context.tr('cashout.history'),
                       style: Theme.of(context)
                           .textTheme
                           .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                          ?.copyWith(fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),

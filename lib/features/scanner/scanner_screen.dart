@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
 import '../../data/scan_history.dart';
@@ -161,10 +163,10 @@ class _ScannerScreenState extends State<ScannerScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Row(
               children: <Widget>[
-                Icon(Icons.qr_code_scanner, color: scheme.primary),
+                const IconBadge(icon: Icons.qr_code_scanner, size: 44),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -172,11 +174,9 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     children: <Widget>[
                       Text(
                         context.tr('scanner.title'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         context.tr('scanner.subtitle'),
                         style: Theme.of(context).textTheme.bodySmall,
@@ -184,16 +184,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: context.tr('scanner.history'),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ScanHistoryScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.history),
+                Material(
+                  color: const Color(0x0DFFFFFF),
+                  shape: const CircleBorder(
+                    side: BorderSide(color: LuxuryColors.cardBorder),
+                  ),
+                  child: IconButton(
+                    tooltip: context.tr('scanner.history'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ScanHistoryScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.history, size: 20),
+                  ),
                 ),
               ],
             ),
@@ -234,21 +240,22 @@ class _ScannerScreenState extends State<ScannerScreen> {
     final profile = GuideProfile.current;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: <Widget>[
         _NfcCard(
           cardNumber: profile.cardNumber,
           holder: profile.fullName,
         ),
         const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.nfc),
-            title: Text(_nfcStatusText(context)),
-            subtitle: Text(context.tr('scanner.noPayment')),
+        LuxuryCard(
+          padding: EdgeInsets.zero,
+          child: LuxuryRow(
+            icon: Icons.nfc,
+            title: _nfcStatusText(context),
+            subtitle: context.tr('scanner.noPayment'),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _reading ? _stopReading : _readCard,
           icon: _reading
@@ -290,23 +297,7 @@ class _NfcCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final expiry = GuideValidity.validUntil.value;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: <Color>[Color(0xFF0B1F3A), Color(0xFF24507A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return NavyCardSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -315,9 +306,10 @@ class _NfcCard extends StatelessWidget {
               const Text(
                 'MACAVELA',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2.5,
+                  color: LuxuryColors.goldSoft,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2.6,
+                  fontSize: 13,
                 ),
               ),
               const Spacer(),
@@ -330,18 +322,7 @@ class _NfcCard extends StatelessWidget {
           const SizedBox(height: 22),
           Row(
             children: <Widget>[
-              Container(
-                width: 44,
-                height: 33,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  gradient: const LinearGradient(
-                    colors: <Color>[Color(0xFFF2D27A), Color(0xFFC99A2E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-              ),
+              const CardChip(width: 44, height: 33),
               const SizedBox(width: 10),
               Icon(
                 Icons.contactless_outlined,

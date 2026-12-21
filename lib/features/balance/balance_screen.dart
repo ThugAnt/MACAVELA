@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/async_view.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/cash_out_store.dart';
 import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
@@ -24,11 +26,17 @@ class BalanceScreen extends StatelessWidget {
             builder: (context, _, __) {
               final available = CashOutStore.availableFrom(b.available);
               final withdrawn = CashOutStore.withdrawnQepik;
+              final theme = Theme.of(context);
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 120),
                 children: [
+                  Text(
+                    context.tr('nav.wallet'),
+                    style: theme.textTheme.headlineSmall,
+                  ),
+                  const SizedBox(height: 16),
                   _BankCard(balance: available),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   FilledButton.icon(
                     onPressed: () {
                       Navigator.of(context).push(
@@ -37,64 +45,75 @@ class BalanceScreen extends StatelessWidget {
                         ),
                       );
                     },
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
                     icon: const Icon(Icons.payments_outlined),
                     label: Text(context.tr('cashout.button')),
                   ),
-                  const SizedBox(height: 16),
-                  Card(
+                  const SizedBox(height: 20),
+                  LuxuryCard(
+                    padding: EdgeInsets.zero,
                     child: Column(
                       children: [
-                        ListTile(
-                          leading: const Icon(
-                            Icons.account_balance_wallet_outlined,
-                          ),
-                          title: Text(context.tr('balance.available')),
+                        LuxuryRow(
+                          icon: Icons.account_balance_wallet_outlined,
+                          title: context.tr('balance.available'),
                           trailing: Text(
                             available.toString(),
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                              color: LuxuryColors.goldSoft,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 15,
+                            ),
                           ),
+                          onTap: null,
                         ),
-                        const Divider(height: 1),
-                    _AmountTile(
-                      icon: Icons.hourglass_empty,
-                      label: context.tr('balance.pending'),
-                      amount: b.pending,
-                      title: context.tr('balance.pendingTitle'),
-                      filter: TransactionFilter.pending,
-                    ),
-                    _AmountTile(
-                      icon: Icons.check_circle_outline,
-                      label: context.tr('balance.paid'),
-                      amount: b.paid,
-                      title: context.tr('balance.paidTitle'),
-                      filter: TransactionFilter.paid,
-                    ),
-                    _AmountTile(
-                      icon: Icons.cancel_outlined,
-                      label: context.tr('balance.cancelled'),
-                      amount: b.cancelled,
-                      title: context.tr('balance.cancelledTitle'),
-                      filter: TransactionFilter.cancelled,
-                    ),
-                    const Divider(height: 1),
+                        const Divider(height: 1, indent: 68),
+                        _AmountTile(
+                          icon: Icons.hourglass_empty,
+                          label: context.tr('balance.pending'),
+                          amount: b.pending,
+                          title: context.tr('balance.pendingTitle'),
+                          filter: TransactionFilter.pending,
+                          color: LuxuryColors.warning,
+                        ),
+                        _AmountTile(
+                          icon: Icons.check_circle_outline,
+                          label: context.tr('balance.paid'),
+                          amount: b.paid,
+                          title: context.tr('balance.paidTitle'),
+                          filter: TransactionFilter.paid,
+                          color: LuxuryColors.success,
+                        ),
+                        _AmountTile(
+                          icon: Icons.cancel_outlined,
+                          label: context.tr('balance.cancelled'),
+                          amount: b.cancelled,
+                          title: context.tr('balance.cancelledTitle'),
+                          filter: TransactionFilter.cancelled,
+                          color: LuxuryColors.danger,
+                        ),
                         _AmountTile(
                           icon: Icons.summarize_outlined,
                           label: context.tr('balance.total'),
                           amount: b.totalEarned,
                           title: context.tr('balance.totalTitle'),
                           filter: TransactionFilter.total,
+                          color: LuxuryColors.gold,
+                          divider: false,
                         ),
                         if (withdrawn > 0) ...[
-                          const Divider(height: 1),
-                          ListTile(
-                            leading:
-                                const Icon(Icons.payments_outlined),
-                            title: Text(context.tr('cashout.withdrawn')),
+                          const Divider(height: 1, indent: 68),
+                          LuxuryRow(
+                            icon: Icons.payments_outlined,
+                            title: context.tr('cashout.withdrawn'),
+                            iconColor: LuxuryColors.info,
                             trailing: Text(
                               Money(withdrawn).toString(),
                               style: const TextStyle(
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
                               ),
                             ),
                             onTap: () {
@@ -130,24 +149,10 @@ class _BankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = GuideProfile.current;
     final expiry = GuideValidity.validUntil.value;
+    final white = Colors.white.withValues(alpha: 0.92);
+    final muted = Colors.white.withValues(alpha: 0.58);
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF0B1F3A), Color(0xFF1E3A5F)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
+    return NavyCardSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -156,63 +161,63 @@ class _BankCard extends StatelessWidget {
               const Text(
                 'MACAVELA',
                 style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2.5,
+                  color: LuxuryColors.goldSoft,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 2.6,
+                  fontSize: 13,
                 ),
               ),
               const Spacer(),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    context.tr('balance.available'),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.7),
-                      fontSize: 11,
-                    ),
-                  ),
-                  Text(
-                    balance.toString(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                    ),
-                  ),
-                ],
+              Container(
+                width: 34,
+                height: 34,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.07),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
+                ),
+                child: Icon(
+                  Icons.contactless_outlined,
+                  color: white,
+                  size: 19,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 22),
-          Row(
+          Text(
+            context.tr('balance.available'),
+            style: TextStyle(color: muted, fontSize: 12, letterSpacing: 0.3),
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              balance.toString(),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 34,
+                letterSpacing: -0.6,
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          const Row(
             children: [
-              Container(
-                width: 42,
-                height: 32,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF2D27A), Color(0xFFC99A2E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                Icons.contactless_outlined,
-                color: Colors.white.withValues(alpha: 0.8),
-                size: 24,
-              ),
+              CardChip(),
+              SizedBox(width: 10),
+              Icon(Icons.waves, color: Colors.white54, size: 22),
             ],
           ),
           const SizedBox(height: 18),
           Text(
             context.tr('balance.cardNumber'),
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 10,
+              color: muted,
+              fontSize: 9.5,
               letterSpacing: 1.4,
             ),
           ),
@@ -225,7 +230,7 @@ class _BankCard extends StatelessWidget {
               maxLines: 1,
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 20,
+                fontSize: 19,
                 fontWeight: FontWeight.w600,
                 letterSpacing: 2,
               ),
@@ -242,7 +247,7 @@ class _BankCard extends StatelessWidget {
                     Text(
                       context.tr('balance.cardHolder'),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
+                        color: muted,
                         fontSize: 9,
                         letterSpacing: 1.2,
                       ),
@@ -252,8 +257,8 @@ class _BankCard extends StatelessWidget {
                       profile.fullName.toUpperCase(),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: white,
                         fontWeight: FontWeight.w600,
                         fontSize: 13,
                       ),
@@ -268,7 +273,7 @@ class _BankCard extends StatelessWidget {
                   Text(
                     context.tr('balance.validThru'),
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
+                      color: muted,
                       fontSize: 9,
                       letterSpacing: 1.2,
                     ),
@@ -276,8 +281,8 @@ class _BankCard extends StatelessWidget {
                   const SizedBox(height: 3),
                   Text(
                     cardExpiry(expiry),
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color: white,
                       fontWeight: FontWeight.w600,
                       fontSize: 13,
                     ),
@@ -299,6 +304,8 @@ class _AmountTile extends StatelessWidget {
     required this.amount,
     required this.title,
     required this.filter,
+    this.color = LuxuryColors.gold,
+    this.divider = true,
   });
 
   final IconData icon;
@@ -306,30 +313,42 @@ class _AmountTile extends StatelessWidget {
   final Money amount;
   final String title;
   final TransactionFilter filter;
+  final Color color;
+  final bool divider;
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      leading: Icon(icon),
-      title: Text(label),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            amount.toString(),
-            style: const TextStyle(fontWeight: FontWeight.w600),
+    return Column(
+      children: [
+        LuxuryRow(
+          icon: icon,
+          iconColor: color,
+          title: label,
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                amount.toString(),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 15,
+                ),
+              ),
+              const SizedBox(width: 4),
+              const Icon(Icons.chevron_right,
+                  color: LuxuryColors.muted, size: 22),
+            ],
           ),
-          const SizedBox(width: 4),
-          const Icon(Icons.chevron_right),
-        ],
-      ),
-      onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => TransactionsScreen(title: title, filter: filter),
-          ),
-        );
-      },
+          onTap: () {
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => TransactionsScreen(title: title, filter: filter),
+              ),
+            );
+          },
+        ),
+        if (divider) const Divider(height: 1, indent: 68),
+      ],
     );
   }
 }

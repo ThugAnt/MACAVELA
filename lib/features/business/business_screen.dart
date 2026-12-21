@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/receipt_request.dart';
@@ -334,36 +336,42 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       builder: (context, s) {
                         final slots = s.data ?? 1;
                         final canAdd = items.length < slots;
-                        return Card(
+                        return LuxuryCard(
+                          padding: const EdgeInsets.fromLTRB(0, 0, 0, 14),
                           child: Column(
                             children: [
                               if (items.isEmpty)
                                 Padding(
-                                  padding: const EdgeInsets.all(16),
+                                  padding: const EdgeInsets.all(18),
                                   child: Align(
                                     alignment: Alignment.centerLeft,
                                     child: Text(context.tr('biz.noStores')),
                                   ),
                                 )
                               else
-                                for (final biz in items)
-                                  ListTile(
-                                    leading: const Icon(Icons.storefront),
-                                    title: Text(biz.name),
-                                    subtitle: Text(
-                                      '${biz.categoryLabel} · ${biz.address}',
-                                    ),
+                                for (var i = 0; i < items.length; i++) ...[
+                                  if (i > 0)
+                                    const Divider(height: 1, indent: 68),
+                                  LuxuryRow(
+                                    icon: Icons.storefront_outlined,
+                                    title: items[i].name,
+                                    subtitle:
+                                        '${items[i].categoryLabel} · ${items[i].address}',
                                     trailing: IconButton(
                                       tooltip: context.tr('biz.deleteStore'),
-                                      onPressed: () => _deleteStore(biz),
+                                      onPressed: () => _deleteStore(items[i]),
                                       icon: const Icon(
                                         Icons.delete_outline,
+                                        color: LuxuryColors.muted,
                                       ),
                                     ),
                                   ),
-                              const Divider(height: 1),
+                                ],
+                              const SizedBox(height: 12),
                               Padding(
-                                padding: const EdgeInsets.all(8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 child: canAdd
                                     ? SizedBox(
                                         width: double.infinity,

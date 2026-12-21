@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/map_pin_size.dart';
+import '../../core/ui_kit.dart';
 import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
@@ -71,118 +73,153 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('settings.title'))),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
           if (isBusinessOwner) _StorePermissionCard(ownerName: ownerName),
-          ListTile(
-            leading: const Icon(Icons.translate),
-            title: Text(context.tr('settings.language')),
-            subtitle: Text(
-              '${context.appLanguage.label} (${context.appLanguage.code})',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _chooseLanguage(context),
-          ),
-          const Divider(),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: settings.themeMode,
-            builder: (context, mode, _) => SwitchListTile(
-              secondary: const Icon(Icons.dark_mode_outlined),
-              title: Text(context.tr('settings.dark')),
-              subtitle: Text(context.tr('settings.darkHint')),
-              value: mode == ThemeMode.dark,
-              onChanged: (on) => settings.themeMode.value =
-                  on ? ThemeMode.dark : ThemeMode.light,
-            ),
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: settings.notifications,
-            builder: (context, enabled, _) => SwitchListTile(
-              secondary: const Icon(Icons.notifications_outlined),
-              title: Text(context.tr('settings.notifications')),
-              subtitle: Text(
-                context.tr(
-                  enabled
-                      ? 'settings.notificationsOn'
-                      : 'settings.notificationsOff',
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                LuxuryRow(
+                  icon: Icons.translate,
+                  title: context.tr('settings.language'),
+                  subtitle:
+                      '${context.appLanguage.label} (${context.appLanguage.code})',
+                  onTap: () => _chooseLanguage(context),
                 ),
-              ),
-              value: enabled,
-              onChanged: (on) => settings.notifications.value = on,
+                const Divider(height: 1, indent: 68),
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: settings.themeMode,
+                  builder: (context, mode, _) => LuxuryRow(
+                    icon: Icons.dark_mode_outlined,
+                    title: context.tr('settings.dark'),
+                    subtitle: context.tr('settings.darkHint'),
+                    trailing: Switch(
+                      value: mode == ThemeMode.dark,
+                      onChanged: (on) => settings.themeMode.value =
+                          on ? ThemeMode.dark : ThemeMode.light,
+                    ),
+                  ),
+                ),
+                const Divider(height: 1, indent: 68),
+                ValueListenableBuilder<bool>(
+                  valueListenable: settings.notifications,
+                  builder: (context, enabled, _) => LuxuryRow(
+                    icon: Icons.notifications_outlined,
+                    title: context.tr('settings.notifications'),
+                    subtitle: context.tr(
+                      enabled
+                          ? 'settings.notificationsOn'
+                          : 'settings.notificationsOff',
+                    ),
+                    trailing: Switch(
+                      value: enabled,
+                      onChanged: (on) => settings.notifications.value = on,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const Divider(),
+          const SizedBox(height: 12),
           ValueListenableBuilder<double>(
             valueListenable: MapPinSize.instance.scale,
             builder: (context, _, __) {
               final percent = MapPinSize.instance.percent;
-              return Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.place_outlined),
-                    title: Text(context.tr('settings.pinSize')),
-                    subtitle: Text(
-                      _pinSizeHint(context, percent),
+              return LuxuryCard(
+                padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+                child: Column(
+                  children: [
+                    LuxuryRow(
+                      icon: Icons.place_outlined,
+                      title: context.tr('settings.pinSize'),
+                      subtitle: _pinSizeHint(context, percent),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('-100%', style: TextStyle(fontSize: 11)),
-                        Text('0%', style: TextStyle(fontSize: 11)),
-                        Text('+100%', style: TextStyle(fontSize: 11)),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: const Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '-100%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '0%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '+100%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Slider(
-                      value: percent.toDouble(),
-                      min: -100,
-                      max: 100,
-                      divisions: 8,
-                      label: '${percent > 0 ? '+' : ''}$percent%',
-                      onChanged: (value) =>
-                          MapPinSize.instance.percent = value.round(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Slider(
+                        value: percent.toDouble(),
+                        min: -100,
+                        max: 100,
+                        divisions: 8,
+                        label: '${percent > 0 ? '+' : ''}$percent%',
+                        onChanged: (value) =>
+                            MapPinSize.instance.percent = value.round(),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(context.tr('settings.terms')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const TermsScreen(),
+                  ],
                 ),
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(context.tr('settings.about')),
-            subtitle: Text(
-              context.tr('profile.version', {'version': '0.1.0'}),
+          const SizedBox(height: 12),
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                LuxuryRow(
+                  icon: Icons.description_outlined,
+                  title: context.tr('settings.terms'),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TermsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1, indent: 68),
+                LuxuryRow(
+                  icon: Icons.info_outline,
+                  iconColor: LuxuryColors.muted,
+                  title: context.tr('settings.about'),
+                  subtitle: context.tr('profile.version', {'version': '0.1.0'}),
+                ),
+              ],
             ),
           ),
-          const Divider(),
+          const SizedBox(height: 12),
           _AdminAppealCard(ownerName: ownerName),
           if (isBusinessOwner) ...[
             const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-              child: FilledButton.tonalIcon(
-                onPressed: () => logoutWithConfirm(context),
-                icon: const Icon(Icons.logout),
-                label: Text(context.tr('profile.logout')),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+            OutlinedButton.icon(
+              onPressed: () => logoutWithConfirm(context),
+              icon: const Icon(Icons.logout, size: 18),
+              label: Text(context.tr('profile.logout')),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: LuxuryColors.danger,
+                side: BorderSide(
+                  color: LuxuryColors.danger.withValues(alpha: 0.35),
                 ),
               ),
             ),
@@ -243,22 +280,21 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
+    return LuxuryCard(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.support_agent_outlined, color: scheme.primary),
-                const SizedBox(width: 8),
+                const IconBadge(icon: Icons.support_agent_outlined, size: 38),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     context.tr('appeal.title'),
-                    style: const TextStyle(fontWeight: FontWeight.bold),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
@@ -274,7 +310,6 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
               maxLines: 3,
               decoration: InputDecoration(
                 hintText: context.tr('appeal.field'),
-                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
@@ -294,7 +329,6 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -366,11 +400,9 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: FutureBuilder<_StorePermissionData>(
+    return LuxuryCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: FutureBuilder<_StorePermissionData>(
           future: _future,
           builder: (context, snap) {
             final data = snap.data;
@@ -459,7 +491,6 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
             );
           },
         ),
-      ),
     );
   }
 }

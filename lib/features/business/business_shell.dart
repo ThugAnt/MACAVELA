@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
@@ -41,16 +39,10 @@ class _BusinessShellState extends State<BusinessShell> {
         decoration: const BoxDecoration(gradient: LuxuryGradient.background),
         child: IndexedStack(index: _index, children: pages),
       ),
-      bottomNavigationBar: ClipRRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            decoration: glassDecoration(radius: 0),
-            child: NavigationBar(
-              backgroundColor: Colors.transparent,
-              selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              destinations: [
+      bottomNavigationBar: GlassNavBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
           NavigationDestination(
             icon: const Icon(Icons.map_outlined),
             selectedIcon: const Icon(Icons.map),
@@ -66,15 +58,12 @@ class _BusinessShellState extends State<BusinessShell> {
             selectedIcon: const Icon(Icons.receipt_long),
             label: context.tr('nav.receiptsShort'),
           ),
-                    NavigationDestination(
-              icon: const Icon(Icons.settings_outlined),
-              selectedIcon: const Icon(Icons.settings),
-              label: context.tr('settings.title'),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: context.tr('settings.title'),
           ),
         ],
-            ),
-          ),
-        ),
       ),
     );
   }

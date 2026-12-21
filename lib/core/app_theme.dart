@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 /// Dribbble üslublu premium dark tema üçün rənglər və dekorasiyalar.
@@ -10,6 +12,7 @@ class LuxuryColors {
   static const primary = Colors.white;
   static const onPrimary = Colors.black;
   static const accent = Color(0xFF4764A5);
+  static const turquoise = Color(0xFF2EE6D6);
   static const muted = Color(0xFF9DA4BC);
   static const danger = Color(0xFFE5484D);
 }
@@ -138,6 +141,136 @@ class GlassContainer extends StatelessWidget {
       padding: padding,
       decoration: glassDecoration(radius: radius),
       child: child,
+    );
+  }
+}
+
+/// Alt naviqasiya üçün şüşə (glassmorphism) panel.
+/// Ölçü və düzülüş Material NavigationBar ilə eynidir (hündürlük 80).
+class GlassNavBar extends StatelessWidget {
+  const GlassNavBar({
+    super.key,
+    required this.selectedIndex,
+    required this.onDestinationSelected,
+    required this.destinations,
+  });
+
+  final int selectedIndex;
+  final ValueChanged<int> onDestinationSelected;
+  final List<NavigationDestination> destinations;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+        child: Container(
+          height: 80,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xB30B1B2E), // tünd göy, yarı şəffaf
+                Color(0xE6071220),
+              ],
+            ),
+            border: Border.all(color: const Color(0x26FFFFFF), width: 1),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x66000000),
+                blurRadius: 24,
+                offset: Offset(0, -8),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              for (var i = 0; i < destinations.length; i++)
+                Expanded(
+                  child: _GlassNavItem(
+                    destination: destinations[i],
+                    selected: i == selectedIndex,
+                    onTap: () => onDestinationSelected(i),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _GlassNavItem extends StatelessWidget {
+  const _GlassNavItem({
+    required this.destination,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final NavigationDestination destination;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon =
+        selected ? (destination.selectedIcon ?? destination.icon) : destination.icon;
+    final color = selected ? Colors.white : LuxuryColors.muted;
+
+    return InkWell(
+      onTap: onTap,
+      splashColor: Colors.transparent,
+      highlightColor: Colors.transparent,
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOut,
+            width: 64,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(16),
+              gradient: selected
+                  ? const LinearGradient(
+                      colors: [Color(0x592EE6D6), Color(0x1F2EE6D6)],
+                    )
+                  : null,
+              boxShadow: selected
+                  ? const [
+                      BoxShadow(
+                        color: Color(0x802EE6D6),
+                        blurRadius: 18,
+                        spreadRadius: 1,
+                      ),
+                    ]
+                  : null,
+            ),
+            child: IconTheme(
+              data: IconThemeData(
+                color: selected ? LuxuryColors.turquoise : LuxuryColors.muted,
+                size: 24,
+              ),
+              child: icon,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            destination.label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              color: color,
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

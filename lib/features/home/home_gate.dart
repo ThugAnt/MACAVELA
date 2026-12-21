@@ -1,7 +1,5 @@
 import 'dart:async';
 
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../../core/app_theme.dart';
@@ -221,16 +219,10 @@ class _AppShellState extends State<AppShell> {
         decoration: const BoxDecoration(gradient: LuxuryGradient.background),
         child: IndexedStack(index: _index, children: pages),
       ),
-      bottomNavigationBar: ClipRRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            decoration: glassDecoration(radius: 0),
-            child: NavigationBar(
-              backgroundColor: Colors.transparent,
-              selectedIndex: _index,
-              onDestinationSelected: (i) => setState(() => _index = i),
-              destinations: [
+      bottomNavigationBar: GlassNavBar(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        destinations: [
           NavigationDestination(
               icon: const Icon(Icons.map_outlined),
               label: context.tr('nav.map')),
@@ -251,9 +243,6 @@ class _AppShellState extends State<AppShell> {
               icon: const Icon(Icons.person_outline),
               label: context.tr('nav.profile')),
         ],
-            ),
-          ),
-        ),
       ),
     );
   }

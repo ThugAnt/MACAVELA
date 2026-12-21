@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/app_settings.dart';
+import 'core/app_theme.dart';
 import 'features/home/home_gate.dart';
 
 class MacavelaApp extends StatelessWidget {
@@ -9,7 +10,7 @@ class MacavelaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.instance;
-    const seed = Color(0xFF0B1F3A);
+    final theme = luxuryDarkTheme();
 
     return AppLocaleScope(
       notifier: settings.language,
@@ -18,23 +19,13 @@ class MacavelaApp extends StatelessWidget {
         builder: (context, mode, _) => MaterialApp(
           title: 'MACAVELA',
           debugShowCheckedModeBanner: false,
-          theme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: seed,
-              primary: seed,
-              secondary: const Color(0xFFF2A900),
-            ),
+          theme: theme,
+          darkTheme: theme,
+          themeMode: ThemeMode.dark,
+          builder: (context, child) => Container(
+            decoration: const BoxDecoration(gradient: LuxuryGradient.background),
+            child: child,
           ),
-          darkTheme: ThemeData(
-            useMaterial3: true,
-            colorScheme: ColorScheme.fromSeed(
-              seedColor: seed,
-              brightness: Brightness.dark,
-              secondary: const Color(0xFFF2A900),
-            ),
-          ),
-          themeMode: mode,
           home: const HomeGate(),
         ),
       ),

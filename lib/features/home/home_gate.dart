@@ -187,11 +187,25 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
+  /// Xəritə alt menyunun arxasına qədər uzanır; idarə düymələri
+  /// menyunun üstündə qalması üçün alt boşluq artırılır.
+  Widget _mapPage(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+        padding: mq.padding.copyWith(bottom: mq.padding.bottom + 80),
+        viewPadding:
+            mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + 80),
+      ),
+      child: const MapScreen(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = widget.isAdmin
         ? <Widget>[
-            const MapScreen(),
+            _mapPage(context),
             const BalanceScreen(),
             ScannerScreen(active: _index == 2),
             const AdminRequestsScreen(),
@@ -202,7 +216,7 @@ class _AppShellState extends State<AppShell> {
             ),
           ]
         : <Widget>[
-            const MapScreen(),
+            _mapPage(context),
             const BalanceScreen(),
             ScannerScreen(active: _index == 2),
             const ArchiveScreen(),
@@ -215,6 +229,7 @@ class _AppShellState extends State<AppShell> {
 
     return Scaffold(
       backgroundColor: LuxuryColors.background,
+      extendBody: _index == 0,
       body: Container(
         decoration: const BoxDecoration(gradient: LuxuryGradient.background),
         child: IndexedStack(index: _index, children: pages),

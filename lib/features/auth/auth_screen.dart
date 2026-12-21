@@ -110,7 +110,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         decoration: InputDecoration(
                           labelText: context.tr('auth.fullName'),
                           prefixIcon: const Icon(Icons.person_outline),
-                          border: const OutlineInputBorder(),
                         ),
                         validator: (v) => (v ?? '').trim().length < 3
                             ? context.tr('auth.nameRequired')
@@ -124,7 +123,6 @@ class _AuthScreenState extends State<AuthScreen> {
                         decoration: InputDecoration(
                           labelText: context.tr('auth.phone'),
                           prefixIcon: const Icon(Icons.phone_outlined),
-                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 14),
@@ -169,7 +167,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       decoration: InputDecoration(
                         labelText: context.tr('profile.email'),
                         prefixIcon: const Icon(Icons.mail_outline),
-                        border: const OutlineInputBorder(),
                       ),
                       validator: (v) {
                         final t = (v ?? '').trim();
@@ -186,7 +183,6 @@ class _AuthScreenState extends State<AuthScreen> {
                       decoration: InputDecoration(
                         labelText: context.tr('login.password'),
                         prefixIcon: const Icon(Icons.lock_outline),
-                        border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           icon: Icon(_obscure
                               ? Icons.visibility_outlined

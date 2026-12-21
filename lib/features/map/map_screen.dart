@@ -561,6 +561,14 @@ class _MapScreenState extends State<MapScreen> {
         if (showSuggestions)
           Card(
             margin: const EdgeInsets.only(top: 6),
+            color: const Color(0xFF101B30),
+            elevation: 8,
+            surfaceTintColor: Colors.transparent,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: Color(0x26FFFFFF)),
+            ),
             child: _suggestions(scheme, results),
           ),
       ],
@@ -604,6 +612,7 @@ class _MapScreenState extends State<MapScreen> {
                       .join(' • '),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFF9DA4BC)),
                 ),
                 onTap: () => _selectPlace(business),
               ),
@@ -633,6 +642,7 @@ class _MapScreenState extends State<MapScreen> {
                   place.detail,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(color: Color(0xFF9DA4BC)),
                 ),
                 onTap: () => _selectPlaceResult(place),
               ),
@@ -659,6 +669,7 @@ class _MapScreenState extends State<MapScreen> {
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
               fontWeight: FontWeight.bold,
               letterSpacing: 0.6,
+              color: const Color(0xFF9DA4BC),
             ),
       ),
     );

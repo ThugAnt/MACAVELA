@@ -145,8 +145,8 @@ class GlassContainer extends StatelessWidget {
   }
 }
 
-/// Alt naviqasiya üçün şüşə (glassmorphism) panel.
-/// Ölçü və düzülüş Material NavigationBar ilə eynidir (hündürlük 80).
+/// Alt naviqasiya üçün üzən şüşə (glassmorphism) kapsula.
+/// Ekranın kənarlarından boşluqla ayrılır və sistem naviqasiyasından yuxarıda durur.
 class GlassNavBar extends StatelessWidget {
   const GlassNavBar({
     super.key,
@@ -161,40 +161,49 @@ class GlassNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRect(
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-        child: Container(
-          height: 80,
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                Color(0xB30B1B2E), // tünd göy, yarı şəffaf
-                Color(0xE6071220),
-              ],
-            ),
-            border: Border.all(color: const Color(0x26FFFFFF), width: 1),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x66000000),
-                blurRadius: 24,
-                offset: Offset(0, -8),
-              ),
-            ],
-          ),
-          child: Row(
-            children: [
-              for (var i = 0; i < destinations.length; i++)
-                Expanded(
-                  child: _GlassNavItem(
-                    destination: destinations[i],
-                    selected: i == selectedIndex,
-                    onTap: () => onDestinationSelected(i),
-                  ),
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(34),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+            child: Container(
+              height: 68,
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(34),
+                gradient: const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xB30E2036), // tünd göy, yarı şəffaf
+                    Color(0xD9071220),
+                  ],
                 ),
-            ],
+                border: Border.all(color: const Color(0x33FFFFFF), width: 1),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x66000000),
+                    blurRadius: 24,
+                    offset: Offset(0, 10),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    Expanded(
+                      child: _GlassNavItem(
+                        destination: destinations[i],
+                        selected: i == selectedIndex,
+                        onTap: () => onDestinationSelected(i),
+                      ),
+                    ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -217,59 +226,63 @@ class _GlassNavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final icon =
         selected ? (destination.selectedIcon ?? destination.icon) : destination.icon;
-    final color = selected ? Colors.white : LuxuryColors.muted;
+    final color = selected ? Colors.white : const Color(0xB3FFFFFF);
 
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(28),
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOut,
-            width: 64,
-            height: 32,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              gradient: selected
-                  ? const LinearGradient(
-                      colors: [Color(0x592EE6D6), Color(0x1F2EE6D6)],
-                    )
-                  : null,
-              boxShadow: selected
-                  ? const [
-                      BoxShadow(
-                        color: Color(0x802EE6D6),
-                        blurRadius: 18,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
-            ),
-            child: IconTheme(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 220),
+        curve: Curves.easeOut,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(28),
+          gradient: selected
+              ? const LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x332EE6D6), Color(0x0D2EE6D6)],
+                )
+              : null,
+          border: Border.all(
+            color: selected ? const Color(0x40FFFFFF) : Colors.transparent,
+            width: 1,
+          ),
+          boxShadow: selected
+              ? const [
+                  BoxShadow(
+                    color: Color(0x4D2EE6D6),
+                    blurRadius: 16,
+                    spreadRadius: 0,
+                  ),
+                ]
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.max,
+          children: [
+            IconTheme(
               data: IconThemeData(
-                color: selected ? LuxuryColors.turquoise : LuxuryColors.muted,
-                size: 24,
+                color: selected ? Colors.white : const Color(0xCCFFFFFF),
+                size: 22,
               ),
               child: icon,
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            destination.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              color: color,
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+            const SizedBox(height: 2),
+            Text(
+              destination.label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                color: color,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

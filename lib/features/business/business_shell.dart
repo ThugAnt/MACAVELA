@@ -48,12 +48,10 @@ class _BusinessShellState extends State<BusinessShell> {
     ];
 
     return Scaffold(
-      backgroundColor: LuxuryColors.background,
+      backgroundColor: Colors.transparent,
       extendBody: _index == 0,
-      body: Container(
-        decoration: const BoxDecoration(gradient: LuxuryGradient.background),
-        child: IndexedStack(index: _index, children: pages),
-      ),
+      resizeToAvoidBottomInset: _index != 0,
+      body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: GlassNavBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),

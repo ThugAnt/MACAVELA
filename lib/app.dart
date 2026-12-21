@@ -22,10 +22,7 @@ class MacavelaApp extends StatelessWidget {
           theme: theme,
           darkTheme: theme,
           themeMode: ThemeMode.dark,
-          builder: (context, child) => Container(
-            decoration: const BoxDecoration(gradient: LuxuryGradient.background),
-            child: child,
-          ),
+          builder: (context, child) => LuxuryBackground(child: child!),
           home: const HomeGate(),
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
 import '../profile/manage_stores_screen.dart';
@@ -60,7 +61,8 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
 
     return Scaffold(
       appBar: AppBar(
@@ -83,10 +85,18 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(
-                  Api.errorText(snap.error!),
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: scheme.error),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.cloud_off_outlined,
+                        size: 44, color: scheme.error),
+                    const SizedBox(height: 12),
+                    Text(
+                      Api.errorText(snap.error!),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: scheme.error),
+                    ),
+                  ],
                 ),
               ),
             );
@@ -96,25 +106,36 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
           if (stores.isEmpty) {
             return Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: const EdgeInsets.all(28),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.storefront_outlined,
-                        size: 56, color: scheme.onSurfaceVariant),
-                    const SizedBox(height: 12),
+                    Container(
+                      width: 76,
+                      height: 76,
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Color(0x122EE6D6),
+                        border: Border.fromBorderSide(
+                          BorderSide(color: Color(0x332EE6D6)),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.storefront_outlined,
+                        size: 34,
+                        color: LuxuryColors.turquoise,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
                     Text(
                       context.tr('biz.noOwnedStores'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleMedium
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                      style: theme.textTheme.titleMedium,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 6),
                     Text(
                       context.tr('biz.noOwnedStoresHint'),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      style: theme.textTheme.bodySmall,
                       textAlign: TextAlign.center,
                     ),
                   ],
@@ -131,85 +152,156 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
           }
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 32),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
             children: [
               if (stores.length > 1) ...[
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-                  child: Text(
-                    context.tr('biz.selectStore'),
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
+                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.tr('biz.selectStore'),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0x1A2EE6D6),
+                          borderRadius:
+                              BorderRadius.circular(LuxuryRadii.pill),
+                          border: Border.all(color: const Color(0x332EE6D6)),
+                        ),
+                        child: Text(
+                          '${stores.length}',
+                          style: const TextStyle(
+                            color: LuxuryColors.turquoise,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
-              for (final store in stores)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    leading: _StoreThumb(url: store.photoUrl),
-                    title: Text(
-                      store.name,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: Text(
-                      store.address,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: Text(
-                        _typeLabel(context, store.displayCategory),
-                        style: TextStyle(
-                          color: scheme.onPrimaryContainer,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    onTap: () => _openStore(store),
-                  ),
-                ),
+              for (final store in stores) _storeCard(context, store),
             ],
           );
         },
       ),
     );
   }
+
+  Widget _storeCard(BuildContext context, AdminBusiness store) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+        color: const Color(0x0FFFFFFF),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => _openStore(store),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: LuxuryColors.cardBorder),
+            ),
+            child: Row(
+              children: [
+                _StoreThumb(url: store.photoUrl),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        store.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        store.address,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: scheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(LuxuryRadii.pill),
+                        ),
+                        child: Text(
+                          _typeLabel(context, store.displayCategory),
+                          style: TextStyle(
+                            color: scheme.onSecondaryContainer,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0x14FFFFFF),
+                  ),
+                  child: const Icon(
+                    Icons.chevron_right,
+                    size: 20,
+                    color: Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _StoreThumb extends StatelessWidget {
-  const _StoreThumb({required this.url, this.size = 48});
+  const _StoreThumb({required this.url});
 
   final String url;
-  final double size;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       child: Container(
-        width: size,
-        height: size,
+        width: 52,
+        height: 52,
         color: scheme.surfaceContainerHighest,
         child: url.isEmpty
-            ? Icon(Icons.storefront, color: scheme.primary)
+            ? const Icon(Icons.storefront, color: LuxuryColors.turquoise)
             : Image.network(
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) =>
-                    Icon(Icons.storefront, color: scheme.primary),
+                    const Icon(Icons.storefront, color: LuxuryColors.turquoise),
               ),
       ),
     );

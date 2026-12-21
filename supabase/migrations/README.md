@@ -16,6 +16,9 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 2. Sonra `20261218000001_security_hardening.sql` tətbiq olunur.
    Təkrar işə salmaq təhlükəsizdir.
 
+**Vəziyyət (2026-12-21):** hər iki migrasiya (`20261218000001_security_hardening`
+və `20261219000001_appeal_reply`) istehsal bazasına tətbiq olunub.
+
 ## Necə tətbiq etməli
 
 ### Variant A — GitHub Actions (tövsiyə olunur)
@@ -41,28 +44,16 @@ supabase db push
 [Supabase SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new) →
 `20261218000001_security_hardening.sql` mətnini yapışdır → Run.
 
-## Tətbiqdən sonra məcburi ayarlar
+## Tətbiqdən sonra məcburi ayarlar (hamısı 2026-12-21-də canlıda edilib)
 
-1. `public.app_secrets` cədvəlində `push_webhook_secret` dəyərini uzun
-   təsadüfi sətirlə əvəz edin:
-   ```sql
-   update public.app_secrets
-      set value = '<uzun-tesadufi-setir>'
-    where key = 'push_webhook_secret';
-   ```
-2. [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions) →
-   `PUSH_WEBHOOK_SECRET` = həmin sətir.
-3. [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions) →
-   `JWT_SECRET` = ən azı 32 simvol təsadüfi sətir.
-4. [send-push funksiyası](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/functions/send-push)
-   → "Verify JWT" söndürülmüş olsun (`x-webhook-secret` yoxlanır).
-5. Demo hesab `demo / demo1234` istehsal bazasında silinsin
-   ([SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new)):
-   ```sql
-   delete from public.guides where identifier = 'demo';
-   ```
-6. `public.profiles`-də ən azı bir admin hesabı olduğundan əmin olun
-   (admin təyin etmə səhifəsində göstərilib).
+1. `public.app_secrets.push_webhook_secret` uzun təsadüfi sətirlə əvəz olunub.
+2. `PUSH_WEBHOOK_SECRET` həmin sətirə bərabərdir.
+3. `JWT_SECRET` ən azı 32 simvoldur.
+4. [send-push funksiyasında](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/functions/send-push)
+   "Verify JWT" söndürülüb (`x-webhook-secret` yoxlanır).
+5. Demo hesab `demo / demo1234` istehsal bazasından silinib.
+6. `public.profiles`-də admin hesabı mövcuddur.
+7. Köhnə `api` Edge Function söndürülüb.
 
 ## Testlərin işə salınması
 

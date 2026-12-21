@@ -96,6 +96,13 @@ Ayrıca köhnə HTTP API (`supabase/functions/api`) və push funksiyası
   `debuggable="true"` silinir.
 - `network_security_config.xml` yalnız HTTPS-ə icazə verir.
 - Release APK `flutter build apk --release` ilə qurulur (debug deyil).
+- Release APK sabit release keystore ilə imzalanır: `ANDROID_KEYSTORE_BASE64`,
+  `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`
+  GitHub secret-lərindən götürülür. Secret yoxdursa build debug imzasına
+  keçmir, xəbərdarlıq edir (PR build-ləri üçün).
+- Firebase Android API açarı yalnız `az.macavela.macavela` paketi və release
+  sertifikatın SHA-1 barmaq izi ilə məhdudlaşdırılıb; 5 FCM xidmətindən
+  başqasına icazə yoxdur.
 
 ### Migrasiya / deploy
 - `supabase/migrations/20261218000001_security_hardening.sql` — idempotent,
@@ -154,58 +161,58 @@ aparılmadı. Paralellik üçün `for update` sətir kilidi və `pg_advisory_xac
 koddadır. Edge Functions (Deno) və Flutter tətbiqi bu mühitdə kompilyasiya
 olunmadı (Deno/Flutter quraşdırılmayıb).
 
-## 6. Qalan risklər / hələ edilməyənlər
+## 6. Canlı vəziyyət və qalan işlər (2026-12-21)
 
-- **HIGH:** Dəyişikliklər hələ Supabase istehsal bazasına tətbiq
-  olunmayıb. Migrasiya işlədilməyincə yuxarıdakı kritik problemlər canlıda qalır.
-- **HIGH:** `PUSH_WEBHOOK_SECRET` və `app_secrets.push_webhook_secret` hələ
-  placeholder-dır; `JWT_SECRET` dəyəri yoxlanılmalıdır.
-- **MEDIUM:** Demo hesab `demo / demo1234` istehsal bazasından silinməlidir.
+### Artıq canlıda tətbiq olunub
+- Bütün migrasiyalar (`20261218000001_security_hardening`,
+  `20261219000001_appeal_reply`) istehsal bazasındadır; bütün cədvəllərdə
+  RLS və trigger-lər aktivdir.
+- `app_secrets.push_webhook_secret` və `PUSH_WEBHOOK_SECRET` eyni uzun
+  təsadüfi dəyərlə əvəz olunub; `send-push` secret olmadan 401 qaytarır.
+- Demo hesab istehsal bazasından silinib.
+- Köhnə `api` Edge Function söndürülüb (404).
+- Repo tarixçəsindəki Firebase Android API açarı (`AIza...HMOE`) silinib.
+  Əvəzinə yalnız FCM üçün 5 xidmətə açıq yeni açar yaradılıb. Yeni APK
+  bu açarla qurulub (run 180) və sabit release keystore ilə imzalanır.
+  Yeni açar `az.macavela.macavela` paketi + release sertifikatın SHA-1
+  barmaq izi ilə məhdudlaşdırılıb.
+- `supabase/run_all_fix.sql` və `supabase/security_fix.sql` fayllarındakı
+  PL/pgSQL `100%-dən` xətası `100%%-dən` ilə düzəldilib.
+
+### Hələ qalan (yeni funksiya tələb edir, bu auditin əhatəsindən kənar)
 - **MEDIUM:** Şifrə bərpası axını yoxdur; Supabase Auth-un e-poçt bərpası
   üçün deep link/ekran əlavə edilməlidir.
-- **MEDIUM:** Edge Function rate limit yaddaşdaddır (soyuq başlamada sıfırlanır);
-  çox-instanslı mühit üçün DB əsaslı limit tövsiyə olunur.
+- **MEDIUM:** Edge Function rate limit yaddaşdaddır (soyuq başlamada sıfırlanır).
+  `api` funksiyası söndürüldüyü üçün hazırda təsiri yoxdur.
 - **MEDIUM:** QR/çek yalnız bələdçi tərəfindən yüklənən sübutdur; POS
   inteqrasiyası olmadığı üçün mağaza sahibinin əl təsdiqi ilə ayrılır.
-  Bu, app-da "demo/əlçatan" kimi göstərilməlidir.
-- **LOW:** `supabase/functions/api` köhnə HTTP qatıdır; mobil tətbiq ondan
-  istifadə etmir. İstehsalda istifadə olunmursa, funksiya söndürülməlidir.
-- **HIGH:** `google-services.json` repo-dan silindi və `.gitignore`-a əlavə
-  olundu. Köhnə commit-lərdə qalan açıq Firebase API açarı ləğv edilməli və
-  Android paketi (`az.macavela.macavela`) + SHA-1 ilə məhdudlaşdırılmalıdır.
-  Build workflow açarı `GOOGLE_SERVICES_JSON` secret-indən götürür.
-- **LOW:** `supabase/run_all_fix.sql` faylındakı `approve_transaction`
-  funksiyasında `100%-dən` mətni PL/pgSQL-də `%%` olmalıdır; migrasiya bu
-  funksiyanı düzgün versiya ilə əvəz edir.
+- **LOW:** Firebase-in avtomatik yaratdığı "Browser key" hələ də mövcuddur.
+  Tətbiq ondan istifadə etmir, amma açarın `apiTargets` siyahısı genişdir.
+  İstifadə olunmursa, Google Cloud Console → API Keys-dən silinə bilər.
+- **LOW:** `supabase/functions/api` faylı repoda qalır (istehsalda söndürülüb).
+- **LOW:** Flutter/Deno kodu bu mühitdə kompilyasiya olunmadı; APK GitHub
+  Actions-da qurulur, real cihazda push testi istifadəçi tərəfindən edilməlidir.
 
-## 7. Manual addımlar (istifadəçi üçün)
+## 7. İstifadəçi üçün qalan addımlar
 
-1. `supabase/migrations/20261218000001_security_hardening.sql`-i tətbiq edin:
-   [GitHub Actions secrets](https://github.com/ThugAnt/MACAVELA/settings/secrets/actions)-ə
-   əvvəlcə `SUPABASE_DB_URL` əlavə edin
-   ([Supabase Database](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/database)),
-   sonra [Supabase Migrations workflow](https://github.com/ThugAnt/MACAVELA/actions/workflows/supabase-migrate.yml)-u
-   işə salın, və ya `supabase db push` edin.
-2. `app_secrets.push_webhook_secret`
-   ([SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new))
-   və `PUSH_WEBHOOK_SECRET`-i
-   ([Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions))
-   eyni uzun təsadüfi sətirlə əvəz edin.
-3. `JWT_SECRET`-in ən azı 32 simvol olduğunu yoxlayın
-   ([Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions)).
-4. [send-push funksiyasında](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/functions/send-push)
-   Verify JWT söndürülmüş olsun.
-5. Demo hesabı silin
-   ([SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new)).
-6. APK-nı yenidən qurun
-   ([Build APK workflow](https://github.com/ThugAnt/MACAVELA/actions/workflows/build-apk.yml)).
-7. Testləri lokal olaraq işə salın (yuxarıdakı əmr).
+1. Yeni imzalı APK-nı [Build APK workflow](https://github.com/ThugAnt/MACAVELA/actions/workflows/build-apk.yml)-un
+   son işindən yükləyib quraşdırın (imza dəyişdiyi üçün köhnəni silmək lazım ola bilər).
+   Push bildirişini real cihazda yoxlayın.
+2. İş bitəndən sonra `freebuff-temp` service account-u Google Cloud IAM-dan silin
+   və Freebuff → Settings → Project settings → Secrets-dən
+   `FIREBASE_SERVICE_ACCOUNT_JSON` dəyərini çıxarın.
+3. Release keystore-u itirməyin: o, GitHub Actions secret-lərindədir
+   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+   `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`). Bu secret-lər silinsə,
+   tətbiqin yeni versiyasını eyni imza ilə buraxmaq mümkün olmayacaq.
+4. İstəyə bağlı: istifadə olunmayan "Browser key"-i Google Cloud Console-dan silin.
 
 ## 8. Təhlükəsizlik balı
 
-**7 / 10** — kod və migrasiya səviyyəsində kritik IDOR, balans manipulyasiyası,
-rol eskalasiyası və çek təkrarı problemləri bağlanıb və 43 avtomatik test
-keçib. Bal 10 deyil, çünki: (a) migrasiya istehsal bazasına tətbiq
-olunmayıb, (b) secret-lər dəyişdirilməyib, (c) Flutter/Deno kompilyasiyası
-və real cihaz testi aparılmayıb, (d) şifrə bərpası və POS əsaslı
-doğrulama hələ yoxdur.
+**8 / 10** — kritik IDOR, balans manipulyasiyası, rol eskalasiyası, çek
+təkrarı, sızmış Firebase açarı və açıq `send-push` webhook-u həm kodda, həm
+də istehsalda bağlanıb; 43 avtomatik test keçib; APK sabit keystore ilə
+imzalanır və Firebase açarı paket + SHA-1 ilə məhdudlaşdırılıb. Bal 10 deyil,
+çünki: (a) şifrə bərpası axını yoxdur, (b) POS əsaslı çek doğrulaması yoxdur,
+(c) Flutter/Deno kompilyasiyası və real cihaz push testi bu mühitdə
+aparılmayıb.

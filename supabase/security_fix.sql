@@ -312,7 +312,7 @@ begin
     v_commission := round(v_percent * 100)::bigint;
   else
     if v_percent > 100 then
-      raise exception 'Komissiya faizi 100%-dən böyük ola bilməz';
+      raise exception 'Komissiya faizi 100%%-dən böyük ola bilməz';
     end if;
     v_commission := round(v_eligible * v_percent)::bigint;
   end if;

@@ -40,18 +40,16 @@ sorğuları göndərir.
 ## Təhlükəsizlik düzəlişləri
 
 `run_all_fix.sql`-dən sonra `supabase/migrations/20261218000001_security_hardening.sql`
-faylını tətbiq et. Təlimat: `supabase/migrations/README.md`.
+tətbiq olunur. Təlimat: `supabase/migrations/README.md`.
 Tam audit hesabatı: `docs/SECURITY_AUDIT.md`.
 
-Tətbiqdən sonra məcburi ayarlar:
+**Vəziyyət (2026-12-21):** migrasiyalar istehsal bazasına tətbiq olunub.
+`push_webhook_secret` / `PUSH_WEBHOOK_SECRET` dəyişdirilib, `JWT_SECRET`
+32+ simvoldur, demo hesab silinib, köhnə `api` Edge Function söndürülüb
+(404). Yeni APK sabit release keystore ilə imzalanır.
 
-1. `app_secrets` cədvəlindəki `push_webhook_secret` dəyərini uzun təsadüfi sətirlə əvəz et.
-2. [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions) →
-   `PUSH_WEBHOOK_SECRET` = həmin sətir.
-3. `api` funksiyası üçün `JWT_SECRET` ən azı 32 simvol olmalıdır:
-   [Edge Function secrets](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/settings/functions).
-4. Demo hesabı (`demo / demo1234`) istehsal bazasından sil
-   ([SQL Editor](https://supabase.com/dashboard/project/bxbitbjvwzozhqkspcxi/sql/new)).
+Qayda: `100%-dən` əvəzinə PL/pgSQL-də `100%%-dən` yazılır
+(`run_all_fix.sql` və `security_fix.sql` düzəldilib).
 
 Testlər: `node supabase/tests/security_test.mjs` (PGlite tələb edir;
 təlimat `supabase/migrations/README.md`-dədir).

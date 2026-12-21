@@ -37,15 +37,14 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _requestExtension(BuildContext context, GuideInfo me) async {
     final name = me.fullName.trim().isNotEmpty
         ? me.fullName.trim()
-        : (me.email.isEmpty ? 'İstifadəçi' : me.email);
+        : (me.email.isEmpty ? context.tr('common.user') : me.email);
     try {
       await Api.requestValidityExtension(fullName: name);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '"$name" adlı istifadəçi +1 illik bələdçilik tələb edir. '
-            'Sorğu adminə göndərildi.',
+            context.tr('profile.extensionSent', {'name': name}),
           ),
         ),
       );
@@ -88,9 +87,8 @@ class ProfileScreen extends StatelessWidget {
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     Text(
-                      isAdmin
-                          ? 'Server administrator hesabı'
-                          : 'Server hesabı ilə daxil olunub',
+                      context.tr(
+                          isAdmin ? 'profile.adminNote' : 'profile.guideNote'),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
@@ -194,13 +192,11 @@ class ProfileScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: Icon(Icons.people_alt_outlined, color: scheme.primary),
-                title: const Text(
-                  'İstifadəçiləri idarə et',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                title: Text(
+                  context.tr('admin.manageUsers'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text(
-                  'Hesabı dondur, hesabı sil, məlumatlara bax',
-                ),
+                subtitle: Text(context.tr('admin.manageUsersHint')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -215,13 +211,11 @@ class ProfileScreen extends StatelessWidget {
             Card(
               child: ListTile(
                 leading: Icon(Icons.storefront_outlined, color: scheme.primary),
-                title: const Text(
-                  'Mağazaları idarə et',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                title: Text(
+                  context.tr('admin.manageStores'),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: const Text(
-                  'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
-                ),
+                subtitle: Text(context.tr('admin.manageStoresHint')),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () {
                   Navigator.of(context).push(
@@ -287,14 +281,16 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
       await widget.onRefreshMe();
       if (!mounted) return;
       final label = switch (role) {
-        'business' => 'Mağaza sahibi',
-        'admin' => 'Admin',
-        _ => 'Bələdçi',
+        'business' => context.tr('role.business'),
+        'admin' => context.tr('role.admin'),
+        _ => context.tr('profile.guide'),
       };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved ? 'Hesab $label kimi təsdiqləndi.' : 'Hesab rədd edildi.',
+            approved
+                ? context.tr('admin.accountApproved', {'role': label})
+                : context.tr('admin.accountRejected'),
           ),
         ),
       );
@@ -325,20 +321,19 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Hesab sorğuları',
+                    context.tr('admin.accountRequests'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
             Text(
-              'Qeydiyyatdan keçən istifadəçilər. Qəbul edilən hesab tətbiqin '
-              'bütün bölmələrini istifadəçi hüquqları ilə açır.',
+              context.tr('admin.accountRequestsHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -346,8 +341,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Hesab sorğularını idarə etmək üçün serverdən admin '
-                  'hüququna malik hesabla daxil olun.',
+                  context.tr('admin.accountRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -374,7 +368,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
                   if (items.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Yeni hesab sorğusu yoxdur.'),
+                      child: Text(context.tr('admin.noAccountRequests')),
                     );
                   }
                   return Column(
@@ -435,7 +429,8 @@ class _RequestTile extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text(
-                      'Qeydiyyat: ${request.roleLabel}',
+                      context.tr('admin.regRole',
+                          {'role': request.roleLabel}),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (request.phone.isNotEmpty)
@@ -483,23 +478,23 @@ class _RequestTile extends StatelessWidget {
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('guide'),
                   icon: const Icon(Icons.travel_explore, size: 18),
-                  label: const Text('Bələdçi kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveGuide')),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('business'),
                   icon: const Icon(Icons.storefront_outlined, size: 18),
-                  label: const Text('Mağaza sahibi kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveBusiness')),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('admin'),
                   icon:
                       const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                  label: const Text('Admin kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveAdmin')),
                 ),
                 OutlinedButton.icon(
                   onPressed: onReject,
                   icon: const Icon(Icons.close, size: 18),
-                  label: const Text('Rədd et'),
+                  label: Text(context.tr('common.reject')),
                 ),
               ],
             ),
@@ -533,9 +528,9 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved
-                ? 'İkinci mağaza icazəsi verildi.'
-                : 'Mağaza sorğusu rədd edildi.',
+            context.tr(approved
+                ? 'admin.storeApproved'
+                : 'admin.storeRejected'),
           ),
         ),
       );
@@ -564,22 +559,21 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
               children: [
                 Icon(Icons.add_business_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Mağaza sorğuları',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    context.tr('admin.storeRequests'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
             Text(
-              'Mağaza sahibləri ikinci mağaza üçün icazə istəyir. '
-              'Təsdiqdən sonra bir mağaza yaratmaq hüququ açılır.',
+              context.tr('admin.storeRequestsHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -587,8 +581,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Mağaza sorğularını görmək üçün server admin girişi '
-                  'tələb olunur (Supabase).',
+                  context.tr('admin.storeRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               )
@@ -613,9 +606,9 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                   }
                   final items = snap.data ?? const <StoreRequest>[];
                   if (items.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Gözləyən mağaza sorğusu yoxdur.'),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(context.tr('admin.noStoreRequests')),
                     );
                   }
                   return Column(
@@ -653,7 +646,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                                           ? null
                                           : () => _decide(request, true),
                                       icon: const Icon(Icons.check, size: 18),
-                                      label: const Text('Təsdiq et'),
+                                      label: Text(context.tr('common.approve')),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -663,7 +656,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                                           ? null
                                           : () => _decide(request, false),
                                       icon: const Icon(Icons.close, size: 18),
-                                      label: const Text('Rədd et'),
+                                      label: Text(context.tr('common.reject')),
                                     ),
                                   ),
                                 ],
@@ -795,7 +788,7 @@ class _IdentityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _CardLine(
-                      label: 'Status',
+                      label: context.tr('receipt.status'),
                       value: me.verificationLabel,
                       labelColor: muted,
                       valueColor: verified
@@ -882,7 +875,7 @@ class _IdentityCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Sorğu adminə göndərilir; təsdiqdən sonra 1 il əlavə olunur.',
+                  context.tr('profile.extendRequestNote'),
                   style: TextStyle(color: muted, fontSize: 11),
                 ),
               ],
@@ -918,9 +911,9 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved
-                ? 'Bələdçilik müddəti 1 il uzadıldı.'
-                : 'Uzatma sorğusu rədd edildi.',
+            context.tr(approved
+                ? 'admin.extensionApproved'
+                : 'admin.extensionRejected'),
           ),
         ),
       );
@@ -949,14 +942,14 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
               children: [
                 Icon(Icons.event_repeat, color: scheme.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Bələdçilik uzatma sorğuları',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    context.tr('admin.extensionRequests'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -966,8 +959,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Uzatma sorğularını görmək üçün server admin girişi '
-                  'tələb olunur (Supabase).',
+                  context.tr('admin.extensionRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               )
@@ -992,9 +984,9 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                   }
                   final items = snap.data ?? const <ExtensionRequest>[];
                   if (items.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Gözləyən uzatma sorğusu yoxdur.'),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(context.tr('admin.noExtensionRequests')),
                     );
                   }
                   return Column(
@@ -1025,7 +1017,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                                           ? null
                                           : () => _decide(request, true),
                                       icon: const Icon(Icons.check, size: 18),
-                                      label: const Text('Təsdiq et'),
+                                      label: Text(context.tr('common.approve')),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1035,7 +1027,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                                           ? null
                                           : () => _decide(request, false),
                                       icon: const Icon(Icons.close, size: 18),
-                                      label: const Text('Rədd et'),
+                                      label: Text(context.tr('common.reject')),
                                     ),
                                   ),
                                 ],

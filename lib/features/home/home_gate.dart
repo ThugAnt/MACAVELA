@@ -136,17 +136,15 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
 
         if (me.deleted) {
           return _BlockedAccountScreen(
-            title: 'Hesab silinib',
-            message: 'Sizin hesabınız admin tərəfindən silinib. Tətbiqdən '
-                'istifadə mümkün deyil.',
+            title: context.tr('home.accountDeleted'),
+            message: context.tr('home.accountDeletedBody'),
             onRetry: _checkStatus,
           );
         }
         if (me.frozen) {
           return _BlockedAccountScreen(
-            title: 'Hesabınız admin tərəfindən dondurulub',
-            message: 'Hesabınız admin tərəfindən dondurulub. Hesab açılana '
-                'qədər tətbiqdən istifadə mümkün deyil.',
+            title: context.tr('home.accountFrozen'),
+            message: context.tr('home.accountFrozenBody'),
             onRetry: _checkStatus,
           );
         }
@@ -285,7 +283,7 @@ class _BlockedAccountScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => onRetry!(),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Yenilə'),
+                    label: Text(context.tr('common.refresh')),
                   ),
                 ),
               FilledButton.tonal(
@@ -326,7 +324,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  rejected ? 'Hesab rədd edilib' : 'Hesab təsdiqi gözləyir',
+                  context.tr(rejected ? 'home.rejected' : 'home.pending'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
@@ -335,9 +333,8 @@ class _PendingApprovalScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  rejected
-                      ? 'Hesab sorğunuz rədd edilib. Administratorla əlaqə saxlayın.'
-                      : 'Hesabınız yaradılıb. Administrator təsdiqindən sonra tətbiqin bütün bölmələri açılacaq.',
+                  context.tr(
+                      rejected ? 'home.rejectedBody' : 'home.pendingBody'),
                   textAlign: TextAlign.center,
                 ),
                 if (me.fullName.isNotEmpty) ...[
@@ -352,7 +349,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRefresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Yenilə'),
+                  label: Text(context.tr('common.refresh')),
                 ),
                 const SizedBox(height: 6),
                 TextButton(
@@ -387,10 +384,11 @@ class _ErrorScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 20),
-              FilledButton(onPressed: onRetry, child: const Text('Yenidən')),
+              FilledButton(
+                  onPressed: onRetry, child: Text(context.tr('common.retry'))),
               TextButton(
                 onPressed: () => logoutWithConfirm(context),
-                child: const Text('Çıxış'),
+                child: Text(context.tr('profile.logout')),
               ),
             ],
           ),

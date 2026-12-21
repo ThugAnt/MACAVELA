@@ -99,12 +99,12 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Xəritə görüntüsü təyin et',
+              context.tr('add.pinTitle'),
               style: Theme.of(sheetContext).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
-              'Mağaza xəritədə bu stikerlə görünəcək.',
+              context.tr('add.pinHint'),
               style: Theme.of(sheetContext).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
@@ -185,11 +185,11 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
         linkToOwner: widget.ownerMode,
       );
       if (row == null) {
-        throw Exception('Server mağazanı qəbul etmədi.');
+        throw Exception(context.tr('add.serverRejected'));
       }
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Mağaza serverə yazıldı.')),
+        SnackBar(content: Text(context.tr('add.saved'))),
       );
       Navigator.of(context).pop(true);
     } catch (error) {
@@ -197,7 +197,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Mağaza serverə yazılmadı: $error'),
+          content: Text(
+              context.tr('add.saveFailed', {'error': '$error'})),
           duration: const Duration(seconds: 8),
         ),
       );
@@ -233,11 +234,11 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Xəritə görüntüsü təyin et',
+                  context.tr('add.pinTitle'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 Text(
-                  style.label,
+                  context.tr('cat.${style.key}'),
                   style: Theme.of(context)
                       .textTheme
                       .bodyLarge
@@ -280,8 +281,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Əlavə etdiyiniz mağaza və şəkillər bütün '
-                        'istifadəçilərə görünür.',
+                        context.tr('add.visibilityNote'),
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
@@ -304,18 +304,16 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
               initialValue: _category,
-              decoration: const InputDecoration(
-                labelText: 'Kateqoriya',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.category'),
+                border: const OutlineInputBorder(),
               ),
-              items: const [
-                DropdownMenuItem(value: 'restaurant', child: Text('Restoran')),
-                DropdownMenuItem(value: 'pub', child: Text('Pub / bar')),
-                DropdownMenuItem(value: 'cafe', child: Text('Kafe')),
-                DropdownMenuItem(value: 'shop', child: Text('Mağaza')),
-                DropdownMenuItem(value: 'souvenir', child: Text('Suvenir')),
-                DropdownMenuItem(value: 'transport', child: Text('Nəqliyyat')),
-                DropdownMenuItem(value: 'other', child: Text('Digər')),
+              items: [
+                for (final style in kMapPinStyles)
+                  DropdownMenuItem(
+                    value: style.key,
+                    child: Text(context.tr('cat.${style.key}')),
+                  ),
               ],
               onChanged: (value) {
                 if (value != null) {
@@ -372,7 +370,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
             ],
             const SizedBox(height: 12),
             ImagePickerField(
-              label: 'Mağaza şəkli',
+              label: context.tr('add.coverShort'),
               onChanged: (url) => _coverUrl = url,
             ),
             const SizedBox(height: 20),
@@ -502,7 +500,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
                       const SizedBox(height: 10),
                       ImagePickerField(
                         compact: true,
-                        label: 'Məhsul şəkli',
+                        label: context.tr('add.productImageShort'),
                         initialUrl: _products[i].imageUrl,
                         onChanged: (url) => _products[i].imageUrl = url,
                       ),
@@ -569,7 +567,7 @@ class _PinCatalogTile extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             Text(
-              style.label,
+              context.tr('cat.${style.key}'),
               textAlign: TextAlign.center,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,

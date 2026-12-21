@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/supabase_api.dart';
 
 /// Qalereyadan şəkil seçib Supabase-ə yükləyən sahə.
@@ -10,7 +11,7 @@ import '../../data/supabase_api.dart';
 class ImagePickerField extends StatefulWidget {
   const ImagePickerField({
     super.key,
-    this.label = 'Şəkil əlavə et',
+    this.label = '',
     this.initialUrl = '',
     required this.onChanged,
     this.compact = false,
@@ -57,10 +58,8 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
       if (url == null || url.isEmpty) {
         setState(() => _busy = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Şəkil yükləmək üçün server admin hesabı ilə daxil olun.',
-            ),
+          SnackBar(
+            content: Text(context.tr('image.adminOnly')),
           ),
         );
         return;
@@ -121,7 +120,7 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
             child: OutlinedButton.icon(
               onPressed: _busy ? null : _pick,
               icon: const Icon(Icons.photo_library_outlined, size: 18),
-              label: const Text('Şəkil əlavə et'),
+              label: Text(context.tr('common.photoAdd')),
             ),
           ),
         ],
@@ -143,21 +142,24 @@ class _ImagePickerFieldState extends State<ImagePickerField> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  widget.label,
+                  widget.label.isEmpty
+                      ? context.tr('common.photoAdd')
+                      : widget.label,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   _url.isEmpty
-                      ? 'Şəkil seçilməyib.'
-                      : 'Şəkil əlavə olunub.',
+                      ? context.tr('image.none')
+                      : context.tr('image.added'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 6),
                 OutlinedButton.icon(
                   onPressed: _busy ? null : _pick,
                   icon: const Icon(Icons.photo_library_outlined, size: 18),
-                  label: Text(_url.isEmpty ? 'Şəkil əlavə et' : 'Şəkli dəyiş'),
+                  label: Text(context.tr(
+                      _url.isEmpty ? 'common.photoAdd' : 'image.change')),
                 ),
               ],
             ),

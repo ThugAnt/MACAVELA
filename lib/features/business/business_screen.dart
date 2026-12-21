@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/receipt_request.dart';
@@ -59,7 +60,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
 
   Future<void> _addStore(List<Biz> stores, int slots) async {
     if (stores.length >= slots) {
-      _toast('1 mağaza limitiniz var. Ayarlardan adminə sorğu göndərin.');
+      _toast(context.tr('biz.limit'));
       return;
     }
     final added = await Navigator.of(context).push<bool>(
@@ -77,20 +78,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Mağazanı sil'),
+        title: Text(context.tr('biz.deleteStore')),
         content: Text(
-          '${biz.name} silinsin? Mağaza və məhsulları istifadəçilərə '
-          'görünməyəcək. Yenidən mağaza yaratmaq üçün adminə sorğu '
-          'göndərməlisiniz.',
+          context.tr('biz.deleteStoreConfirm', {'name': biz.name}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sil'),
+            child: Text(context.tr('common.delete')),
           ),
         ],
       ),
@@ -98,7 +97,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     if (ok != true) return;
     try {
       await Api.deleteOwnBusiness(biz.id);
-      _toast('Mağaza silindi.');
+      _toast(context.tr('biz.storeDeleted'));
       _reload();
     } catch (e) {
       _toast(Api.errorText(e));
@@ -116,49 +115,50 @@ class _BusinessScreenState extends State<BusinessScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Təsdiqlə'),
+        title: Text(context.tr('common.confirm')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Bələdçinin yazdığı məbləğ: ${moneyText(t.gross)}'),
+            Text(context.tr('biz.guideAmount',
+                {'amount': moneyText(t.gross)})),
             const SizedBox(height: 12),
             TextField(
               controller: controller,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Hesaba alınan məbləğ (AZN)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('biz.creditedAmount'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
-            const Text(
-              'Komissiya serverdə hesablanır.',
-              style: TextStyle(fontSize: 12),
+            Text(
+              context.tr('biz.commissionNote'),
+              style: const TextStyle(fontSize: 12),
             ),
           ],
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ləğv et')),
+              child: Text(context.tr('common.cancel'))),
           FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Təsdiqlə')),
+              child: Text(context.tr('common.confirm'))),
         ],
       ),
     );
     if (ok != true) return;
     final amount = double.tryParse(controller.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
-      _toast('Məbləği düzgün yazın.');
+      _toast(context.tr('common.invalidAmount'));
       return;
     }
     setState(() => _busy = true);
     try {
       await Api.approve(t.id, amount);
-      _toast('Əməliyyat təsdiqləndi.');
+      _toast(context.tr('biz.txnApproved'));
       _reload();
     } catch (e) {
       _toast(Api.errorText(e));
@@ -172,24 +172,24 @@ class _BusinessScreenState extends State<BusinessScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Rədd et'),
+        title: Text(context.tr('common.reject')),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Səbəb (məcburidir)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.tr('admin.reasonRequired'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ləğv et')),
+              child: Text(context.tr('common.cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Rədd et'),
+            child: Text(context.tr('common.reject')),
           ),
         ],
       ),
@@ -197,13 +197,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
     if (ok != true) return;
     final reason = controller.text.trim();
     if (reason.isEmpty) {
-      _toast('Səbəbi yazın.');
+      _toast(context.tr('admin.reasonEmpty'));
       return;
     }
     setState(() => _busy = true);
     try {
       await Api.reject(t.id, reason);
-      _toast('Əməliyyat rədd edildi.');
+      _toast(context.tr('biz.txnRejected'));
       _reload();
     } catch (e) {
       _toast(Api.errorText(e));
@@ -216,7 +216,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     setState(() => _busy = true);
     try {
       await ReceiptRequestsApi.approve(r.id);
-      _toast('Çek təsdiqləndi. Ödənişi gün sonuna qədər edin.');
+      _toast(context.tr('biz.receiptApproved'));
       _reload();
     } catch (e) {
       _toast(ReceiptRequestsApi.errorText(e));
@@ -230,24 +230,24 @@ class _BusinessScreenState extends State<BusinessScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Çeki rədd et'),
+        title: Text(context.tr('admin.rejectReceiptTitle')),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Səbəb (məcburidir)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.tr('admin.reasonRequired'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Ləğv et')),
+              child: Text(context.tr('common.cancel'))),
           FilledButton(
             style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(ctx).colorScheme.error),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Rədd et'),
+            child: Text(context.tr('common.reject')),
           ),
         ],
       ),
@@ -255,13 +255,13 @@ class _BusinessScreenState extends State<BusinessScreen> {
     if (ok != true) return;
     final reason = controller.text.trim();
     if (reason.isEmpty) {
-      _toast('Səbəbi yazın.');
+      _toast(context.tr('admin.reasonEmpty'));
       return;
     }
     setState(() => _busy = true);
     try {
       await ReceiptRequestsApi.reject(r.id, reason);
-      _toast('Çek rədd edildi.');
+      _toast(context.tr('admin.receiptRejected'));
       _reload();
     } catch (e) {
       _toast(ReceiptRequestsApi.errorText(e));
@@ -274,7 +274,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     setState(() => _busy = true);
     try {
       await ReceiptRequestsApi.markPaid(r.id);
-      _toast('Ödəniş qeyd olundu. Bələdçi "Aldım" düyməsini basmalıdır.');
+      _toast(context.tr('biz.paymentMarked'));
       _reload();
     } catch (e) {
       _toast(ReceiptRequestsApi.errorText(e));
@@ -287,7 +287,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Çeklər'),
+        title: Text(context.tr('receipts.header')),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
@@ -309,7 +309,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                         textAlign: TextAlign.center),
                     const SizedBox(height: 16),
                     FilledButton(
-                        onPressed: _reload, child: const Text('Yenidən')),
+                        onPressed: _reload,
+                        child: Text(context.tr('common.retry'))),
                   ],
                 ),
               ),
@@ -337,14 +338,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
                           child: Column(
                             children: [
                               if (items.isEmpty)
-                                const Padding(
-                                  padding: EdgeInsets.all(16),
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
                                   child: Align(
                                     alignment: Alignment.centerLeft,
-                                    child: Text(
-                                      'Mağazanız yoxdur. İlk mağazanızı əlavə '
-                                      'edin.',
-                                    ),
+                                    child: Text(context.tr('biz.noStores')),
                                   ),
                                 )
                               else
@@ -356,7 +354,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                                       '${biz.categoryLabel} · ${biz.address}',
                                     ),
                                     trailing: IconButton(
-                                      tooltip: 'Mağazanı sil',
+                                      tooltip: context.tr('biz.deleteStore'),
                                       onPressed: () => _deleteStore(biz),
                                       icon: const Icon(
                                         Icons.delete_outline,
@@ -373,9 +371,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                                           onPressed: () =>
                                               _addStore(items, slots),
                                           icon: const Icon(Icons.add),
-                                          label: const Text(
-                                            'Mağaza əlavə et',
-                                          ),
+                                          label: Text(
+                                              context.tr('add.title')),
                                         ),
                                       )
                                     : SizedBox(
@@ -385,10 +382,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                                           icon: const Icon(
                                             Icons.send_outlined,
                                           ),
-                                          label: const Text(
-                                            'İkinci mağaza üçün ayarlardan '
-                                            'adminə müraciət et',
-                                          ),
+                                          label: Text(
+                                              context.tr('biz.secondStoreAsk')),
                                         ),
                                       ),
                               ),
@@ -418,7 +413,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Çek sorğuları (${waiting.length})',
+                          context.tr('biz.receiptRequests',
+                              {'count': '${waiting.length}'}),
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -430,7 +426,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                             child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Text(
-                                'Xatırlatma: $overdue çekin ödənişi gecikir.',
+                                context.tr('biz.overdueNote',
+                                    {'count': '$overdue'}),
                                 style: TextStyle(
                                   color: Theme.of(context)
                                       .colorScheme
@@ -442,9 +439,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
                           ),
                         const SizedBox(height: 6),
                         if (waiting.isEmpty)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 10),
-                            child: Text('Gözləyən çek sorğusu yoxdur.'),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(context.tr('admin.noReceiptRequests')),
                           )
                         else
                           for (final req in waiting)
@@ -468,16 +465,18 @@ class _BusinessScreenState extends State<BusinessScreen> {
                     );
                   },
                 ),
-                Text('Təsdiq gözləyən sorğular (${pending.length})',
+                Text(
+                    context.tr('biz.pendingTxns',
+                        {'count': '${pending.length}'}),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 if (pending.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Gözləyən sorğu yoxdur.'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(context.tr('biz.noPendingTxns')),
                   )
                 else
                   for (final t in pending)
@@ -487,16 +486,16 @@ class _BusinessScreenState extends State<BusinessScreen> {
                       onReject: () => _reject(t),
                     ),
                 const SizedBox(height: 24),
-                Text('Keçmiş əməliyyatlar',
+                Text(context.tr('biz.history'),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 8),
                 if (history.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Text('Tarixçə boşdur.'),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(context.tr('biz.historyEmpty')),
                   )
                 else
                   for (final t in history.take(40))
@@ -511,8 +510,9 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ? const Color(0xFF2F9E44)
                               : const Color(0xFFC92A2A),
                         ),
-                        title:
-                            Text(t.guideName.isEmpty ? 'Bələdçi' : t.guideName),
+                        title: Text(t.guideName.isEmpty
+                            ? context.tr('profile.guide')
+                            : t.guideName),
                         subtitle: Text(
                           '${dateText(t.createdAt)} · ${t.statusLabel}'
                           '${t.rejectReason.isEmpty ? '' : ' · ${t.rejectReason}'}',
@@ -550,15 +550,20 @@ class _PendingCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              txn.guideName.isEmpty ? 'Bələdçi' : txn.guideName,
+              txn.guideName.isEmpty
+                  ? context.tr('profile.guide')
+                  : txn.guideName,
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             if (txn.guideCode.isNotEmpty)
-              Text('Kod: ${txn.guideCode}',
+              Text(context.tr('biz.code', {'code': txn.guideCode}),
                   style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 6),
-            Text('Məbləğ: ${moneyText(txn.gross)}'),
-            if (txn.receiptRef.isNotEmpty) Text('Qəbz: ${txn.receiptRef}'),
+            Text(context.tr('biz.amount',
+                {'amount': moneyText(txn.gross)})),
+            if (txn.receiptRef.isNotEmpty)
+              Text(context.tr('biz.receiptRef',
+                  {'ref': txn.receiptRef})),
             Text(dateText(txn.createdAt),
                 style: Theme.of(context).textTheme.bodySmall),
             const SizedBox(height: 8),
@@ -568,12 +573,12 @@ class _PendingCard extends StatelessWidget {
                 TextButton(
                   onPressed: onReject,
                   style: TextButton.styleFrom(foregroundColor: Colors.red[700]),
-                  child: const Text('Rədd et'),
+                  child: Text(context.tr('common.reject')),
                 ),
                 const SizedBox(width: 6),
                 FilledButton(
                   onPressed: onApprove,
-                  child: const Text('Təsdiqlə'),
+                  child: Text(context.tr('common.confirm')),
                 ),
               ],
             ),
@@ -638,17 +643,19 @@ class _ReceiptRequestCard extends StatelessWidget {
           children: [
             if (request.isRejected && request.rejectReason.isNotEmpty)
               Text(
-                'Səbəb: ${request.rejectReason}',
+                context.tr('requests.reason',
+                    {'reason': request.rejectReason}),
                 style: TextStyle(color: scheme.error),
               ),
             if (request.dueAt != null && !request.isCompleted)
               Text(
-                'Ödəniş tarixi: ${dateText(request.dueAt)}',
+                context.tr('requests.dueDate',
+                    {'date': dateText(request.dueAt)}),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (request.isOverdue)
               Text(
-                'Ödəniş gecikir.',
+                context.tr('requests.overdue'),
                 style: TextStyle(
                   color: scheme.error,
                   fontWeight: FontWeight.w600,
@@ -664,18 +671,18 @@ class _ReceiptRequestCard extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: scheme.error,
                       ),
-                      child: const Text('Rədd et'),
+                      child: Text(context.tr('common.reject')),
                     ),
                   if (onApprove != null)
                     FilledButton(
                       onPressed: onApprove,
-                      child: const Text('Təsdiqlə'),
+                      child: Text(context.tr('common.confirm')),
                     ),
                   if (onPaid != null)
                     FilledButton.icon(
                       onPressed: onPaid,
                       icon: const Icon(Icons.payments_outlined, size: 18),
-                      label: const Text('Ödədim'),
+                      label: Text(context.tr('biz.paid')),
                     ),
                 ],
               ),

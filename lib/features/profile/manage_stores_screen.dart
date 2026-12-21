@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
 import '../map/image_picker_field.dart';
@@ -53,10 +54,10 @@ class _ManageStoresScreenState extends State<ManageStoresScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Mağazaları idarə et'),
+        title: Text(context.tr('admin.manageStores')),
         actions: [
           IconButton(
-            tooltip: 'Yenilə',
+            tooltip: context.tr('common.refresh'),
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -70,12 +71,12 @@ class _ManageStoresScreenState extends State<ManageStoresScreen> {
               controller: _search,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Mağaza adı və ya ünvan ilə axtar',
+                hintText: context.tr('stores.searchHint'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.trim().isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Təmizlə',
+                        tooltip: context.tr('users.clear'),
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _search.clear();
@@ -112,11 +113,11 @@ class _ManageStoresScreenState extends State<ManageStoresScreen> {
                 }
                 final all = snap.data ?? const <AdminBusiness>[];
                 if (all.isEmpty) {
-                  return const Center(child: Text('Mağaza yoxdur.'));
+                  return Center(child: Text(context.tr('stores.empty')));
                 }
                 final stores = _filtered(all);
                 if (stores.isEmpty) {
-                  return const Center(child: Text('Mağaza tapılmadı.'));
+                  return Center(child: Text(context.tr('stores.notFound')));
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
@@ -139,7 +140,8 @@ class _ManageStoresScreenState extends State<ManageStoresScreen> {
                               [
                                 store.category,
                                 store.address,
-                                '${store.products.length} məhsul',
+                                context.tr('stores.productCount',
+                                    {'count': '${store.products.length}'}),
                               ].join(' • '),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -204,28 +206,27 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
       await AdminApi.setBusinessStatus(_store.id, status: status);
       if (!mounted) return;
       setState(() => _store = _store.copyWith(status: status));
-    }, status == 'frozen'
-        ? 'Mağaza donduruldu. İstifadəçilər onu görmür.'
-        : 'Mağaza aktivdir.');
+    }, context.tr(status == 'frozen'
+        ? 'stores.frozenDone'
+        : 'stores.activeDone'));
   }
 
   Future<void> _deleteStore() async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Mağazanı sil'),
+        title: Text(context.tr('biz.deleteStore')),
         content: Text(
-          '${_store.name} silinsin? Mağaza və məhsulları istifadəçilərə '
-          'görünməyəcək.',
+          context.tr('stores.deleteConfirm', {'name': _store.name}),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sil'),
+            child: Text(context.tr('common.delete')),
           ),
         ],
       ),
@@ -261,7 +262,8 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
           products: _store.products,
         );
       });
-      _snack(url.isEmpty ? 'Şəkil silindi.' : 'Mağaza şəkli yeniləndi.');
+      _snack(context.tr(
+          url.isEmpty ? 'users.avatarDeleted' : 'stores.photoUpdated'));
     } catch (e) {
       if (!mounted) return;
       _snack(Api.errorText(e));
@@ -317,23 +319,25 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
           ]);
         });
       }
-    }, product == null ? 'Məhsul əlavə olundu.' : 'Məhsul yeniləndi.');
+    }, context.tr(
+        product == null ? 'stores.productAdded' : 'stores.productUpdated'));
   }
 
   Future<void> _deleteProduct(AdminProduct product) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Məhsulu sil'),
-        content: Text('${product.name} məhsulu silinsin?'),
+        title: Text(context.tr('stores.deleteProduct')),
+        content: Text(
+            context.tr('stores.deleteProductConfirm', {'name': product.name})),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sil'),
+            child: Text(context.tr('common.delete')),
           ),
         ],
       ),
@@ -348,7 +352,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
               _store.products.where((p) => p.id != product.id).toList(),
         );
       });
-    }, 'Məhsul silindi.');
+    }, context.tr('stores.productDeleted'));
   }
 
   @override
@@ -398,7 +402,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
             ),
             const SizedBox(height: 16),
             ImagePickerField(
-              label: 'Mağaza şəkli',
+              label: context.tr('add.coverShort'),
               initialUrl: _store.photoUrl,
               onChanged: _changePhoto,
             ),
@@ -415,9 +419,8 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
                       _store.frozen ? Icons.lock_open : Icons.ac_unit,
                       size: 18,
                     ),
-                    label: Text(
-                      _store.frozen ? 'Aktiv et' : 'Dondur',
-                    ),
+                    label: Text(context.tr(
+                        _store.frozen ? 'stores.activate' : 'stores.freeze')),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -426,7 +429,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
                     onPressed:
                         _busy || _store.deleted ? null : _deleteStore,
                     icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Sil'),
+                    label: Text(context.tr('common.delete')),
                   ),
                 ),
               ],
@@ -436,7 +439,8 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
               children: [
                 Expanded(
                   child: Text(
-                    'Məhsullar (${_store.products.length})',
+                    context.tr('stores.productsCount',
+                        {'count': '${_store.products.length}'}),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
@@ -448,7 +452,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
                       ? null
                       : () => _editProduct(),
                   icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Əlavə et'),
+                  label: Text(context.tr('stores.add')),
                 ),
               ],
             ),
@@ -457,7 +461,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 16),
                 child: Text(
-                  'Mağazanın məhsulu yoxdur.',
+                  context.tr('stores.noProducts'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
@@ -475,14 +479,14 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       IconButton(
-                        tooltip: 'Redaktə et',
+                        tooltip: context.tr('stores.edit'),
                         onPressed: _busy || _store.deleted
                             ? null
                             : () => _editProduct(product),
                         icon: const Icon(Icons.edit_outlined),
                       ),
                       IconButton(
-                        tooltip: 'Sil',
+                        tooltip: context.tr('common.delete'),
                         onPressed: _busy || _store.deleted
                             ? null
                             : () => _deleteProduct(product),
@@ -496,8 +500,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text(
-                  'Bu mağaza silinib. Məhsulları dəyişmək üçün əvvəl onu '
-                  'yenidən aktiv edin.',
+                  context.tr('stores.deletedNote'),
                   style: TextStyle(color: scheme.error, fontSize: 12),
                 ),
               ),
@@ -642,13 +645,13 @@ class _ProductFormState extends State<_ProductForm> {
   void _submit() {
     final name = _name.text.trim();
     if (name.isEmpty) {
-      setState(() => _error = 'Məhsulun adını yazın.');
+      setState(() => _error = context.tr('stores.productNameRequired'));
       return;
     }
     final raw = _price.text.trim().replaceAll(',', '.');
     final amount = double.tryParse(raw.isEmpty ? '0' : raw);
     if (amount == null || amount < 0) {
-      setState(() => _error = 'Qiymət düzgün deyil.');
+      setState(() => _error = context.tr('stores.priceInvalid'));
       return;
     }
     Navigator.of(context).pop(
@@ -674,7 +677,9 @@ class _ProductFormState extends State<_ProductForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              widget.product == null ? 'Yeni məhsul' : 'Məhsulu redaktə et',
+              context.tr(widget.product == null
+                  ? 'sheet.newProduct'
+                  : 'stores.editProduct'),
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
@@ -683,18 +688,18 @@ class _ProductFormState extends State<_ProductForm> {
             const SizedBox(height: 12),
             TextField(
               controller: _name,
-              decoration: const InputDecoration(
-                labelText: 'Məhsulun adı',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('add.productName'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _description,
               maxLines: 2,
-              decoration: const InputDecoration(
-                labelText: 'Məlumat',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('stores.info'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 10),
@@ -702,15 +707,15 @@ class _ProductFormState extends State<_ProductForm> {
               controller: _price,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Qiymət',
+              decoration: InputDecoration(
+                labelText: context.tr('add.price'),
                 suffixText: 'AZN',
-                border: OutlineInputBorder(),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             ImagePickerField(
-              label: 'Məhsul şəkli',
+              label: context.tr('add.productImageShort'),
               initialUrl: _imageUrl,
               onChanged: (url) => setState(() => _imageUrl = url),
             ),
@@ -729,7 +734,8 @@ class _ProductFormState extends State<_ProductForm> {
               onPressed: _submit,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(widget.product == null ? 'Əlavə et' : 'Yadda saxla'),
+                child: Text(context.tr(
+                    widget.product == null ? 'stores.add' : 'add.save')),
               ),
             ),
           ],

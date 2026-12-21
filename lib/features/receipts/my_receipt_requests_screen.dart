@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
@@ -45,7 +46,7 @@ class _MyReceiptRequestsScreenState extends State<MyReceiptRequestsScreen> {
       _reload();
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sorğu tamamlandı.')),
+        SnackBar(content: Text(context.tr('requests.completed'))),
       );
     } catch (e) {
       if (!mounted) return;
@@ -61,7 +62,7 @@ class _MyReceiptRequestsScreenState extends State<MyReceiptRequestsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Çek sorğularım'),
+        title: Text(context.tr('requests.mine')),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
@@ -85,12 +86,11 @@ class _MyReceiptRequestsScreenState extends State<MyReceiptRequestsScreen> {
           }
           final items = snap.data ?? const <ReceiptRequest>[];
           if (items.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Text(
-                  'Hələ çek sorğusu yoxdur.\nXəritədə mağazanı açıb '
-                  '"Tələb et" düyməsini basın.',
+                  context.tr('requests.emptyMine'),
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -158,17 +158,19 @@ class _RequestCard extends StatelessWidget {
           children: [
             if (request.isOverdue)
               Text(
-                'Ödəniş gecikir.',
+                context.tr('requests.overdue'),
                 style: TextStyle(
                   color: scheme.error,
                   fontWeight: FontWeight.w600,
                 ),
               ),
             if (request.isRejected && request.rejectReason.isNotEmpty)
-              Text('Səbəb: ${request.rejectReason}'),
+              Text(context.tr('requests.reason',
+                  {'reason': request.rejectReason})),
             if (request.dueAt != null && !request.isCompleted)
               Text(
-                'Ödəniş tarixi: ${dateText(request.dueAt)}',
+                context.tr('requests.dueDate',
+                    {'date': dateText(request.dueAt)}),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             if (onReceived != null)
@@ -177,7 +179,7 @@ class _RequestCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onReceived,
                   icon: const Icon(Icons.check),
-                  label: const Text('Aldım'),
+                  label: Text(context.tr('requests.received')),
                 ),
               ),
           ],

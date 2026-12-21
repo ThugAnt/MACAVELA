@@ -53,7 +53,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         title: Text(context.tr('notifications.title')),
         actions: [
           IconButton(
-            tooltip: 'Yenilə',
+            tooltip: context.tr('common.refresh'),
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -78,7 +78,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Icon(Icons.notifications_none,
                         size: 48, color: scheme.onSurfaceVariant),
                     const SizedBox(height: 12),
-                    const Text('Hələ bildiriş yoxdur.',
+                    Text(context.tr('notifications.empty'),
                         textAlign: TextAlign.center),
                   ],
                 ),

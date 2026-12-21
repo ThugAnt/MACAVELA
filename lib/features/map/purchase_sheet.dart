@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
@@ -67,16 +68,16 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
   Future<void> _submit() async {
     final amount = double.tryParse(_amount.text.replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
-      _toast('Məbləği düzgün yazın.');
+      _toast(context.tr('common.invalidAmount'));
       return;
     }
     if (_receipt.text.trim().isEmpty) {
-      _toast('Qəbz nömrəsini yazın.');
+      _toast(context.tr('purchase.receiptRequired'));
       return;
     }
     final card = _card.text.replaceAll(RegExp(r'[^0-9]'), '');
     if (card.isNotEmpty && card.length < 4) {
-      _toast('Kartın son 4 rəqəmini yazın.');
+      _toast(context.tr('purchase.cardLast4'));
       return;
     }
     setState(() => _busy = true);
@@ -116,7 +117,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Alış qeydə al',
+            Text(context.tr('purchase.title'),
                 style: Theme.of(context)
                     .textTheme
                     .titleLarge
@@ -130,22 +131,22 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               enabled: !readOnly,
               keyboardType:
                   const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Alış məbləği (AZN)',
+              decoration: InputDecoration(
+                labelText: context.tr('purchase.amount'),
                 hintText: '100.00',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.payments_outlined),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.payments_outlined),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _receipt,
               enabled: !readOnly,
-              decoration: const InputDecoration(
-                labelText: 'Qəbz nömrəsi',
-                hintText: 'Məs. 0012345',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.receipt_outlined),
+              decoration: InputDecoration(
+                labelText: context.tr('purchase.receipt'),
+                hintText: context.tr('purchase.receiptHint'),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.receipt_outlined),
               ),
             ),
             const SizedBox(height: 12),
@@ -153,10 +154,10 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               controller: _tourist,
               enabled: !readOnly,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Turistin adı (istəyə bağlı)',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.person_outline),
+              decoration: InputDecoration(
+                labelText: context.tr('purchase.tourist'),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.person_outline),
               ),
             ),
             const SizedBox(height: 12),
@@ -165,18 +166,17 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               enabled: !readOnly,
               keyboardType: TextInputType.number,
               maxLength: 8,
-              decoration: const InputDecoration(
-                labelText: 'Kartın son 8 rəqəmi (istəyə bağlı)',
+              decoration: InputDecoration(
+                labelText: context.tr('purchase.cardLast8'),
                 hintText: '12345678',
                 counterText: '',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.credit_card),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.credit_card),
               ),
             ),
             const SizedBox(height: 10),
             Text(
-              'Komissiya serverdə hesablanır və obyekt təsdiqindən sonra '
-              'balansınıza düşür.',
+              context.tr('purchase.note'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 14),
@@ -193,7 +193,8 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                         width: 20,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : Text(readOnly ? 'Hesab təsdiqlənməyib' : 'Göndər'),
+                    : Text(context.tr(
+                        readOnly ? 'purchase.notVerified' : 'common.send')),
               ),
             ),
           ],

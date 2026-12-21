@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/supabase_api.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
@@ -52,8 +53,7 @@ class _AuthScreenState extends State<AuthScreen> {
           role: _role,
         );
         if (Api.session == null) {
-          setState(() => _info =
-              'Qeydiyyat alındı. E-poçtunuza gələn təsdiq linkinə basın, sonra daxil olun.');
+          setState(() => _info = context.tr('auth.checkEmail'));
         }
       } else {
         await Api.signIn(_email.text, _password.text);
@@ -97,7 +97,8 @@ class _AuthScreenState extends State<AuthScreen> {
                             ?.copyWith(fontWeight: FontWeight.w800)),
                     const SizedBox(height: 6),
                     Text(
-                      _register ? 'Hesab yaradın' : 'Hesabınıza daxil olun',
+                      context.tr(
+                          _register ? 'auth.registerTitle' : 'auth.loginTitle'),
                       style: theme.textTheme.bodyMedium
                           ?.copyWith(color: theme.hintColor),
                     ),
@@ -106,13 +107,13 @@ class _AuthScreenState extends State<AuthScreen> {
                       TextFormField(
                         controller: _fullName,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Ad, soyad',
-                          prefixIcon: Icon(Icons.person_outline),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.tr('auth.fullName'),
+                          prefixIcon: const Icon(Icons.person_outline),
+                          border: const OutlineInputBorder(),
                         ),
                         validator: (v) => (v ?? '').trim().length < 3
-                            ? 'Adınızı yazın'
+                            ? context.tr('auth.nameRequired')
                             : null,
                       ),
                       const SizedBox(height: 14),
@@ -120,30 +121,30 @@ class _AuthScreenState extends State<AuthScreen> {
                         controller: _phone,
                         keyboardType: TextInputType.phone,
                         textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'Telefon',
-                          prefixIcon: Icon(Icons.phone_outlined),
-                          border: OutlineInputBorder(),
+                        decoration: InputDecoration(
+                          labelText: context.tr('auth.phone'),
+                          prefixIcon: const Icon(Icons.phone_outlined),
+                          border: const OutlineInputBorder(),
                         ),
                       ),
                       const SizedBox(height: 14),
                       Text(
-                        'Hesabın növü',
+                        context.tr('auth.accountType'),
                         style: theme.textTheme.labelLarge,
                       ),
                       const SizedBox(height: 8),
                       SegmentedButton<String>(
                         showSelectedIcon: false,
-                        segments: const [
+                        segments: [
                           ButtonSegment<String>(
                             value: 'guide',
-                            icon: Icon(Icons.travel_explore, size: 18),
-                            label: Text('Bələdçi'),
+                            icon: const Icon(Icons.travel_explore, size: 18),
+                            label: Text(context.tr('profile.guide')),
                           ),
                           ButtonSegment<String>(
                             value: 'business',
-                            icon: Icon(Icons.storefront_outlined, size: 18),
-                            label: Text('Mağaza sahibi'),
+                            icon: const Icon(Icons.storefront_outlined, size: 18),
+                            label: Text(context.tr('role.business')),
                           ),
                         ],
                         selected: <String>{_role},
@@ -154,8 +155,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         Padding(
                           padding: const EdgeInsets.only(top: 8),
                           child: Text(
-                            'Mağaza sahibi hesabı admin təsdiqindən sonra '
-                            'açılır.',
+                            context.tr('auth.businessNote'),
                             style: theme.textTheme.bodySmall,
                           ),
                         ),
@@ -166,15 +166,15 @@ class _AuthScreenState extends State<AuthScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
                       autocorrect: false,
-                      decoration: const InputDecoration(
-                        labelText: 'E-poçt',
-                        prefixIcon: Icon(Icons.mail_outline),
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: context.tr('profile.email'),
+                        prefixIcon: const Icon(Icons.mail_outline),
+                        border: const OutlineInputBorder(),
                       ),
                       validator: (v) {
                         final t = (v ?? '').trim();
                         if (!t.contains('@') || !t.contains('.')) {
-                          return 'Düzgün e-poçt yazın';
+                          return context.tr('auth.invalidEmail');
                         }
                         return null;
                       },
@@ -184,7 +184,7 @@ class _AuthScreenState extends State<AuthScreen> {
                       controller: _password,
                       obscureText: _obscure,
                       decoration: InputDecoration(
-                        labelText: 'Parol',
+                        labelText: context.tr('login.password'),
                         prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
@@ -195,7 +195,7 @@ class _AuthScreenState extends State<AuthScreen> {
                         ),
                       ),
                       validator: (v) => (v ?? '').length < 6
-                          ? 'Parol ən azı 6 simvol olmalıdır'
+                          ? context.tr('auth.passwordShort')
                           : null,
                     ),
                     if (_error != null) ...[
@@ -218,7 +218,8 @@ class _AuthScreenState extends State<AuthScreen> {
                               width: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(_register ? 'Qeydiyyatdan keç' : 'Daxil ol'),
+                          : Text(context.tr(
+                              _register ? 'auth.register' : 'login.submit')),
                     ),
                     const SizedBox(height: 10),
                     TextButton(
@@ -229,9 +230,8 @@ class _AuthScreenState extends State<AuthScreen> {
                                 _error = null;
                                 _info = null;
                               }),
-                      child: Text(_register
-                          ? 'Hesabım var — daxil ol'
-                          : 'Hesabım yoxdur — qeydiyyatdan keç'),
+                      child: Text(context.tr(
+                          _register ? 'auth.haveAccount' : 'auth.noAccount')),
                     ),
                   ],
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_settings.dart';
 import 'supabase_api.dart';
 
 /// Serverdə saxlanılan bildiriş (cədvəl: public.notifications).
@@ -110,8 +111,9 @@ class AdminAppeal {
   final String adminReply;
   final DateTime? createdAt;
 
-  String get displayName =>
-      fullName.trim().isEmpty ? 'İstifadəçi' : fullName.trim();
+  String get displayName => fullName.trim().isEmpty
+      ? AppStrings.lookup(AppSettings.instance.language.value, 'common.user')
+      : fullName.trim();
 
   factory AdminAppeal.fromJson(Map<String, dynamic> j) => AdminAppeal(
         id: (j['id'] ?? '').toString(),
@@ -135,7 +137,10 @@ class AdminAppealsApi {
     required String message,
   }) async {
     final uid = Api.userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) {
+      throw Exception(
+          AppStrings.lookup(AppSettings.instance.language.value, 'api.sessionEnded'));
+    }
     await _db.from('admin_appeals').insert({
       'user_id': uid,
       'full_name': fullName.trim(),

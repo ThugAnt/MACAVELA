@@ -364,7 +364,7 @@ class _MapScreenState extends State<MapScreen> {
                     Icon(Icons.receipt_long, color: scheme.onPrimary, size: 20),
                     const SizedBox(width: 8),
                     Text(
-                      'Tələb et',
+                      context.tr('map.request'),
                       style: TextStyle(
                         color: scheme.onPrimary,
                         fontWeight: FontWeight.w700,
@@ -386,7 +386,7 @@ class _MapScreenState extends State<MapScreen> {
   /// Çek sorğusu ekranını açar. Sorğu "Çeklər" bölməsinə düşür.
   Future<void> _startReceiptRequest(Business business) async {
     if (Api.userId == null) {
-      _snack('Çek sorğusu üçün bələdçi hesabı ilə daxil olun.');
+      _snack(context.tr('map.guideOnly'));
       return;
     }
     final sent = await Navigator.of(context).push<bool>(
@@ -398,7 +398,7 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
     if (sent != true || !mounted) return;
-    _snack('Sorğu göndərildi. Statusu "Çeklər" bölməsində görəcəksiniz.');
+    _snack(context.tr('map.requestSent'));
   }
 
   Future<void> _addStore() async {

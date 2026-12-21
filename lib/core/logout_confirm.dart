@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/supabase_api.dart';
 import 'api_client.dart';
+import 'app_settings.dart';
 
 /// Çıxışdan əvvəl təsdiq pəncərəsi: "Çıxmaq istədiyinizdən əminsiniz?"
 /// "Qal" pəncərəni bağlayır, "Çıx" hesabdan çıxır.
@@ -9,11 +10,11 @@ Future<bool> confirmLogout(BuildContext context) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: const Text('Çıxmaq istədiyinizdən əminsiniz?'),
+      title: Text(context.tr('logout.title')),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Qal'),
+          child: Text(context.tr('logout.stay')),
         ),
         FilledButton(
           style: FilledButton.styleFrom(
@@ -21,7 +22,7 @@ Future<bool> confirmLogout(BuildContext context) async {
             foregroundColor: Colors.white,
           ),
           onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Çıx'),
+          child: Text(context.tr('logout.confirm')),
         ),
       ],
     ),

@@ -639,6 +639,217 @@ class AppSkeletonList extends StatelessWidget {
   }
 }
 
+/// MACAVELA premium glass surface.
+///
+/// Adapts its tint and border to Light/Dark mode when [tint] is null.
+/// The BackdropFilter is clipped inside a rounded ClipRRect, and the child
+/// sits on the parent [AppBackground] gradient so the frost is visible.
+class MacavelaGlassSurface extends StatelessWidget {
+  const MacavelaGlassSurface({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(20),
+    this.radius = 28,
+    this.blur = 18,
+    this.tint,
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final double blur;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = tint ?? (isDark ? const Color(0xFF161D28) : Colors.white);
+    final c1 = isDark ? 0.80 : 0.82;
+    final c2 = isDark ? 0.54 : 0.56;
+    final c3 = isDark ? 0.68 : 0.70;
+    final border = isDark
+        ? Colors.white.withValues(alpha: 0.14)
+        : Colors.white.withValues(alpha: 0.65);
+    final radiusValue = BorderRadius.circular(radius);
+
+    return ClipRRect(
+      borderRadius: radiusValue,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(
+          sigmaX: blur,
+          sigmaY: blur,
+        ),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            borderRadius: radiusValue,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: <Color>[
+                base.withValues(alpha: c1),
+                base.withValues(alpha: c2),
+                base.withValues(alpha: c3),
+              ],
+            ),
+            border: Border.all(color: border, width: 1.1),
+            boxShadow: <BoxShadow>[
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.055),
+                blurRadius: 30,
+                offset: const Offset(0, 12),
+              ),
+              if (!isDark)
+                BoxShadow(
+                  color: Colors.white.withValues(alpha: 0.7),
+                  blurRadius: 12,
+                  offset: const Offset(-3, -3),
+                ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: Padding(padding: padding, child: child),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// MACAVELA premium bank-card shell: deep navy gradient, top light sheen,
+/// soft radial glow, glass border and ambient shadow.
+///
+/// Only the visual shell; the child keeps its own layout and content.
+class MacavelaPremiumCard extends StatelessWidget {
+  const MacavelaPremiumCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(26),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final radiusValue = BorderRadius.circular(34);
+    return ClipRRect(
+      borderRadius: radiusValue,
+      child: Stack(
+        children: <Widget>[
+          Positioned.fill(
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: <Color>[
+                      Color(0xFF10233D),
+                      Color(0xFF183B5D),
+                      Color(0xFF0B1B31),
+                    ],
+                  ),
+                  border: Border.all(
+                    color: Colors.white.withValues(alpha: 0.30),
+                    width: 1.2,
+                  ),
+                  borderRadius: radiusValue,
+                  boxShadow: <BoxShadow>[
+                    BoxShadow(
+                      color: const Color(0xFF10233D)
+                          .withValues(alpha: isDark ? 0.50 : 0.22),
+                      blurRadius: 28,
+                      offset: const Offset(0, 14),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            top: -65,
+            right: -55,
+            child: IgnorePointer(
+              child: Container(
+                width: 190,
+                height: 190,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: <Color>[
+                      Colors.white.withValues(alpha: 0.19),
+                      Colors.white.withValues(alpha: 0.0),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            left: 0,
+            right: 0,
+            top: 0,
+            child: IgnorePointer(
+              child: Container(
+                height: 1,
+                color: Colors.white.withValues(alpha: 0.42),
+              ),
+            ),
+          ),
+          Padding(padding: padding, child: child),
+        ],
+      ),
+    );
+  }
+}
+
+/// Glass highlight used only for the currently selected bottom-nav item.
+class MacavelaGlassNavIndicator extends StatelessWidget {
+  const MacavelaGlassNavIndicator({
+    super.key,
+    required this.child,
+    this.tint,
+  });
+
+  final Widget child;
+  final Color? tint;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final base = tint ??
+        (isDark ? const Color(0xFFE7C46A) : const Color(0xFF10233D));
+    final radiusValue = BorderRadius.circular(30);
+    return ClipRRect(
+      borderRadius: radiusValue,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 280),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(
+            horizontal: 20,
+            vertical: 11,
+          ),
+          decoration: BoxDecoration(
+            color: base.withValues(alpha: isDark ? 0.16 : 0.09),
+            borderRadius: radiusValue,
+            border: Border.all(
+              color: isDark
+                  ? Colors.white.withValues(alpha: 0.18)
+                  : Colors.white.withValues(alpha: 0.65),
+            ),
+          ),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
 /// Standard helpers for semantic status colours.
 Color statusColor(BuildContext context, String status) {
   final p = AppPalette.of(context);

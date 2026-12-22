@@ -41,11 +41,12 @@ class BalanceScreen extends StatelessWidget {
                       subtitle: context.tr('balance.total'),
                     ),
                     const SizedBox(height: 10),
-                    GlassCard(
+                    MacavelaGlassSurface(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 6,
                       ),
+                      radius: AppRadius.xl,
                       child: Column(
                         children: <Widget>[
                           _AmountTile(
@@ -154,7 +155,7 @@ class _BankCard extends StatelessWidget {
 
     return AspectRatio(
       aspectRatio: AppTheme.cardAspectRatio,
-      child: BrandGradientSurface(
+      child: MacavelaPremiumCard(
         padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

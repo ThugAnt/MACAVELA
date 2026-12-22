@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/app_events.dart';
 import '../../data/notifications_api.dart';
 
@@ -38,22 +40,65 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       };
 
   Color _color(String kind, ColorScheme scheme) => switch (kind) {
-        'receipt_decision' => const Color(0xFF2F9E44),
-        'store_request' || 'account_request' || 'appeal' => scheme.primary,
-        'profile_edit' => const Color(0xFFE8590C),
-        _ => scheme.secondary,
+        'receipt_decision' => LuxuryColors.success,
+        'store_request' || 'account_request' || 'appeal' => LuxuryColors.gold,
+        'profile_edit' => LuxuryColors.warning,
+        _ => LuxuryColors.info,
       };
+
+  Widget _tile({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String body,
+    String? time,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          IconBadge(icon: icon, color: color, size: 42),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  body,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+          if (time != null) ...[
+            const SizedBox(width: 8),
+            Text(
+              time,
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     return Scaffold(
       appBar: AppBar(
         title: Text(context.tr('notifications.title')),
         actions: [
           IconButton(
-            tooltip: 'Yenilə',
+            tooltip: context.tr('common.refresh'),
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -69,70 +114,52 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final local = AppEvents.items.value;
 
           if (server.isEmpty && local.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.notifications_none,
-                        size: 48, color: scheme.onSurfaceVariant),
-                    const SizedBox(height: 12),
-                    const Text('Hələ bildiriş yoxdur.',
-                        textAlign: TextAlign.center),
-                  ],
-                ),
+            return LuxuryEmptyState(
+              icon: Icons.notifications_none,
+              title: context.tr('notifications.empty'),
+            );
+          }
+
+          final rows = <Widget>[];
+          for (final n in server) {
+            rows.add(
+              _tile(
+                icon: _icon(n.kind),
+                color: _color(n.kind, Theme.of(context).colorScheme),
+                title: n.title,
+                body: n.body,
+                time: n.createdAt == null ? null : formatDateTime(n.createdAt!),
+              ),
+            );
+          }
+          for (final e in local) {
+            final cash = e.kind == AppEventKind.cashOut;
+            rows.add(
+              _tile(
+                icon: cash ? Icons.payments_outlined : Icons.receipt_long,
+                color: cash ? LuxuryColors.gold : LuxuryColors.info,
+                title: context.tr(e.titleKey, e.params),
+                body: context.tr(e.bodyKey, e.params),
+                time: formatDateTime(e.at),
               ),
             );
           }
 
-          return ListView.separated(
-            itemCount: server.length + local.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              if (i < server.length) {
-                final n = server[i];
-                final color = _color(n.kind, scheme);
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: color.withValues(alpha: 0.12),
-                    child: Icon(_icon(n.kind), color: color),
-                  ),
-                  title: Text(
-                    n.title,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: Text(n.body),
-                  trailing: n.createdAt == null
-                      ? null
-                      : Text(
-                          formatDateTime(n.createdAt!),
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                );
-              }
-              final e = local[i - server.length];
-              final cash = e.kind == AppEventKind.cashOut;
-              final color = cash ? scheme.primary : scheme.secondary;
-              return ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    cash ? Icons.payments_outlined : Icons.receipt_long,
-                    color: color,
-                  ),
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            children: [
+              LuxuryCard(
+                padding: EdgeInsets.zero,
+                child: Column(
+                  children: [
+                    for (var i = 0; i < rows.length; i++) ...[
+                      if (i > 0) const Divider(height: 1, indent: 70),
+                      rows[i],
+                    ],
+                  ],
                 ),
-                title: Text(
-                  context.tr(e.titleKey, e.params),
-                  style: const TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(context.tr(e.bodyKey, e.params)),
-                trailing: Text(
-                  formatDateTime(e.at),
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              );
-            },
+              ),
+            ],
           );
         },
       ),

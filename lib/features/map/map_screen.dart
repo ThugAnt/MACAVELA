@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../data/admin_store_store.dart';
 import '../../data/repository.dart';
 import '../../data/supabase_api.dart';
@@ -364,7 +365,7 @@ class _MapScreenState extends State<MapScreen> {
                     Icon(Icons.receipt_long, color: scheme.onPrimary, size: 20),
                     const SizedBox(width: 8),
                     Text(
-                      'Tələb et',
+                      context.tr('map.request'),
                       style: TextStyle(
                         color: scheme.onPrimary,
                         fontWeight: FontWeight.w700,
@@ -386,7 +387,7 @@ class _MapScreenState extends State<MapScreen> {
   /// Çek sorğusu ekranını açar. Sorğu "Çeklər" bölməsinə düşür.
   Future<void> _startReceiptRequest(Business business) async {
     if (Api.userId == null) {
-      _snack('Çek sorğusu üçün bələdçi hesabı ilə daxil olun.');
+      _snack(context.tr('map.guideOnly'));
       return;
     }
     final sent = await Navigator.of(context).push<bool>(
@@ -398,7 +399,7 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
     if (sent != true || !mounted) return;
-    _snack('Sorğu göndərildi. Statusu "Çeklər" bölməsində görəcəksiniz.');
+    _snack(context.tr('map.requestSent'));
   }
 
   Future<void> _addStore() async {
@@ -419,6 +420,8 @@ class _MapScreenState extends State<MapScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFE8EDF2),
+      // Klaviatura açılanda xəritə kiçilmir və altında boş ekran yaranmır.
+      resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
           AppMap(
@@ -432,13 +435,13 @@ class _MapScreenState extends State<MapScreen> {
               if (tag is Business) _openBusiness(tag);
             },
             route: _route?.points ?? const <LatLng>[],
-            routeColor: scheme.primary,
+            routeColor: LuxuryColors.mapAccent,
             markers: <AppMapMarker>[
               for (final business in _businesses)
                 AppMapMarker(
                   position: LatLng(business.latitude, business.longitude),
                   label: business.name,
-                  color: scheme.primary,
+                  color: LuxuryColors.mapAccent,
                   pin: mapPinStyleFor(business.category).key,
                   tag: business,
                 ),
@@ -494,9 +497,17 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _searchBar(ColorScheme scheme) {
+    final p = LuxuryPalette.of(context);
     final results = _searchResults;
     final showSuggestions =
         _searchFocus.hasFocus && _search.trim().isNotEmpty;
+    final mq = MediaQuery.of(context);
+    // Klaviatura açıq olanda təkliflər klaviaturanın üstündə qalır.
+    final availableHeight = (mq.size.height -
+            mq.viewInsets.bottom -
+            mq.padding.top -
+            132)
+        .clamp(140.0, 340.0);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -504,48 +515,72 @@ class _MapScreenState extends State<MapScreen> {
           children: [
             Expanded(
               child: TextField(
-          controller: _searchController,
-          focusNode: _searchFocus,
-          textInputAction: TextInputAction.search,
-          onChanged: _onSearchChanged,
-          onSubmitted: (_) {
-            final matches = _searchResults;
-            if (matches.isNotEmpty) {
-              _selectPlace(matches.first);
-            } else if (_places.isNotEmpty) {
-              _selectPlaceResult(_places.first);
-            }
-          },
-          decoration: InputDecoration(
-            hintText: context.tr('map.searchHint'),
-            prefixIcon: const Icon(Icons.search),
-            suffixIcon: _search.trim().isEmpty
-                ? null
-                : IconButton(
-                    tooltip: context.tr('map.searchClear'),
-                    icon: const Icon(Icons.close),
-                    onPressed: () {
-                      _searchController.clear();
-                      setState(() => _search = '');
-                    },
+                controller: _searchController,
+                focusNode: _searchFocus,
+                textInputAction: TextInputAction.search,
+                onChanged: _onSearchChanged,
+                onSubmitted: (_) {
+                  final matches = _searchResults;
+                  if (matches.isNotEmpty) {
+                    _selectPlace(matches.first);
+                  } else if (_places.isNotEmpty) {
+                    _selectPlaceResult(_places.first);
+                  }
+                },
+                style: TextStyle(
+                  color: p.textPrimary,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+                decoration: InputDecoration(
+                  hintText: context.tr('map.searchHint'),
+                  hintStyle: TextStyle(
+                    color: p.muted,
+                    fontWeight: FontWeight.w400,
                   ),
-            filled: true,
-            fillColor: Theme.of(context).colorScheme.surface,
-            isDense: true,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(28),
-              borderSide: BorderSide.none,
-            ),
-          ),
-        ),
+                  prefixIcon: Icon(Icons.search, color: p.icon),
+                  suffixIcon: _search.trim().isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: context.tr('map.searchClear'),
+                          icon: Icon(Icons.close, color: p.icon),
+                          onPressed: () {
+                            _searchController.clear();
+                            setState(() => _search = '');
+                          },
+                        ),
+                  filled: true,
+                  fillColor: p.cardGlassStrong,
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 16,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(color: p.cardBorder),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(color: p.cardBorder),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(22),
+                    borderSide: BorderSide(color: p.gold, width: 1.5),
+                  ),
+                ),
+              ),
             ),
             const SizedBox(width: 8),
             Material(
-              elevation: 2,
-              shape: const CircleBorder(),
-              color: Theme.of(context).colorScheme.surface,
+              color: p.cardGlassStrong,
+              shape: CircleBorder(
+                side: BorderSide(color: p.cardBorder),
+              ),
               child: IconButton(
                 tooltip: context.tr('map.refresh'),
+                constraints:
+                    const BoxConstraints.tightFor(width: 50, height: 50),
                 onPressed: _loading ? null : _load,
                 icon: _loading
                     ? const SizedBox(
@@ -553,22 +588,41 @@ class _MapScreenState extends State<MapScreen> {
                         width: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.refresh),
+                    : Icon(Icons.refresh, color: p.textPrimary),
               ),
             ),
           ],
         ),
         if (showSuggestions)
-          Card(
-            margin: const EdgeInsets.only(top: 6),
-            child: _suggestions(scheme, results),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: p.cardBorder),
+                boxShadow: [
+                  BoxShadow(
+                    color: p.shadow,
+                    blurRadius: 24,
+                    offset: const Offset(0, 10),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: _suggestions(scheme, results, availableHeight),
+            ),
           ),
       ],
     );
   }
 
   /// Təkliflər: əvvəl tərəfdaş mağazalar, sonra xəritədəki bütün məkanlar.
-  Widget _suggestions(ColorScheme scheme, List<Business> results) {
+  Widget _suggestions(
+    ColorScheme scheme,
+    List<Business> results,
+    double maxHeight,
+  ) {
     final places = _places;
     if (results.isEmpty &&
         places.isEmpty &&
@@ -582,7 +636,7 @@ class _MapScreenState extends State<MapScreen> {
     }
 
     return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: 320),
+      constraints: BoxConstraints(maxHeight: maxHeight),
       child: ListView(
         shrinkWrap: true,
         padding: EdgeInsets.zero,
@@ -592,7 +646,11 @@ class _MapScreenState extends State<MapScreen> {
             for (final business in results)
               ListTile(
                 dense: true,
-                leading: Icon(Icons.storefront, color: scheme.primary),
+                leading: Icon(
+                  Icons.storefront,
+                  color: LuxuryColors.gold,
+                  size: 20,
+                ),
                 title: Text(
                   business.name,
                   maxLines: 1,
@@ -608,6 +666,8 @@ class _MapScreenState extends State<MapScreen> {
                 onTap: () => _selectPlace(business),
               ),
           ],
+          if (results.isNotEmpty && (_placesLoading || places.isNotEmpty))
+            const Divider(height: 1),
           if (_placesLoading)
             ListTile(
               dense: true,
@@ -623,7 +683,11 @@ class _MapScreenState extends State<MapScreen> {
             for (final place in places)
               ListTile(
                 dense: true,
-                leading: Icon(Icons.place_outlined, color: scheme.secondary),
+                leading: Icon(
+                  Icons.place_outlined,
+                  color: LuxuryColors.info,
+                  size: 20,
+                ),
                 title: Text(
                   place.name,
                   maxLines: 1,
@@ -653,26 +717,32 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _sectionLabel(String text) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Text(
         text,
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-              letterSpacing: 0.6,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 1.0,
+              color: LuxuryColors.gold,
             ),
       ),
     );
   }
 
   Widget _placeCard(ColorScheme scheme) {
+    final p = LuxuryPalette.of(context);
     final place = _selectedPlace!;
-    return Card(
-      elevation: 4,
+    return Container(
+      decoration: glassDecoration(
+        radius: 20,
+        fill: p.cardGlassStrong,
+        border: p.cardBorder,
+      ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
+        padding: EdgeInsets.fromLTRB(16, 10, 6, 10),
         child: Row(
           children: <Widget>[
-            Icon(Icons.place, color: scheme.secondary, size: 30),
+            Icon(Icons.place, color: LuxuryColors.gold, size: 30),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -721,6 +791,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _controls(ColorScheme scheme) {
+    final p = LuxuryPalette.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -730,13 +801,23 @@ class _MapScreenState extends State<MapScreen> {
             heroTag: 'add-store',
             tooltip: context.tr('map.addStore'),
             onPressed: _addStore,
+            backgroundColor: p.cardGlassStrong,
+            foregroundColor: p.gold,
+            shape: CircleBorder(
+              side: BorderSide(color: p.cardBorder),
+            ),
             child: const Icon(Icons.add_business_outlined),
           ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         FloatingActionButton(
           heroTag: 'my-location',
           tooltip: context.tr('map.myLocation'),
           onPressed: _locating ? null : () => _locate(),
+          backgroundColor: p.cardGlassStrong,
+          foregroundColor: p.gold,
+          shape: CircleBorder(
+            side: BorderSide(color: p.cardBorder),
+          ),
           child: _locating
               ? const SizedBox(
                   height: 22,
@@ -764,8 +845,13 @@ class _MapScreenState extends State<MapScreen> {
       subtitle = context.tr('map.chooseMode');
     }
 
-    return Card(
-      elevation: 4,
+    final p = LuxuryPalette.of(context);
+    return Container(
+      decoration: glassDecoration(
+        radius: 20,
+        fill: p.cardGlassStrong,
+        border: p.cardBorder,
+      ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 10, 6, 10),
         child: Column(

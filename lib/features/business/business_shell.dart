@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../models/sb_models.dart';
 import '../map/map_screen.dart';
 import '../profile/settings_screen.dart';
 import 'business_screen.dart';
+import 'my_store_screen.dart';
 
 /// Mağaza sahibinin alt menyusu: Xəritə, Çek və Ayarlar.
 class BusinessShell extends StatefulWidget {
@@ -18,10 +21,25 @@ class BusinessShell extends StatefulWidget {
 class _BusinessShellState extends State<BusinessShell> {
   int _index = 0;
 
+  /// Xəritə alt menyunun arxasına qədər uzanır; idarə düymələri
+  /// menyunun üstündə qalması üçün alt boşluq artırılır.
+  Widget _mapPage(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+        padding: mq.padding.copyWith(bottom: mq.padding.bottom + 80),
+        viewPadding:
+            mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + 80),
+      ),
+      child: const MapScreen(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      const MapScreen(),
+      _mapPage(context),
+      const MyStoreScreen(),
       BusinessScreen(me: widget.me),
       SettingsScreen(
         isBusinessOwner: true,
@@ -30,25 +48,33 @@ class _BusinessShellState extends State<BusinessShell> {
     ];
 
     return Scaffold(
+      backgroundColor: Colors.transparent,
+      extendBody: _index == 0,
+      resizeToAvoidBottomInset: _index != 0,
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: GlassNavBar(
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
+        destinations: [
           NavigationDestination(
-            icon: Icon(Icons.map_outlined),
-            selectedIcon: Icon(Icons.map),
-            label: 'Xəritə',
+            icon: const Icon(Icons.map_outlined),
+            selectedIcon: const Icon(Icons.map),
+            label: context.tr('nav.map'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
-            label: 'Çek',
+            icon: const Icon(Icons.storefront_outlined),
+            selectedIcon: const Icon(Icons.storefront),
+            label: context.tr('biz.myStore'),
           ),
           NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings),
-            label: 'Ayarlar',
+            icon: const Icon(Icons.receipt_long_outlined),
+            selectedIcon: const Icon(Icons.receipt_long),
+            label: context.tr('nav.receiptsShort'),
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings_outlined),
+            selectedIcon: const Icon(Icons.settings),
+            label: context.tr('settings.title'),
           ),
         ],
       ),

@@ -5,6 +5,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
 import '../data/supabase_api.dart';
+import 'app_settings.dart';
+
+String _t(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
 
 class ApiException implements Exception {
   ApiException(this.message, {this.statusCode});
@@ -58,7 +62,7 @@ class ApiClient {
           body: {'identifier': identifier, 'password': password});
     } on ApiException catch (e) {
       if (e.statusCode == 401) {
-        throw ApiException('İstifadəçi adı və ya parol yanlışdır.');
+        throw ApiException(_t('api.badCredentials'));
       }
       rethrow;
     }
@@ -90,7 +94,7 @@ class ApiClient {
   Future<dynamic> _send(String method, String path,
       {Map<String, dynamic>? body}) async {
     if (!isConfigured) {
-      throw ApiException('Server ünvanı təyin olunmayıb.');
+      throw ApiException(_t('api.serverNotSet'));
     }
     final uri = Uri.parse('$baseUrl$path');
     final headers = <String, String>{
@@ -110,26 +114,26 @@ class ApiClient {
             .timeout(const Duration(seconds: 15));
       }
     } catch (_) {
-      throw ApiException('Şəbəkə xətası. İnternet bağlantısını yoxlayın.');
+      throw ApiException(_t('api.network'));
     }
 
     if (res.statusCode == 401) {
       if (path != '/auth/login') {
         await logout();
-        throw ApiException('Sessiya bitib. Yenidən daxil olun.',
-            statusCode: 401);
+        throw ApiException(_t('api.sessionExpired'), statusCode: 401);
       }
-      throw ApiException('Giriş rədd edildi.', statusCode: 401);
+      throw ApiException(_t('api.loginRejected'), statusCode: 401);
     }
     if (res.statusCode < 200 || res.statusCode >= 300) {
-      throw ApiException('Server xətası (${res.statusCode}).',
+      throw ApiException(
+          _t('api.serverError', {'code': '${res.statusCode}'}),
           statusCode: res.statusCode);
     }
     if (res.body.isEmpty) return null;
     try {
       return jsonDecode(utf8.decode(res.bodyBytes));
     } catch (_) {
-      throw ApiException('Serverdən gözlənilməz cavab gəldi.');
+      throw ApiException(_t('api.badResponse'));
     }
   }
 }

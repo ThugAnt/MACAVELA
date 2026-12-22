@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 import '../../models/business.dart';
 import '../../models/product.dart';
 
@@ -21,43 +23,47 @@ class BusinessSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final products = <Product>[...business.products]
       ..sort((a, b) => b.salesCount.compareTo(a.salesCount));
 
+    final p = LuxuryPalette.of(context);
+
     return Material(
-      color: scheme.surface,
+      color: p.surface,
       clipBehavior: Clip.antiAlias,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       child: ListView(
         controller: scrollController,
         padding: EdgeInsets.zero,
         children: [
-          _cover(scheme),
+          _cover(context),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 32),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  business.name,
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                if (business.category.isNotEmpty)
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      Chip(
-                        label: Text(business.category),
-                        visualDensity: VisualDensity.compact,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        business.name,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (business.category.isNotEmpty) ...[
+                      const SizedBox(width: 10),
+                      PillBadge(
+                        label: business.category,
+                        color: LuxuryColors.goldSoft,
                       ),
                     ],
-                  ),
+                  ],
+                ),
                 if (business.address.isNotEmpty) ...[
                   const SizedBox(height: 10),
                   Row(
@@ -66,75 +72,105 @@ class BusinessSheet extends StatelessWidget {
                       Icon(
                         Icons.place_outlined,
                         size: 18,
-                        color: scheme.onSurfaceVariant,
+                        color: LuxuryColors.muted,
                       ),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
                           business.address,
-                          style: Theme.of(context).textTheme.bodyMedium,
+                          style: theme.textTheme.bodyMedium
+                              ?.copyWith(color: LuxuryColors.muted),
                         ),
                       ),
                     ],
                   ),
                 ],
-                const SizedBox(height: 14),
-                _commissionBox(context, scheme),
+                const SizedBox(height: 16),
+                _commissionBox(context),
                 if (business.description.isNotEmpty) ...[
                   const SizedBox(height: 14),
                   Text(
                     business.description,
-                    style: Theme.of(context).textTheme.bodyMedium,
+                    style: theme.textTheme.bodyMedium,
                   ),
                 ],
-                const SizedBox(height: 16),
+                const SizedBox(height: 18),
                 Row(
                   children: [
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => onRoute(true),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                        ),
                         icon: const Icon(Icons.directions_walk),
-                        label: Text(context.tr('sheet.walkingRoute')),
+                        label: Text(
+                          context.tr('sheet.walkingRoute'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: () => onRoute(false),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(50),
+                        ),
                         icon: const Icon(Icons.directions_car),
-                        label: Text(context.tr('sheet.driving')),
+                        label: Text(
+                          context.tr('sheet.driving'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 26),
                 Row(
                   children: [
-                    Icon(Icons.local_fire_department, color: scheme.secondary),
+                    Icon(
+                      Icons.local_fire_department_outlined,
+                      color: LuxuryColors.gold,
+                      size: 20,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
                         context.tr('sheet.popular'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
                 if (products.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Text(
                       context.tr('sheet.noProducts'),
-                      style: Theme.of(context).textTheme.bodyMedium,
+                      style: theme.textTheme.bodyMedium,
                     ),
                   )
                 else
-                  for (final product in products)
-                    _productTile(context, scheme, product),
+                  LuxuryCard(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 4,
+                    ),
+                    child: Column(
+                      children: [
+                        for (var i = 0; i < products.length; i++) ...[
+                          if (i > 0) const Divider(height: 1),
+                          _productTile(context, scheme, products[i]),
+                        ],
+                      ],
+                    ),
+                  ),
               ],
             ),
           ),
@@ -143,59 +179,91 @@ class BusinessSheet extends StatelessWidget {
     );
   }
 
-  Widget _cover(ColorScheme scheme) {
+  Widget _cover(BuildContext context) {
+    final p = LuxuryPalette.of(context);
     final fallback = Container(
-      height: 150,
+      height: 156,
       width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.primary.withValues(alpha: 0.7)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+      decoration: BoxDecoration(gradient: navyCardGradient),
+      child: Center(
+        child: Icon(
+          Icons.storefront,
+          size: 52,
+          color: LuxuryColors.gold.withValues(alpha: 0.85),
         ),
       ),
-      child: Icon(Icons.storefront, size: 56, color: Colors.white.withValues(alpha: 0.9)),
     );
 
-    if (business.imageUrl.isEmpty) return fallback;
+    final Widget image = business.imageUrl.isEmpty
+        ? fallback
+        : Image.network(
+            business.imageUrl,
+            height: 156,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            headers: const {'User-Agent': 'MACAVELA/0.1 (Flutter)'},
+            errorBuilder: (context, error, stack) => fallback,
+          );
 
-    return Image.network(
-      business.imageUrl,
-      height: 150,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      headers: const {'User-Agent': 'MACAVELA/0.1 (Flutter)'},
-      errorBuilder: (context, error, stack) => fallback,
+    return Stack(
+      children: [
+        image,
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 56,
+          child: IgnorePointer(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    p.surface.withValues(alpha: 0),
+                    p.surface,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
-  Widget _commissionBox(BuildContext context, ColorScheme scheme) {
+  Widget _commissionBox(BuildContext context) {
+    final theme = Theme.of(context);
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(LuxuryRadii.lg),
+        color: LuxuryColors.gold.withValues(alpha: 0.1),
+        border: Border.all(color: LuxuryColors.gold.withValues(alpha: 0.24)),
       ),
       child: Row(
         children: [
-          Icon(Icons.percent, color: scheme.onPrimaryContainer),
-          const SizedBox(width: 10),
+          IconBadge(
+            icon: Icons.percent,
+            color: LuxuryColors.gold,
+            size: 38,
+          ),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               context.tr('sheet.commission'),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleMedium
-                  ?.copyWith(color: scheme.onPrimaryContainer),
+              style: theme.textTheme.titleSmall?.copyWith(
+                color: LuxuryColors.textPrimary,
+              ),
             ),
           ),
           Text(
             business.commissionText.isEmpty ? '—' : business.commissionText,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  color: scheme.onPrimaryContainer,
-                  fontWeight: FontWeight.bold,
-                ),
+            style: theme.textTheme.headlineSmall?.copyWith(
+              color: LuxuryColors.gold,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ],
       ),
@@ -203,34 +271,44 @@ class BusinessSheet extends StatelessWidget {
   }
 
   Widget _productTile(BuildContext context, ColorScheme scheme, Product product) {
+    final theme = Theme.of(context);
+    final placeholder = Container(
+      width: 52,
+      height: 52,
+      alignment: Alignment.center,
+      color: LuxuryColors.surfaceHigh,
+      child: Icon(
+        Icons.fastfood_outlined,
+        color: LuxuryColors.muted,
+        size: 22,
+      ),
+    );
     final image = product.imageUrl.isEmpty
-        ? Container(
-            width: 64,
-            height: 64,
-            color: scheme.surfaceContainerHighest,
-            child: Icon(Icons.fastfood_outlined, color: scheme.onSurfaceVariant),
-          )
+        ? placeholder
         : Image.network(
             product.imageUrl,
-            width: 64,
-            height: 64,
+            width: 52,
+            height: 52,
             fit: BoxFit.cover,
             headers: const {'User-Agent': 'MACAVELA/0.1 (Flutter)'},
             errorBuilder: (context, error, stack) => Container(
-              width: 64,
-              height: 64,
-              color: scheme.surfaceContainerHighest,
-              child: Icon(Icons.image_not_supported_outlined,
-                  color: scheme.onSurfaceVariant),
+              width: 52,
+              height: 52,
+              alignment: Alignment.center,
+              color: LuxuryColors.surfaceHigh,
+              child: Icon(
+                Icons.image_not_supported_outlined,
+                color: LuxuryColors.muted,
+                size: 22,
+              ),
             ),
           );
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 11),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(borderRadius: BorderRadius.circular(12), child: image),
+          ClipRRect(borderRadius: BorderRadius.circular(14), child: image),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -238,28 +316,28 @@ class BusinessSheet extends StatelessWidget {
               children: [
                 Text(
                   product.name,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 2),
                 Text(
                   product.salesCount > 0
-                      ? context.tr('sheet.sales', {'count': '${product.salesCount}'})
+                      ? context
+                          .tr('sheet.sales', {'count': '${product.salesCount}'})
                       : context.tr('sheet.newProduct'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Text(
             product.price.toString(),
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.bold, color: scheme.primary),
+            style: theme.textTheme.titleSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: LuxuryColors.goldSoft,
+            ),
           ),
         ],
       ),

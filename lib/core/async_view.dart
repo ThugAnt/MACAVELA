@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'app_settings.dart';
+
 /// Yüklənmə, xəta (təkrar cəhd ilə) və nəticə vəziyyətlərini göstərir.
 class AsyncView<T> extends StatefulWidget {
   const AsyncView({super.key, required this.load, required this.builder});
@@ -45,7 +47,7 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
                   const SizedBox(height: 12),
                   FilledButton(
                     onPressed: _retry,
-                    child: const Text('Yenidən yoxla'),
+                    child: Text(context.tr('common.retryCheck')),
                   ),
                 ],
               ),

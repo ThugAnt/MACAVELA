@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/async_view.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/app_events.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
@@ -127,24 +129,22 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+                padding: const EdgeInsets.fromLTRB(20, 20, 10, 4),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         context.tr('receipts.header'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+                        style: Theme.of(context).textTheme.headlineSmall,
                       ),
                     ),
-                    Text(
-                      context.tr('receipts.count', {
+                    PillBadge(
+                      label: context.tr('receipts.count', {
                         'count': '${filtered.length}',
                       }),
-                      style: Theme.of(context).textTheme.bodySmall,
+                      color: LuxuryColors.goldSoft,
                     ),
+                    const SizedBox(width: 4),
                     IconButton(
                       tooltip: context.tr('receipts.pdfAll'),
                       onPressed:
@@ -162,14 +162,14 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                padding: const EdgeInsets.fromLTRB(20, 2, 20, 14),
                 child: Text(
                   context.tr('receipts.hint'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                 child: TextField(
                   controller: _search,
                   onChanged: (value) => setState(() => _query = value),
@@ -188,10 +188,12 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                             },
                           ),
                     filled: true,
+                    fillColor: LuxuryColors.inputFill,
                     isDense: true,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(26),
-                      borderSide: BorderSide.none,
+                      borderRadius: BorderRadius.circular(LuxuryRadii.md),
+                      borderSide:
+                          BorderSide(color: LuxuryColors.cardBorder),
                     ),
                   ),
                 ),
@@ -199,26 +201,48 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
               _filters(context),
               Expanded(
                 child: ListView(
-                  padding: const EdgeInsets.only(bottom: 12),
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 120),
                   children: [
                     const _MyReceiptRequestsSection(),
                     if (filtered.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _query.trim().isEmpty &&
-                                  _status == null &&
-                                  _period == _Period.all
-                              ? context.tr('receipts.empty')
-                              : context.tr('receipts.noMatch'),
-                          textAlign: TextAlign.center,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 36,
+                        ),
+                        child: Column(
+                          children: [
+                            const IconBadge(
+                              icon: Icons.receipt_long_outlined,
+                              size: 64,
+                            ),
+                            const SizedBox(height: 14),
+                            Text(
+                              _query.trim().isEmpty &&
+                                      _status == null &&
+                                      _period == _Period.all
+                                  ? context.tr('receipts.empty')
+                                  : context.tr('receipts.noMatch'),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.bodyMedium,
+                            ),
+                          ],
                         ),
                       )
                     else
-                      for (var i = 0; i < filtered.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        ReceiptListTile(transaction: filtered[i]),
-                      ],
+                      LuxuryCard(
+                        margin: const EdgeInsets.symmetric(horizontal: 16),
+                        padding: EdgeInsets.zero,
+                        child: Column(
+                          children: [
+                            for (var i = 0; i < filtered.length; i++) ...[
+                              if (i > 0)
+                                const Divider(height: 1, indent: 72),
+                              ReceiptListTile(transaction: filtered[i]),
+                            ],
+                          ],
+                        ),
+                      ),
                   ],
                 ),
               ),
@@ -232,7 +256,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
   /// Filtrləri alt-alta yox, sağa-sola sürüşən bir sıra kimi göstərir.
   Widget _chipRow(List<Widget> chips) {
     return SizedBox(
-      height: 42,
+      height: 40,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -344,14 +368,14 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
     switch (r.status) {
       case 'approved':
       case 'completed':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'paid':
-        return const Color(0xFF1971C2);
+        return LuxuryColors.info;
       case 'rejected':
       case 'overdue':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 
@@ -382,7 +406,8 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Çek sorğularım (${items.length})',
+                      context.tr('requests.mineCount',
+                          {'count': '${items.length}'}),
                       style: Theme.of(context)
                           .textTheme
                           .titleSmall
@@ -391,16 +416,16 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                   ),
                   TextButton(
                     onPressed: _openAll,
-                    child: const Text('Hamısı'),
+                    child: Text(context.tr('receipts.filterAll')),
                   ),
                 ],
               ),
             ),
             if (_busy) const LinearProgressIndicator(minHeight: 2),
             if (active.isEmpty)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('Aktiv çek sorğusu yoxdur.'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(context.tr('requests.noneActive')),
               )
             else
               for (final r in active.take(3))
@@ -423,7 +448,7 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                       children: [
                         if (r.isOverdue)
                           Text(
-                            'Ödəniş gecikir.',
+                            context.tr('requests.overdue'),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                               fontWeight: FontWeight.w600,
@@ -435,7 +460,7 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                             child: FilledButton.icon(
                               onPressed: () => _confirmReceived(r),
                               icon: const Icon(Icons.check),
-                              label: const Text('Aldım'),
+                              label: Text(context.tr('requests.received')),
                             ),
                           ),
                       ],

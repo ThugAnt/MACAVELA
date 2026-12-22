@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/app_settings.dart';
+
 /// Yükləmə ekranının arxa fon şəkli.
 ///
 /// Şəkil internetdən yüklənmir: tətbiqin içində hissələr kimi saxlanılır.
@@ -106,7 +108,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Bələdçi platforması',
+                      context.tr('loading.tagline'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
@@ -157,7 +159,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
-                                    'Yüklənir...',
+                                    context.tr('loading.loading'),
                                     style: TextStyle(
                                       color:
                                           Colors.white.withValues(alpha: 0.82),
@@ -222,7 +224,7 @@ class _ErrorBox extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Tətbiq açılmadı. İnterneti yoxlayın.',
+          context.tr('loading.failed'),
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.red.shade200, fontSize: 14),
         ),
@@ -231,7 +233,7 @@ class _ErrorBox extends StatelessWidget {
           FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Yenidən'),
+            label: Text(context.tr('common.retry')),
           ),
       ],
     );

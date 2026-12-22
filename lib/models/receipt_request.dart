@@ -1,6 +1,8 @@
 // Çek sorğusu: bələdçinin mağazaya göndərdiyi çek.
 // Cədvəl: public.receipt_requests / receipt_requests_view.
 
+import '../core/app_settings.dart';
+
 double _num(Object? v) {
   if (v == null) return 0;
   if (v is num) return v.toDouble();
@@ -55,22 +57,17 @@ class ReceiptRequest {
   bool get isOverdue => status == 'overdue';
 
   String get statusLabel {
-    switch (status) {
-      case 'pending':
-        return 'Gözləyir';
-      case 'approved':
-        return 'Təsdiqləndi';
-      case 'rejected':
-        return 'Rədd edildi';
-      case 'paid':
-        return 'Ödənildi';
-      case 'completed':
-        return 'Tamamlandı';
-      case 'overdue':
-        return 'Gecikir';
-      default:
-        return status;
-    }
+    final key = switch (status) {
+      'pending' => 'reqStatus.pending',
+      'approved' => 'reqStatus.approved',
+      'rejected' => 'reqStatus.rejected',
+      'paid' => 'reqStatus.paid',
+      'completed' => 'reqStatus.completed',
+      'overdue' => 'reqStatus.overdue',
+      _ => null,
+    };
+    if (key == null) return status;
+    return AppStrings.lookup(AppSettings.instance.language.value, key);
   }
 
   factory ReceiptRequest.fromJson(Map<String, dynamic> j) => ReceiptRequest(

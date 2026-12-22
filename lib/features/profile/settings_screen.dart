@@ -1,48 +1,24 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/map_pin_size.dart';
+import '../../core/ui_kit.dart';
 import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import 'terms_screen.dart';
 
-String _pinSizeTitle(AppLanguage language) => switch (language) {
-      AppLanguage.az => 'Mağaza stikerlərinin ölçüsü',
-      AppLanguage.en => 'Store sticker size',
-      AppLanguage.ru => 'Размер стикеров магазинов',
-    };
-
-String _pinSizeHint(AppLanguage language, int percent) {
-  final amount = percent.abs();
+String _pinSizeHint(BuildContext context, int percent) {
+  final amount = '${percent.abs()}';
   if (percent == 0) {
-    return switch (language) {
-      AppLanguage.az => 'Mağaza stikerləri xəritənin öz ikonları ilə eynidir.',
-      AppLanguage.en =>
-        'Store stickers are the same size as the map’s own icons.',
-      AppLanguage.ru =>
-        'Стикеры магазинов такого же размера, как собственные иконки карты.',
-    };
+    return context.tr('settings.pinSizeSame');
   }
   if (percent > 0) {
-    return switch (language) {
-      AppLanguage.az =>
-        'Mağaza stikerləri xəritənin öz ikonlarından $amount% böyükdür.',
-      AppLanguage.en =>
-        'Store stickers are $amount% bigger than the map’s own icons.',
-      AppLanguage.ru =>
-        'Стикеры магазинов на $amount% больше собственных иконок карты.',
-    };
+    return context.tr('settings.pinSizeBigger', {'amount': amount});
   }
-  return switch (language) {
-    AppLanguage.az =>
-      'Mağaza stikerləri xəritənin öz ikonlarından $amount% kiçikdir.',
-    AppLanguage.en =>
-      'Store stickers are $amount% smaller than the map’s own icons.',
-    AppLanguage.ru =>
-      'Стикеры магазинов на $amount% меньше собственных иконок карты.',
-  };
+  return context.tr('settings.pinSizeSmaller', {'amount': amount});
 }
 
 class SettingsScreen extends StatelessWidget {
@@ -97,118 +73,183 @@ class SettingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('settings.title'))),
       body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
         children: [
           if (isBusinessOwner) _StorePermissionCard(ownerName: ownerName),
-          ListTile(
-            leading: const Icon(Icons.translate),
-            title: Text(context.tr('settings.language')),
-            subtitle: Text(
-              '${context.appLanguage.label} (${context.appLanguage.code})',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _chooseLanguage(context),
-          ),
-          const Divider(),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: settings.themeMode,
-            builder: (context, mode, _) => SwitchListTile(
-              secondary: const Icon(Icons.dark_mode_outlined),
-              title: Text(context.tr('settings.dark')),
-              subtitle: Text(context.tr('settings.darkHint')),
-              value: mode == ThemeMode.dark,
-              onChanged: (on) => settings.themeMode.value =
-                  on ? ThemeMode.dark : ThemeMode.light,
-            ),
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: settings.notifications,
-            builder: (context, enabled, _) => SwitchListTile(
-              secondary: const Icon(Icons.notifications_outlined),
-              title: Text(context.tr('settings.notifications')),
-              subtitle: Text(
-                context.tr(
-                  enabled
-                      ? 'settings.notificationsOn'
-                      : 'settings.notificationsOff',
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                LuxuryRow(
+                  icon: Icons.translate,
+                  title: context.tr('settings.language'),
+                  subtitle:
+                      '${context.appLanguage.label} (${context.appLanguage.code})',
+                  onTap: () => _chooseLanguage(context),
                 ),
-              ),
-              value: enabled,
-              onChanged: (on) => settings.notifications.value = on,
+                const Divider(height: 1, indent: 52),
+                ValueListenableBuilder<ThemeMode>(
+                  valueListenable: settings.themeMode,
+                  builder: (context, mode, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LuxuryRow(
+                        icon: mode == ThemeMode.light
+                            ? Icons.light_mode_outlined
+                            : mode == ThemeMode.dark
+                                ? Icons.dark_mode_outlined
+                                : Icons.brightness_auto_outlined,
+                        title: context.tr('settings.appearance'),
+                        subtitle: context.tr('settings.appearanceHint'),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<ThemeMode>(
+                            showSelectedIcon: false,
+                            segments: [
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.light,
+                                label: Text(context.tr('settings.themeLight')),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.dark,
+                                label: Text(context.tr('settings.themeDark')),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.system,
+                                label: Text(context.tr('settings.themeSystem')),
+                              ),
+                            ],
+                            selected: <ThemeMode>{mode},
+                            onSelectionChanged: (value) =>
+                                settings.themeMode.value = value.first,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1, indent: 52),
+                ValueListenableBuilder<bool>(
+                  valueListenable: settings.notifications,
+                  builder: (context, enabled, _) => LuxuryRow(
+                    icon: Icons.notifications_outlined,
+                    title: context.tr('settings.notifications'),
+                    subtitle: context.tr(
+                      enabled
+                          ? 'settings.notificationsOn'
+                          : 'settings.notificationsOff',
+                    ),
+                    trailing: Switch(
+                      value: enabled,
+                      onChanged: (on) => settings.notifications.value = on,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          const Divider(),
+          const SizedBox(height: 12),
           ValueListenableBuilder<double>(
             valueListenable: MapPinSize.instance.scale,
             builder: (context, _, __) {
               final percent = MapPinSize.instance.percent;
-              return Column(
-                children: [
-                  ListTile(
-                    leading: const Icon(Icons.place_outlined),
-                    title: Text(_pinSizeTitle(context.appLanguage)),
-                    subtitle: Text(
-                      _pinSizeHint(context.appLanguage, percent),
+              return LuxuryCard(
+                padding: const EdgeInsets.fromLTRB(0, 0, 0, 8),
+                child: Column(
+                  children: [
+                    LuxuryRow(
+                      icon: Icons.place_outlined,
+                      title: context.tr('settings.pinSize'),
+                      subtitle: _pinSizeHint(context, percent),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('-100%', style: TextStyle(fontSize: 11)),
-                        Text('0%', style: TextStyle(fontSize: 11)),
-                        Text('+100%', style: TextStyle(fontSize: 11)),
-                      ],
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            '-100%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '0%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                          Text(
+                            '+100%',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: LuxuryColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Slider(
-                      value: percent.toDouble(),
-                      min: -100,
-                      max: 100,
-                      divisions: 8,
-                      label: '${percent > 0 ? '+' : ''}$percent%',
-                      onChanged: (value) =>
-                          MapPinSize.instance.percent = value.round(),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      child: Slider(
+                        value: percent.toDouble(),
+                        min: -100,
+                        max: 100,
+                        divisions: 8,
+                        label: '${percent > 0 ? '+' : ''}$percent%',
+                        onChanged: (value) =>
+                            MapPinSize.instance.percent = value.round(),
+                      ),
                     ),
-                  ),
-                ],
-              );
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(context.tr('settings.terms')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const TermsScreen(),
+                  ],
                 ),
               );
             },
           ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(context.tr('settings.about')),
-            subtitle: Text(
-              context.tr('profile.version', {'version': '0.1.0'}),
+          const SizedBox(height: 12),
+          LuxuryCard(
+            padding: EdgeInsets.zero,
+            child: Column(
+              children: [
+                LuxuryRow(
+                  icon: Icons.description_outlined,
+                  title: context.tr('settings.terms'),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const TermsScreen(),
+                      ),
+                    );
+                  },
+                ),
+                const Divider(height: 1, indent: 52),
+                LuxuryRow(
+                  icon: Icons.info_outline,
+                  iconColor: LuxuryColors.muted,
+                  title: context.tr('settings.about'),
+                  subtitle: context.tr('profile.version', {'version': '0.1.0'}),
+                ),
+              ],
             ),
           ),
-          const Divider(),
+          const SizedBox(height: 12),
           _AdminAppealCard(ownerName: ownerName),
           if (isBusinessOwner) ...[
             const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-              child: FilledButton.tonalIcon(
-                onPressed: () => logoutWithConfirm(context),
-                icon: const Icon(Icons.logout),
-                label: Text(context.tr('profile.logout')),
-                style: FilledButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
+            OutlinedButton.icon(
+              onPressed: () => logoutWithConfirm(context),
+              icon: const Icon(Icons.logout, size: 18),
+              label: Text(context.tr('profile.logout')),
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: LuxuryColors.danger,
+                side: BorderSide(
+                  color: LuxuryColors.danger.withValues(alpha: 0.35),
                 ),
               ),
             ),
@@ -247,7 +288,7 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
   Future<void> _send() async {
     final text = _controller.text.trim();
     if (text.isEmpty) {
-      _snack('Müraciətin mətnini yazın.');
+      _snack(context.tr('appeal.empty'));
       return;
     }
     setState(() => _busy = true);
@@ -258,7 +299,7 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
       );
       if (!mounted) return;
       _controller.clear();
-      _snack('Müraciət adminə göndərildi.');
+      _snack(context.tr('appeal.sent'));
     } catch (e) {
       if (!mounted) return;
       _snack(Api.errorText(e));
@@ -269,39 +310,36 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
+    return LuxuryCard(
+      child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Icon(Icons.support_agent_outlined, color: scheme.primary),
-                const SizedBox(width: 8),
-                const Expanded(
+                const IconBadge(icon: Icons.support_agent_outlined, size: 38),
+                const SizedBox(width: 10),
+                Expanded(
                   child: Text(
-                    'Adminə müraciət',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    context.tr('appeal.title'),
+                    style: Theme.of(context)
+                        .textTheme
+                        .titleSmall
+                        ?.copyWith(fontWeight: FontWeight.w700),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 4),
             Text(
-              'Sualınızı və ya sorğunuzu yazın. Müraciət adminə bildiriş '
-              'kimi gedir.',
+              context.tr('appeal.hint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 10),
             TextField(
               controller: _controller,
               maxLines: 3,
-              decoration: const InputDecoration(
-                hintText: 'Müraciətin mətni',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                hintText: context.tr('appeal.field'),
               ),
             ),
             const SizedBox(height: 10),
@@ -316,12 +354,11 @@ class _AdminAppealCardState extends State<_AdminAppealCard> {
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.send_outlined, size: 18),
-                label: const Text('Göndər'),
+                label: Text(context.tr('common.send')),
               ),
             ),
           ],
         ),
-      ),
     );
   }
 }
@@ -376,7 +413,7 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
       await Api.requestSecondStore(fullName: widget.ownerName);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sorğu adminə göndərildi.')),
+        SnackBar(content: Text(context.tr('settings.requestSent'))),
       );
       _reload();
     } catch (e) {
@@ -393,11 +430,9 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
-      margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: FutureBuilder<_StorePermissionData>(
+    return LuxuryCard(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: FutureBuilder<_StorePermissionData>(
           future: _future,
           builder: (context, snap) {
             final data = snap.data;
@@ -408,14 +443,14 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
                   children: [
                     Icon(Icons.storefront_outlined, color: scheme.primary),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Mağaza icazəsi',
-                        style: TextStyle(fontWeight: FontWeight.bold),
+                        context.tr('settings.storePermission'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
                       ),
                     ),
                     IconButton(
-                      tooltip: 'Yenilə',
+                      tooltip: context.tr('common.refresh'),
                       onPressed: _reload,
                       icon: const Icon(Icons.refresh),
                     ),
@@ -433,14 +468,15 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
                   )
                 else if (data != null) ...[
                   Text(
-                    'Mağazalarınız: ${data.stores.length}. '
-                    'İcazə verilən mağaza sayı: ${data.slots}.',
+                    context.tr('settings.storeCount', {
+                      'count': '${data.stores.length}',
+                      'slots': '${data.slots}',
+                    }),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Hər mağaza sahibi 1 mağaza yarada bilər. İkinci '
-                    'mağaza üçün adminə müraciət edin.',
+                    context.tr('settings.storeRule'),
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 10),
@@ -454,15 +490,13 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
                         color: scheme.primary.withValues(alpha: 0.08),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child:
-                          const Text('Sorğunuz admin tərəfindən yoxlanılır.'),
+                      child: Text(context.tr('settings.storePending')),
                     )
                   else if (data.hasFreeSlot)
                     Text(
-                      data.stores.isEmpty
-                          ? 'Əvvəlcə ilk mağazanızı yaradın.'
-                          : 'İkinci mağaza üçün icazəniz var. Mağaza '
-                              'panelindən yeni mağaza əlavə edin.',
+                      context.tr(data.stores.isEmpty
+                          ? 'settings.storeFirst'
+                          : 'settings.storeAllowed'),
                       style: TextStyle(color: scheme.primary),
                     )
                   else
@@ -479,9 +513,7 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
                                 ),
                               )
                             : const Icon(Icons.send_outlined, size: 18),
-                        label: const Text(
-                          'İkinci mağaza üçün adminə müraciət et',
-                        ),
+                        label: Text(context.tr('settings.storeAsk')),
                       ),
                     ),
                 ],
@@ -489,7 +521,6 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
             );
           },
         ),
-      ),
     );
   }
 }

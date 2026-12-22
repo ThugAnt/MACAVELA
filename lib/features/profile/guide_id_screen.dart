@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../models/sb_models.dart';
+import '../../core/app_theme.dart';
 
 /// Bələdçi vəsiqəsi: real ad, bələdçi kodu və təsdiq statusu.
 class GuideIdScreen extends StatelessWidget {
@@ -11,11 +13,11 @@ class GuideIdScreen extends StatelessWidget {
   Color get _statusColor {
     switch (me.verification) {
       case 'verified':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'rejected':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 
@@ -23,7 +25,7 @@ class GuideIdScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Bələdçi vəsiqəsi')),
+      appBar: AppBar(title: Text(context.tr('profile.guideId'))),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
@@ -44,7 +46,7 @@ class GuideIdScreen extends StatelessWidget {
                   children: [
                     const Icon(Icons.travel_explore, color: Colors.white),
                     const SizedBox(width: 8),
-                    Text('MACAVELA · BƏLƏDÇİ',
+                    Text(context.tr('guideId.brand'),
                         style: theme.textTheme.labelMedium?.copyWith(
                           color: Colors.white70,
                           letterSpacing: 1,
@@ -70,7 +72,9 @@ class GuideIdScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 26),
                 Text(
-                  me.fullName.isEmpty ? 'Ad qeyd olunmayıb' : me.fullName,
+                  me.fullName.isEmpty
+                      ? context.tr('common.noName')
+                      : me.fullName,
                   style: theme.textTheme.headlineSmall?.copyWith(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
@@ -82,13 +86,13 @@ class GuideIdScreen extends StatelessWidget {
                   children: [
                     Expanded(
                       child: _Field(
-                        label: 'Bələdçi kodu',
+                        label: context.tr('profile.guideCode'),
                         value: me.guideCode.isEmpty ? '—' : me.guideCode,
                       ),
                     ),
                     Expanded(
                       child: _Field(
-                        label: 'Telefon',
+                        label: context.tr('auth.phone'),
                         value: me.phone.isEmpty ? '—' : me.phone,
                       ),
                     ),
@@ -96,7 +100,7 @@ class GuideIdScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 14),
                 _Field(
-                  label: 'E-poçt',
+                  label: context.tr('profile.email'),
                   value: me.email.isEmpty ? '—' : me.email,
                 ),
               ],
@@ -110,17 +114,14 @@ class GuideIdScreen extends StatelessWidget {
                 color: const Color(0xFFFFF3BF),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Hesabınız təsdiq gözləyir. Vəsiqə administrator təsdiqindən '
-                'sonra tam qüvvəyə minir.',
-                style: TextStyle(color: Color(0xFF664D03)),
+              child: Text(
+                context.tr('guideId.pending'),
+                style: const TextStyle(color: Color(0xFF664D03)),
               ),
             ),
           const SizedBox(height: 16),
           Text(
-            'Vəsiqə tətbiq daxilində göstərilir. Rəsmi bələdçi məlumatları '
-            'serverdə saxlanılır; şəxsi məlumatlar üçüncü şəxslərlə '
-            'paylaşılmır.',
+            context.tr('guideId.note'),
             style: theme.textTheme.bodySmall,
           ),
         ],

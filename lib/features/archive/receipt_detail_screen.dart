@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../models/guide_transaction.dart';
 import 'receipt_pdf.dart';
 
@@ -31,52 +33,50 @@ class ReceiptDetailScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _header(context, scheme),
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Column(
-                children: [
+          const SizedBox(height: 14),
+          LuxuryCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            child: Column(
+              children: [
+                _infoRow(
+                  context,
+                  Icons.storefront_outlined,
+                  'receipt.store',
+                  t.businessName,
+                ),
+                _infoRow(
+                  context,
+                  Icons.confirmation_number_outlined,
+                  'receipt.number',
+                  t.id.toUpperCase(),
+                ),
+                _infoRow(
+                  context,
+                  Icons.schedule,
+                  'receipt.date',
+                  formatDateTime(t.createdAt),
+                ),
+                if (t.touristName.isNotEmpty)
                   _infoRow(
                     context,
-                    Icons.storefront_outlined,
-                    'receipt.store',
-                    t.businessName,
+                    Icons.person_outline,
+                    'receipt.tourist',
+                    t.touristName,
                   ),
+                if (t.cardLast8.isNotEmpty)
                   _infoRow(
                     context,
-                    Icons.confirmation_number_outlined,
-                    'receipt.number',
-                    t.id.toUpperCase(),
+                    Icons.credit_card,
+                    'receipt.card',
+                    t.maskedCard,
                   ),
-                  _infoRow(
-                    context,
-                    Icons.schedule,
-                    'receipt.date',
-                    formatDateTime(t.createdAt),
-                  ),
-                  if (t.touristName.isNotEmpty)
-                    _infoRow(
-                      context,
-                      Icons.person_outline,
-                      'receipt.tourist',
-                      t.touristName,
-                    ),
-                  if (t.cardLast8.isNotEmpty)
-                    _infoRow(
-                      context,
-                      Icons.credit_card,
-                      'receipt.card',
-                      t.maskedCard,
-                    ),
-                  _infoRow(
-                    context,
-                    Icons.flag_outlined,
-                    'receipt.status',
-                    context.tr(t.statusKey),
-                  ),
-                ],
-              ),
+                _infoRow(
+                  context,
+                  Icons.flag_outlined,
+                  'receipt.status',
+                  context.tr(t.statusKey),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
@@ -107,17 +107,7 @@ class ReceiptDetailScreen extends StatelessWidget {
 
   Widget _header(BuildContext context, ColorScheme scheme) {
     final t = transaction;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: LinearGradient(
-          colors: [scheme.primary, scheme.primary.withValues(alpha: 0.75)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
+    return NavyCardSurface(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -126,43 +116,42 @@ class ReceiptDetailScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   t.businessName,
-                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: scheme.onPrimary,
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(color: Colors.white),
                 ),
               ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: scheme.onPrimary.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  context.tr(t.statusKey),
-                  style: TextStyle(color: scheme.onPrimary, fontSize: 12),
-                ),
+              const SizedBox(width: 8),
+              PillBadge(
+                label: context.tr(t.statusKey),
+                color: LuxuryPalette.dark.gold,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Text(
             context.tr('receipt.total'),
-            style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.75)),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             t.grossAmount.toString(),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: scheme.onPrimary,
-                  fontWeight: FontWeight.bold,
+                  color: LuxuryPalette.dark.goldSoft,
+                  fontWeight: FontWeight.w700,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             formatDateTime(t.createdAt),
-            style: TextStyle(color: scheme.onPrimary.withValues(alpha: 0.75)),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 12.5,
+            ),
           ),
         ],
       ),
@@ -176,11 +165,11 @@ class ReceiptDetailScreen extends StatelessWidget {
     String value,
   ) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+          Icon(icon, size: 19, color: LuxuryColors.gold),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -208,68 +197,69 @@ class ReceiptDetailScreen extends StatelessWidget {
     ColorScheme scheme,
     GuideTransaction t,
   ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(Icons.shopping_bag_outlined, color: scheme.primary),
-                const SizedBox(width: 8),
-                Text(
-                  context.tr('receipt.items'),
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            if (t.items.isEmpty)
+    return LuxuryCard(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.shopping_bag_outlined,
+                color: LuxuryColors.gold,
+                size: 20,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                context.tr('receipt.items'),
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          if (t.items.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Text(context.tr('receipt.noItems')),
+            )
+          else
+            for (final item in t.items) ...[
               Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text(context.tr('receipt.noItems')),
-              )
-            else
-              for (final item in t.items) ...[
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w600),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '${context.tr('receipt.qty', {'qty': '${item.quantity}'})}'
-                              ' × ${item.unitPrice}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            item.name,
+                            style: const TextStyle(fontWeight: FontWeight.w600),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${context.tr('receipt.qty', {'qty': '${item.quantity}'})}'
+                            ' × ${item.unitPrice}',
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 12),
-                      Text(
-                        item.total.toString(),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
+                    ),
+                    const SizedBox(width: 12),
+                    Text(
+                      item.total.toString(),
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ],
                 ),
-                const Divider(height: 1),
-              ],
-          ],
-        ),
+              ),
+              const Divider(height: 1),
+            ],
+        ],
       ),
     );
   }
@@ -279,33 +269,31 @@ class ReceiptDetailScreen extends StatelessWidget {
     ColorScheme scheme,
     GuideTransaction t,
   ) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          children: [
-            if (t.items.isNotEmpty)
-              _totalRow(
-                context,
-                'receipt.subtotal',
-                t.itemsTotal.toString(),
-              ),
+    return LuxuryCard(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          if (t.items.isNotEmpty)
             _totalRow(
               context,
-              'receipt.total',
-              t.grossAmount.toString(),
-              strong: true,
+              'receipt.subtotal',
+              t.itemsTotal.toString(),
             ),
-            const Divider(),
-            _totalRow(
-              context,
-              'receipt.earning',
-              t.commission?.toString() ?? '—',
-              strong: true,
-              color: scheme.primary,
-            ),
-          ],
-        ),
+          _totalRow(
+            context,
+            'receipt.total',
+            t.grossAmount.toString(),
+            strong: true,
+          ),
+          const Divider(height: 18),
+          _totalRow(
+            context,
+            'receipt.earning',
+            t.commission?.toString() ?? '—',
+            strong: true,
+            color: LuxuryColors.goldSoft,
+          ),
+        ],
       ),
     );
   }
@@ -325,15 +313,18 @@ class ReceiptDetailScreen extends StatelessWidget {
             child: Text(
               context.tr(labelKey),
               style: TextStyle(
-                fontWeight: strong ? FontWeight.w600 : FontWeight.normal,
+                fontSize: 13.5,
+                fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+                color: strong ? LuxuryColors.textPrimary : LuxuryColors.muted,
               ),
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontWeight: strong ? FontWeight.bold : FontWeight.w500,
-              color: color,
+              fontSize: 14,
+              fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
+              color: color ?? LuxuryColors.textPrimary,
             ),
           ),
         ],

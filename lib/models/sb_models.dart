@@ -1,5 +1,10 @@
 // Supabase bazasındakı cədvəllərə uyğun modellər.
 
+import '../core/app_settings.dart';
+
+String _m(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
+
 /// Pul məbləğini "10.00 AZN" kimi göstərir. Hesablama aparılmır.
 String moneyText(Object? value) {
   final d = _toDouble(value);
@@ -39,11 +44,14 @@ class CommissionRule {
 
   /// "Komissiya: 10%" və ya "Komissiya: 5.00 AZN"
   String get label {
-    if (type == 'fixed') return 'Komissiya: ${value.toStringAsFixed(2)} AZN';
+    if (type == 'fixed') {
+      return _m('sheet.commissionValue',
+          {'value': value.toStringAsFixed(2)});
+    }
     final text = value == value.roundToDouble()
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
-    return 'Komissiya: $text%';
+    return _m('sheet.commissionPercent', {'value': text});
   }
 
   factory CommissionRule.fromJson(Map<String, dynamic> j) => CommissionRule(
@@ -123,25 +131,21 @@ class Biz {
   final CommissionRule? rule;
   final List<BizProduct> products;
 
-  String get commissionLabel => rule?.label ?? 'Komissiya təyin olunmayıb';
+  String get commissionLabel =>
+      rule?.label ?? _m('sheet.commissionNotSet');
 
   String get categoryLabel {
-    switch (category) {
-      case 'restaurant':
-        return 'Restoran';
-      case 'pub':
-        return 'Pub';
-      case 'cafe':
-        return 'Kafe';
-      case 'shop':
-        return 'Mağaza';
-      case 'souvenir':
-        return 'Suvenir';
-      case 'transport':
-        return 'Nəqliyyat';
-      default:
-        return category.isEmpty ? 'Digər' : category;
-    }
+    const keys = <String>{
+      'restaurant',
+      'pub',
+      'cafe',
+      'shop',
+      'souvenir',
+      'transport',
+      'other',
+    };
+    if (keys.contains(category)) return _m('cat.$category');
+    return category.isEmpty ? _m('cat.other') : category;
   }
 
   factory Biz.fromJson(
@@ -263,18 +267,17 @@ class Txn {
   }
 
   String get statusLabel {
-    switch (status) {
-      case 'pending':
-        return 'Gözləyir';
-      case 'approved':
-        return 'Təsdiqlənib';
-      case 'rejected':
-        return 'Rədd edilib';
-      case 'reversed':
-        return 'Geri çevrilib';
-      default:
-        return status;
-    }
+    const keys = <String>{
+      'pending',
+      'approved',
+      'rejected',
+      'reversed',
+      'paid',
+      'disputed',
+      'draft',
+    };
+    if (!keys.contains(status)) return status;
+    return _m('status.$status');
   }
 
   factory Txn.fromJson(Map<String, dynamic> j) {
@@ -282,8 +285,9 @@ class Txn {
     return Txn(
       id: j['id'].toString(),
       businessId: (j['business_id'] ?? '').toString(),
-      businessName:
-          biz is Map && biz['name'] != null ? biz['name'].toString() : 'Obyekt',
+      businessName: biz is Map && biz['name'] != null
+          ? biz['name'].toString()
+          : _m('biz.object'),
       gross: asDouble(j['gross_amount']),
       eligible:
           j['eligible_amount'] == null ? null : asDouble(j['eligible_amount']),
@@ -396,23 +400,23 @@ class GuideInfo {
   String get roleLabel {
     switch (role) {
       case 'business':
-        return 'Mağaza sahibi';
+        return _m('role.business');
       case 'admin':
       case 'super_admin':
-        return 'Admin';
+        return _m('role.admin');
       default:
-        return 'Bələdçi';
+        return _m('profile.guide');
     }
   }
 
   String get verificationLabel {
     switch (verification) {
       case 'verified':
-        return 'Təsdiqlənib';
+        return _m('status.approved');
       case 'rejected':
-        return 'Rədd edilib';
+        return _m('status.rejected');
       default:
-        return 'Təsdiq gözləyir';
+        return _m('verify.pending');
     }
   }
 

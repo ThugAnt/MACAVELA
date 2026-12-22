@@ -6,7 +6,11 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
+import '../../core/app_settings.dart';
 import '../../models/sb_models.dart';
+
+String _t(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
 
 /// Çeki PDF kimi hazırlayır və paylaşma pəncərəsini açır.
 class TxnPdf {
@@ -63,26 +67,27 @@ class TxnPdf {
             pw.Text('MACAVELA',
                 style: pw.TextStyle(
                     fontSize: 20, fontWeight: pw.FontWeight.bold)),
-            pw.Text('Çek məlumatı', style: const pw.TextStyle(fontSize: 11)),
+            pw.Text(_t('pdf.title'), style: const pw.TextStyle(fontSize: 11)),
             pw.SizedBox(height: 14),
             pw.Divider(),
-            row('Obyekt', t.businessName),
-            row('Məbləğ', moneyText(t.gross)),
-            if (t.eligible != null) row('Hesaba alınan', moneyText(t.eligible)),
+            row(_t('pdf.business'), t.businessName),
+            row(_t('receipt.amount'), moneyText(t.gross)),
+            if (t.eligible != null)
+              row(_t('receipt.eligible'), moneyText(t.eligible)),
             row(
-              'Komissiya',
+              _t('sheet.commission'),
               t.commission == null
-                  ? 'Hələ hesablanmayıb'
+                  ? _t('common.notCalculated')
                   : moneyText(t.commission),
             ),
-            row('Status', t.statusLabel),
-            if (t.receiptRef.isNotEmpty) row('Qəbz', t.receiptRef),
-            if (t.touristName.isNotEmpty) row('Turist', t.touristName),
-            if (t.cardLast8.isNotEmpty) row('Kart', t.maskedCard),
-            row('Tarix', dateText(t.createdAt)),
+            row(_t('receipt.status'), t.statusLabel),
+            if (t.receiptRef.isNotEmpty) row(_t('receipt.receiptRef'), t.receiptRef),
+            if (t.touristName.isNotEmpty) row(_t('receipt.tourist'), t.touristName),
+            if (t.cardLast8.isNotEmpty) row(_t('scanner.card'), t.maskedCard),
+            row(_t('receipt.date'), dateText(t.createdAt)),
             if (t.items.isNotEmpty) ...[
               pw.SizedBox(height: 10),
-              pw.Text('Məhsullar',
+              pw.Text(_t('receipt.items'),
                   style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
               pw.SizedBox(height: 6),
               for (final item in t.items)
@@ -91,8 +96,7 @@ class TxnPdf {
             pw.SizedBox(height: 12),
             pw.Divider(),
             pw.Text(
-              'Komissiya məbləği serverdə hesablanır. Bu sənəd məlumat '
-              'xarakteri daşıyır.',
+              _t('pdf.note'),
               style: const pw.TextStyle(fontSize: 9),
             ),
           ],

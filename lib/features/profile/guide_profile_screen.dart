@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../core/logout_confirm.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
@@ -7,6 +8,8 @@ import '../notifications/notifications_screen.dart';
 import 'guide_id_screen.dart';
 import 'settings_screen.dart';
 import 'terms_screen.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 class GuideProfileScreen extends StatelessWidget {
   const GuideProfileScreen({
@@ -21,11 +24,11 @@ class GuideProfileScreen extends StatelessWidget {
   Color _verificationColor() {
     switch (me.verification) {
       case 'verified':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'rejected':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 
@@ -35,25 +38,25 @@ class GuideProfileScreen extends StatelessWidget {
     final saved = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Məlumatları redaktə et'),
+        title: Text(context.tr('profile.edit')),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: name,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(
-                labelText: 'Ad, soyad',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('auth.fullName'),
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: phone,
               keyboardType: TextInputType.phone,
-              decoration: const InputDecoration(
-                labelText: 'Telefon',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: context.tr('auth.phone'),
+                border: const OutlineInputBorder(),
               ),
             ),
           ],
@@ -61,11 +64,11 @@ class GuideProfileScreen extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Saxla'),
+            child: Text(context.tr('common.save')),
           ),
         ],
       ),
@@ -74,7 +77,7 @@ class GuideProfileScreen extends StatelessWidget {
     if (name.text.trim().length < 3) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Adınızı yazın.')),
+        SnackBar(content: Text(context.tr('profile.nameRequired'))),
       );
       return;
     }
@@ -83,7 +86,7 @@ class GuideProfileScreen extends StatelessWidget {
       await onRefreshMe();
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Məlumatlar yeniləndi.')),
+        SnackBar(content: Text(context.tr('profile.saved'))),
       );
     } catch (e) {
       if (!context.mounted) return;
@@ -98,7 +101,7 @@ class GuideProfileScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil'),
+        title: Text(context.tr('nav.profile')),
         actions: [
           IconButton(
             onPressed: () => onRefreshMe(),
@@ -127,7 +130,9 @@ class GuideProfileScreen extends StatelessWidget {
           const SizedBox(height: 12),
           Center(
             child: Text(
-              me.fullName.isEmpty ? 'Ad yoxdur' : me.fullName,
+              me.fullName.isEmpty
+                  ? context.tr('profile.noName')
+                  : me.fullName,
               style: theme.textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w700),
             ),
@@ -150,48 +155,48 @@ class GuideProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             margin: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Bələdçi kodu'),
+                  title: Text(context.tr('profile.guideCode')),
                   subtitle: Text(me.guideCode.isEmpty
-                      ? 'Hələ təyin olunmayıb'
+                      ? context.tr('profile.codeNotSet')
                       : me.guideCode),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.phone_outlined),
-                  title: const Text('Telefon'),
+                  title: Text(context.tr('auth.phone')),
                   subtitle: Text(me.phone.isEmpty ? '—' : me.phone),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.mail_outline),
-                  title: const Text('E-poçt'),
+                  title: Text(context.tr('profile.email')),
                   subtitle: Text(me.email.isEmpty ? '—' : me.email),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             margin: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.edit_outlined),
-                  title: const Text('Məlumatları redaktə et'),
-                  subtitle: const Text('Ad, soyad və telefon'),
+                  title: Text(context.tr('profile.edit')),
+                  subtitle: Text(context.tr('profile.editHint')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => _edit(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.badge_outlined),
-                  title: const Text('Bələdçi vəsiqəsi'),
+                  title: Text(context.tr('profile.guideId')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -202,7 +207,7 @@ class GuideProfileScreen extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.notifications_outlined),
-                  title: const Text('Bildirişlər'),
+                  title: Text(context.tr('notifications.title')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -213,9 +218,8 @@ class GuideProfileScreen extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.settings_outlined),
-                  title: const Text('Ayarlar'),
-                  subtitle:
-                      const Text('Dil, görünüş, bildirişlər və şərtlər'),
+                  title: Text(context.tr('settings.title')),
+                  subtitle: Text(context.tr('profile.settingsHint')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -226,7 +230,7 @@ class GuideProfileScreen extends StatelessWidget {
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.description_outlined),
-                  title: const Text('İstifadə şərtləri'),
+                  title: Text(context.tr('settings.terms')),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
@@ -245,17 +249,16 @@ class GuideProfileScreen extends StatelessWidget {
                 color: const Color(0xFFFFF3BF),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Text(
-                'Hesabınız təsdiq gözləyir. Təsdiqdən sonra alış qeydə ala '
-                'biləcəksiniz.',
-                style: TextStyle(color: Color(0xFF664D03)),
+              child: Text(
+                context.tr('profile.pendingNote'),
+                style: const TextStyle(color: Color(0xFF664D03)),
               ),
             ),
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: () => logoutWithConfirm(context),
             icon: const Icon(Icons.logout),
-            label: const Text('Çıxış'),
+            label: Text(context.tr('profile.logout')),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size.fromHeight(48),
             ),

@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/logout_confirm.dart';
+import '../../core/ui_kit.dart';
 import '../../core/money.dart';
 import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
@@ -61,194 +62,199 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-        children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 24,
-                backgroundColor: scheme.primaryContainer,
-                child: Icon(
-                  isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
-                  color: scheme.onPrimaryContainer,
+    return AppBackground(
+      child: SafeArea(
+        bottom: false,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  radius: 24,
+                  backgroundColor: scheme.primaryContainer,
+                  child: Icon(
+                    isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
+                    color: scheme.onPrimaryContainer,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
-                      style: Theme.of(context)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.bold),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr(isAdmin ? 'profile.admin' : 'profile.guide'),
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.bold),
+                      ),
+                      Text(
+                        isAdmin
+                            ? 'Server administrator hesabı'
+                            : 'Server hesabı ilə daxil olunub',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            _IdentityCard(
+              me: me,
+              onRequestExtension: () => _requestExtension(context, me),
+            ),
+            const SizedBox(height: 16),
+            Card(
+              child: AnimatedBuilder(
+                animation: Listenable.merge(
+                  [AppEvents.unread, NotificationsApi.unread],
+                ),
+                builder: (context, _) {
+                  final unread =
+                      AppEvents.unread.value + NotificationsApi.unread.value;
+                  return ListTile(
+                    leading: Icon(
+                      Icons.notifications_outlined,
+                      color: scheme.primary,
                     ),
-                    Text(
-                      isAdmin
-                          ? 'Server administrator hesabı'
-                          : 'Server hesabı ilə daxil olunub',
-                      style: Theme.of(context).textTheme.bodySmall,
+                    title: Text(
+                      context.tr('notifications.title'),
+                      style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
-                  ],
-                ),
+                    subtitle: Text(
+                      unread == 0
+                          ? context.tr('notifications.emptyShort')
+                          : context.tr('notifications.unread', {
+                              'count': '$unread',
+                            }),
+                    ),
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (unread > 0)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: scheme.primary,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '$unread',
+                              style: TextStyle(
+                                color: scheme.onPrimary,
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ),
+                        const Icon(Icons.chevron_right),
+                      ],
+                    ),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const NotificationsScreen(),
+                        ),
+                      );
+                    },
+                  );
+                },
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _IdentityCard(
-            me: me,
-            onRequestExtension: () => _requestExtension(context, me),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: AnimatedBuilder(
-              animation: Listenable.merge(
-                [AppEvents.unread, NotificationsApi.unread],
-              ),
-              builder: (context, _) {
-                final unread =
-                    AppEvents.unread.value + NotificationsApi.unread.value;
-                return ListTile(
-                leading: Icon(
-                  Icons.notifications_outlined,
-                  color: scheme.primary,
-                ),
+            ),
+            Card(
+              child: ListTile(
+                leading: Icon(Icons.settings_outlined, color: scheme.primary),
                 title: Text(
-                  context.tr('notifications.title'),
+                  context.tr('profile.settings'),
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(
-                  unread == 0
-                      ? context.tr('notifications.emptyShort')
-                      : context.tr('notifications.unread', {
-                          'count': '$unread',
-                        }),
-                ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (unread > 0)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 2,
-                        ),
-                        decoration: BoxDecoration(
-                          color: scheme.primary,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          '$unread',
-                          style: TextStyle(
-                            color: scheme.onPrimary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
+                subtitle: Text(context.tr('profile.settingsHint')),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SettingsScreen(
+                        isBusinessOwner: me.role == 'business',
+                        ownerName: me.fullName,
                       ),
-                    const Icon(Icons.chevron_right),
-                  ],
-                ),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const NotificationsScreen(),
                     ),
                   );
                 },
-                );
-              },
-            ),
-          ),
-          Card(
-            child: ListTile(
-              leading: Icon(Icons.settings_outlined, color: scheme.primary),
-              title: Text(
-                context.tr('profile.settings'),
-                style: const TextStyle(fontWeight: FontWeight.w600),
               ),
-              subtitle: Text(context.tr('profile.settingsHint')),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => SettingsScreen(
-                      isBusinessOwner: me.role == 'business',
-                      ownerName: me.fullName,
-                    ),
+            ),
+            if (isAdmin) ...[
+              const SizedBox(height: 8),
+              _AccountRequestsCard(onRefreshMe: onRefreshMe),
+              const SizedBox(height: 8),
+              const _StoreRequestsCard(),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading:
+                      Icon(Icons.people_alt_outlined, color: scheme.primary),
+                  title: const Text(
+                    'İstifadəçiləri idarə et',
+                    style: TextStyle(fontWeight: FontWeight.w600),
                   ),
-                );
-              },
-            ),
-          ),
-          if (isAdmin) ...[
-            const SizedBox(height: 8),
-            _AccountRequestsCard(onRefreshMe: onRefreshMe),
-            const SizedBox(height: 8),
-            const _StoreRequestsCard(),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.people_alt_outlined, color: scheme.primary),
-                title: const Text(
-                  'İstifadəçiləri idarə et',
-                  style: TextStyle(fontWeight: FontWeight.w600),
+                  subtitle: const Text(
+                    'Hesabı dondur, hesabı sil, məlumatlara bax',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ManageUsersScreen(),
+                      ),
+                    );
+                  },
                 ),
-                subtitle: const Text(
-                  'Hesabı dondur, hesabı sil, məlumatlara bax',
+              ),
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading:
+                      Icon(Icons.storefront_outlined, color: scheme.primary),
+                  title: const Text(
+                    'Mağazaları idarə et',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const ManageStoresScreen(),
+                      ),
+                    );
+                  },
                 ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ManageUsersScreen(),
-                    ),
-                  );
-                },
+              ),
+              const SizedBox(height: 8),
+              const _ExtensionRequestsCard(),
+            ],
+            const SizedBox(height: 8),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('MACAVELA'),
+              subtitle: Text(
+                context.tr('profile.version', {'version': '0.1.0'}),
               ),
             ),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(Icons.storefront_outlined, color: scheme.primary),
-                title: const Text(
-                  'Mağazaları idarə et',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: const Text(
-                  'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () {
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const ManageStoresScreen(),
-                    ),
-                  );
-                },
-              ),
+            const SizedBox(height: 16),
+            FilledButton.tonal(
+              onPressed: () => _signOut(context),
+              child: Text(context.tr('profile.logout')),
             ),
-            const SizedBox(height: 8),
-            const _ExtensionRequestsCard(),
           ],
-          const SizedBox(height: 8),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('MACAVELA'),
-            subtitle: Text(
-              context.tr('profile.version', {'version': '0.1.0'}),
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton.tonal(
-            onPressed: () => _signOut(context),
-            child: Text(context.tr('profile.logout')),
-          ),
-        ],
+        ),
       ),
     );
   }

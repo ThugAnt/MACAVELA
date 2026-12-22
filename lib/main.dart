@@ -8,6 +8,7 @@ import 'app.dart';
 import 'core/api_client.dart';
 import 'core/app_settings.dart';
 import 'core/config.dart';
+import 'core/app_theme.dart';
 import 'core/prefs.dart';
 import 'core/push_notifications.dart';
 import 'core/secure_session_storage.dart';
@@ -119,10 +120,7 @@ class _BootAppState extends State<BootApp> {
     return MaterialApp(
       title: 'MACAVELA',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF0B1F3A)),
-      ),
+      theme: AppTheme.light(),
       home: LoadingScreen(
         progress: _progress,
         background: widget.background,

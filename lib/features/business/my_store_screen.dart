@@ -120,7 +120,7 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                           BorderSide(color: Color(0x33E3BD6F)),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.storefront_outlined,
                         size: 34,
                         color: LuxuryColors.gold,
@@ -178,7 +178,7 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                         ),
                         child: Text(
                           '${stores.length}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: LuxuryColors.gold,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -204,7 +204,7 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: Material(
-        color: const Color(0x0FFFFFFF),
+        color: LuxuryColors.card,
         borderRadius: BorderRadius.circular(22),
         child: InkWell(
           borderRadius: BorderRadius.circular(22),
@@ -296,12 +296,12 @@ class _StoreThumb extends StatelessWidget {
         height: 52,
         color: scheme.surfaceContainerHighest,
         child: url.isEmpty
-            ? const Icon(Icons.storefront, color: LuxuryColors.gold)
+            ? Icon(Icons.storefront, color: LuxuryColors.gold)
             : Image.network(
                 url,
                 fit: BoxFit.cover,
                 errorBuilder: (_, __, ___) =>
-                    const Icon(Icons.storefront, color: LuxuryColors.gold),
+                    Icon(Icons.storefront, color: LuxuryColors.gold),
               ),
       ),
     );

@@ -196,13 +196,13 @@ class _CashOutScreenState extends State<CashOutScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.account_balance_wallet_outlined,
-                  color: LuxuryColors.goldSoft, size: 20),
+              Icon(Icons.account_balance_wallet_outlined,
+                  color: LuxuryPalette.dark.gold, size: 20),
               const SizedBox(width: 8),
               Text(
                 context.tr('balance.available'),
-                style: const TextStyle(
-                  color: LuxuryColors.muted,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: 0.65),
                   fontSize: 12.5,
                 ),
               ),
@@ -214,7 +214,7 @@ class _CashOutScreenState extends State<CashOutScreen> {
             style: const TextStyle(
               color: Colors.white,
               fontSize: 26,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
               letterSpacing: -0.4,
             ),
           ),
@@ -399,13 +399,13 @@ class _CashOutScreenState extends State<CashOutScreen> {
         children: [
           Row(
             children: [
-              const Icon(Icons.check_circle,
+              Icon(Icons.check_circle,
                   color: LuxuryColors.gold, size: 28),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   context.tr('cashout.done'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: LuxuryColors.goldSoft,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -421,7 +421,7 @@ class _CashOutScreenState extends State<CashOutScreen> {
                 'amount': request.amount.toString(),
                 'card': request.maskedCard,
               }),
-              style: const TextStyle(color: LuxuryColors.textSecondary),
+              style: TextStyle(color: LuxuryColors.textSecondary),
             ),
             const SizedBox(height: 14),
             Row(

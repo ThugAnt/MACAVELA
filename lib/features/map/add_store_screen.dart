@@ -9,6 +9,7 @@ import '../../models/product.dart';
 import 'app_map.dart';
 import 'image_picker_field.dart';
 import 'map_pin.dart';
+import '../../core/ui_kit.dart';
 
 class _ProductInput {
   final TextEditingController name = TextEditingController();
@@ -270,8 +271,8 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
           physics: _mapLocked ? const NeverScrollableScrollPhysics() : null,
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
-            Card(
-              color: scheme.secondaryContainer,
+            LuxuryCard(padding: EdgeInsets.zero,
+              fill: scheme.secondaryContainer,
               child: Padding(
                 padding: const EdgeInsets.all(12),
                 child: Row(
@@ -450,7 +451,7 @@ class _AddStoreScreenState extends State<AddStoreScreen> {
               ],
             ),
             for (var i = 0; i < _products.length; i++)
-              Card(
+              LuxuryCard(padding: EdgeInsets.zero, 
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Padding(
                   padding: const EdgeInsets.all(12),

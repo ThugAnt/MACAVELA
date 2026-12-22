@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
@@ -293,9 +294,9 @@ class _AuthScreenState extends State<AuthScreen> {
                                           : 'auth.noAccount',
                                     ),
                                     textAlign: TextAlign.center,
-                                    style: const TextStyle(
-                                      color: Color(0xFFDDE3F5),
-                                      fontWeight: FontWeight.w500,
+                                    style: TextStyle(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                      fontWeight: FontWeight.w600,
                                     ),
                                   ),
                                 ),
@@ -324,18 +325,11 @@ class _AuthScreenState extends State<AuthScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(22),
             gradient: goldGradient,
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x3DE3BD6F),
-                blurRadius: 28,
-                offset: Offset(0, 10),
-              ),
-            ],
           ),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             Icons.travel_explore,
-            color: Color(0xFF081120),
+            color: LuxuryPalette.dark.onGold,
             size: 34,
           ),
         ),
@@ -344,7 +338,7 @@ class _AuthScreenState extends State<AuthScreen> {
           'MACAVELA',
           style: theme.textTheme.headlineMedium?.copyWith(
             letterSpacing: 4,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
             color: LuxuryColors.textPrimary,
           ),
         ),
@@ -361,20 +355,9 @@ class _AuthScreenState extends State<AuthScreen> {
   }
 
   Widget _panel(Widget child) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
-      decoration: BoxDecoration(
-        color: const Color(0x0FFFFFFF),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: const Color(0x1FFFFFFF)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x40000000),
-            blurRadius: 32,
-            offset: Offset(0, 16),
-          ),
-        ],
-      ),
+    return LuxuryCard(
+      radius: LuxuryRadii.xl,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
       child: child,
     );
   }

@@ -128,7 +128,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
             const SizedBox(height: 4),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.storefront_outlined,
                   size: 16,
                   color: LuxuryColors.gold,
@@ -139,7 +139,7 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
                     widget.biz.name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: LuxuryColors.muted,
                       fontSize: 13.5,
                     ),
@@ -197,14 +197,14 @@ class _PurchaseSheetState extends State<_PurchaseSheet> {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: const Color(0x0DFFFFFF),
+                color: LuxuryColors.inputFill,
                 borderRadius: BorderRadius.circular(LuxuryRadii.sm),
                 border: Border.all(color: LuxuryColors.cardBorder),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.info_outline,
                     size: 16,
                     color: LuxuryColors.muted,

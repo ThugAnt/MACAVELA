@@ -10,6 +10,7 @@ import '../../models/business.dart';
 import '../../models/guide_transaction.dart';
 import '../archive/receipt_detail_screen.dart';
 import 'qr_content.dart';
+import '../../core/ui_kit.dart';
 
 /// Kamera ilə QR/barkod oxuyucu: çərçivə, işıq düyməsi,
 /// kodun mənası və nəticə kartı.
@@ -322,7 +323,7 @@ class _QrScannerViewState extends State<QrScannerView> {
     final store = _store;
     final receipt = _receipt;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
         child: Column(

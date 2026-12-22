@@ -7,6 +7,8 @@ import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 class _AdminData {
   const _AdminData({
@@ -277,8 +279,8 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                 ? Icons.cancel_outlined
                                 : Icons.check_circle_outline,
                             color: r.isRejected
-                                ? const Color(0xFFC92A2A)
-                                : const Color(0xFF2F9E44),
+                                ? LuxuryColors.danger
+                                : LuxuryColors.success,
                           ),
                           title: Text(
                             '${r.guideName.isEmpty ? context.tr('profile.guide') : r.guideName}'
@@ -438,7 +440,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),

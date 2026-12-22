@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../core/app_theme.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/app_events.dart';
 import '../../data/notifications_api.dart';
 
@@ -57,17 +58,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            width: 42,
-            height: 42,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: color.withValues(alpha: 0.22)),
-            ),
-            child: Icon(icon, color: color, size: 20),
-          ),
+          IconBadge(icon: icon, color: color, size: 42),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -123,38 +114,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           final local = AppEvents.items.value;
 
           if (server.isEmpty && local.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 68,
-                      height: 68,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: LuxuryColors.gold.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: LuxuryColors.gold.withValues(alpha: 0.22),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.notifications_none,
-                        size: 32,
-                        color: LuxuryColors.gold,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      context.tr('notifications.empty'),
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                  ],
-                ),
-              ),
+            return LuxuryEmptyState(
+              icon: Icons.notifications_none,
+              title: context.tr('notifications.empty'),
             );
           }
 
@@ -186,12 +148,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: LuxuryColors.card,
-                  borderRadius: BorderRadius.circular(LuxuryRadii.lg),
-                  border: Border.all(color: LuxuryColors.cardBorder),
-                ),
+              LuxuryCard(
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
                     for (var i = 0; i < rows.length; i++) ...[

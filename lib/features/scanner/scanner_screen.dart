@@ -185,8 +185,8 @@ class _ScannerScreenState extends State<ScannerScreen> {
                   ),
                 ),
                 Material(
-                  color: const Color(0x0DFFFFFF),
-                  shape: const CircleBorder(
+                  color: LuxuryColors.inputFill,
+                  shape: CircleBorder(
                     side: BorderSide(color: LuxuryColors.cardBorder),
                   ),
                   child: IconButton(
@@ -303,10 +303,10 @@ class _NfcCard extends StatelessWidget {
         children: <Widget>[
           Row(
             children: <Widget>[
-              const Text(
+              Text(
                 'MACAVELA',
                 style: TextStyle(
-                  color: LuxuryColors.goldSoft,
+                  color: LuxuryPalette.dark.goldSoft,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 2.6,
                   fontSize: 13,
@@ -335,8 +335,8 @@ class _NfcCard extends StatelessWidget {
           Text(
             context.tr('scanner.cardNumber'),
             style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 9,
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 11,
               letterSpacing: 1.4,
             ),
           ),
@@ -366,8 +366,8 @@ class _NfcCard extends StatelessWidget {
                     Text(
                       context.tr('scanner.cardHolder'),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 9,
+                        color: Colors.white.withValues(alpha: 0.65),
+                        fontSize: 11,
                         letterSpacing: 1.2,
                       ),
                     ),
@@ -379,7 +379,7 @@ class _NfcCard extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                        fontSize: 14,
                       ),
                     ),
                   ],
@@ -392,8 +392,8 @@ class _NfcCard extends StatelessWidget {
                   Text(
                     context.tr('scanner.validThru'),
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 9,
+                      color: Colors.white.withValues(alpha: 0.65),
+                      fontSize: 11,
                       letterSpacing: 1.2,
                     ),
                   ),

@@ -8,6 +8,8 @@ import '../notifications/notifications_screen.dart';
 import 'guide_id_screen.dart';
 import 'settings_screen.dart';
 import 'terms_screen.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 class GuideProfileScreen extends StatelessWidget {
   const GuideProfileScreen({
@@ -22,11 +24,11 @@ class GuideProfileScreen extends StatelessWidget {
   Color _verificationColor() {
     switch (me.verification) {
       case 'verified':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'rejected':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 
@@ -153,7 +155,7 @@ class GuideProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 26),
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             margin: EdgeInsets.zero,
             child: Column(
               children: [
@@ -180,7 +182,7 @@ class GuideProfileScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 18),
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             margin: EdgeInsets.zero,
             child: Column(
               children: [

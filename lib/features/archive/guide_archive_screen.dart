@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import 'txn_pdf.dart';
+import '../../core/app_theme.dart';
 
 /// Bələdçinin bütün əməliyyatları və komissiya nəticələri.
 class GuideArchiveScreen extends StatefulWidget {
@@ -28,12 +29,12 @@ class _GuideArchiveScreenState extends State<GuideArchiveScreen> {
   Color _statusColor(String status) {
     switch (status) {
       case 'approved':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'rejected':
       case 'reversed':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 

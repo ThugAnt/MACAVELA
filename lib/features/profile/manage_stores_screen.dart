@@ -4,6 +4,8 @@ import '../../core/app_settings.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
 import '../map/image_picker_field.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 /// Admin: mağazaların siyahısı, axtarış, dondurma və silmə.
 class ManageStoresScreen extends StatefulWidget {
@@ -125,7 +127,7 @@ class _ManageStoresScreenState extends State<ManageStoresScreen> {
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
                   itemBuilder: (context, i) {
                     final store = stores[i];
-                    return Card(
+                    return LuxuryCard(padding: EdgeInsets.zero, 
                       margin: EdgeInsets.zero,
                       child: ListTile(
                         leading: _StoreThumb(url: store.photoUrl),
@@ -466,7 +468,7 @@ class _ManageStoreDetailScreenState extends State<ManageStoreDetailScreen> {
                 ),
               ),
             for (final product in _store.products)
-              Card(
+              LuxuryCard(padding: EdgeInsets.zero, 
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
                   leading: _ProductThumb(url: product.imageUrl),
@@ -577,7 +579,7 @@ class _StoreStatusChip extends StatelessWidget {
     final color = store.deleted
         ? scheme.error
         : store.frozen
-            ? const Color(0xFFE8590C)
+            ? LuxuryColors.warning
             : scheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

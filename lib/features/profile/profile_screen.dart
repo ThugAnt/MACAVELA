@@ -72,18 +72,11 @@ class ProfileScreen extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: const Color(0xFF15243E),
+                  color: LuxuryColors.surfaceHigh,
                   border: Border.all(
                     color: LuxuryColors.gold.withValues(alpha: 0.55),
                     width: 1.5,
                   ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x33E3BD6F),
-                      blurRadius: 18,
-                      offset: Offset(0, 6),
-                    ),
-                  ],
                 ),
                 child: Icon(
                   isAdmin ? Icons.admin_panel_settings : Icons.person_outline,
@@ -154,7 +147,7 @@ class ProfileScreen extends StatelessWidget {
                               ),
                               child: Text(
                                 '$unread',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: LuxuryColors.onPrimary,
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w800,
@@ -162,7 +155,7 @@ class ProfileScreen extends StatelessWidget {
                               ),
                             ),
                           const SizedBox(width: 4),
-                          const Icon(
+                          Icon(
                             Icons.chevron_right,
                             color: LuxuryColors.muted,
                             size: 22,
@@ -179,7 +172,7 @@ class ProfileScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const Divider(height: 1, indent: 68),
+                const Divider(height: 1, indent: 52),
                 LuxuryRow(
                   icon: Icons.settings_outlined,
                   title: context.tr('profile.settings'),
@@ -328,7 +321,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -568,7 +561,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -703,7 +696,7 @@ class _IdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const gold = LuxuryColors.gold;
+    final gold = LuxuryPalette.dark.gold;
     final white = Colors.white.withValues(alpha: 0.92);
     final muted = Colors.white.withValues(alpha: 0.62);
     final verified = me.verified;
@@ -714,12 +707,14 @@ class _IdentityCard extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(LuxuryRadii.xl),
         gradient: navyCardGradient,
-        border: Border.all(color: const Color(0x26E3BD6F)),
-        boxShadow: const [
+        border: Border.all(
+          color: LuxuryPalette.dark.gold.withValues(alpha: 0.22),
+        ),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x59000000),
+            color: LuxuryColors.shadow,
             blurRadius: 26,
-            offset: Offset(0, 14),
+            offset: const Offset(0, 14),
           ),
         ],
       ),
@@ -728,7 +723,7 @@ class _IdentityCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user_outlined, color: gold, size: 26),
+              Icon(Icons.verified_user_outlined, color: gold, size: 26),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -808,8 +803,8 @@ class _IdentityCard extends StatelessWidget {
                       value: me.verificationLabel,
                       labelColor: muted,
                       valueColor: verified
-                          ? const Color(0xFF8CE99A)
-                          : const Color(0xFFFFC078),
+                          ? LuxuryPalette.dark.success
+                          : LuxuryPalette.dark.warning,
                     ),
                     _CardLine(
                       label: context.tr('profile.idNumber'),
@@ -837,13 +832,10 @@ class _IdentityCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.14),
-              ),
+              color: Colors.white.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -851,14 +843,14 @@ class _IdentityCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(Icons.event_available, color: gold, size: 20),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             context.tr('profile.validity'),
-                            style: TextStyle(color: muted, fontSize: 11),
+                            style: TextStyle(color: muted, fontSize: 12),
                           ),
                           const SizedBox(height: 2),
                           ValueListenableBuilder<DateTime>(
@@ -867,32 +859,35 @@ class _IdentityCard extends StatelessWidget {
                               formatDate(date),
                               style: TextStyle(
                                 color: white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: onRequestExtension,
-                      style: TextButton.styleFrom(foregroundColor: gold),
-                      icon: const Icon(Icons.add, size: 18, color: gold),
-                      label: Text(
-                        context.tr('profile.extend'),
-                        style: const TextStyle(
-                          color: gold,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
                   context.tr('profile.extendRequestNote'),
-                  style: TextStyle(color: muted, fontSize: 11),
+                  style: TextStyle(color: muted, fontSize: 12, height: 1.35),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onRequestExtension,
+                    style: TextButton.styleFrom(foregroundColor: gold),
+                    icon: Icon(Icons.add, size: 18, color: gold),
+                    label: Text(
+                      context.tr('profile.extend'),
+                      style: TextStyle(
+                        color: gold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -948,7 +943,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -1083,18 +1078,19 @@ class _CardLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 132,
+            width: 104,
             child: Text(
               label,
-              style: TextStyle(color: labelColor, fontSize: 11),
+              style: TextStyle(color: labelColor, fontSize: 11.5),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
               value,
               style: TextStyle(
                 color: valueColor,
-                fontSize: 12.5,
+                fontSize: 13.5,
                 fontWeight: FontWeight.w600,
               ),
             ),

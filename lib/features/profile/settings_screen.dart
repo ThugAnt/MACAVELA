@@ -87,21 +87,51 @@ class SettingsScreen extends StatelessWidget {
                       '${context.appLanguage.label} (${context.appLanguage.code})',
                   onTap: () => _chooseLanguage(context),
                 ),
-                const Divider(height: 1, indent: 68),
+                const Divider(height: 1, indent: 52),
                 ValueListenableBuilder<ThemeMode>(
                   valueListenable: settings.themeMode,
-                  builder: (context, mode, _) => LuxuryRow(
-                    icon: Icons.dark_mode_outlined,
-                    title: context.tr('settings.dark'),
-                    subtitle: context.tr('settings.darkHint'),
-                    trailing: Switch(
-                      value: mode == ThemeMode.dark,
-                      onChanged: (on) => settings.themeMode.value =
-                          on ? ThemeMode.dark : ThemeMode.light,
-                    ),
+                  builder: (context, mode, _) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      LuxuryRow(
+                        icon: mode == ThemeMode.light
+                            ? Icons.light_mode_outlined
+                            : mode == ThemeMode.dark
+                                ? Icons.dark_mode_outlined
+                                : Icons.brightness_auto_outlined,
+                        title: context.tr('settings.appearance'),
+                        subtitle: context.tr('settings.appearanceHint'),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<ThemeMode>(
+                            showSelectedIcon: false,
+                            segments: [
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.light,
+                                label: Text(context.tr('settings.themeLight')),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.dark,
+                                label: Text(context.tr('settings.themeDark')),
+                              ),
+                              ButtonSegment<ThemeMode>(
+                                value: ThemeMode.system,
+                                label: Text(context.tr('settings.themeSystem')),
+                              ),
+                            ],
+                            selected: <ThemeMode>{mode},
+                            onSelectionChanged: (value) =>
+                                settings.themeMode.value = value.first,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const Divider(height: 1, indent: 68),
+                const Divider(height: 1, indent: 52),
                 ValueListenableBuilder<bool>(
                   valueListenable: settings.notifications,
                   builder: (context, enabled, _) => LuxuryRow(
@@ -137,7 +167,7 @@ class SettingsScreen extends StatelessWidget {
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
                           Text(
@@ -197,7 +227,7 @@ class SettingsScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const Divider(height: 1, indent: 68),
+                const Divider(height: 1, indent: 52),
                 LuxuryRow(
                   icon: Icons.info_outline,
                   iconColor: LuxuryColors.muted,

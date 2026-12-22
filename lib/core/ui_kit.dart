@@ -1,8 +1,10 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import 'app_theme.dart';
 
-/// Premium şüşə kart: yumşaq radius, incə border və toxunma effekti.
+/// Premium şüşə kart: blur, yarımşəffaf səth, incə border və toxunma effekti.
 class LuxuryCard extends StatelessWidget {
   const LuxuryCard({
     super.key,
@@ -13,6 +15,8 @@ class LuxuryCard extends StatelessWidget {
     this.onTap,
     this.fill,
     this.border,
+    this.blur = 16,
+    this.shadow = true,
   });
 
   final Widget child;
@@ -22,34 +26,58 @@ class LuxuryCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Color? fill;
   final Color? border;
+  final double blur;
+  final bool shadow;
 
   @override
   Widget build(BuildContext context) {
-    final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-      side: BorderSide(color: border ?? LuxuryColors.cardBorder),
-    );
+    final p = LuxuryPalette.of(context);
+    final shape = BorderRadius.circular(radius);
+    final content = Padding(padding: padding, child: child);
 
     return Padding(
       padding: margin ?? EdgeInsets.zero,
-      child: Material(
-        color: fill ?? LuxuryColors.card,
-        shape: shape,
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null
-            ? Padding(padding: padding, child: child)
-            : InkWell(
-                onTap: onTap,
-                splashColor: const Color(0x1FE3BD6F),
-                highlightColor: const Color(0x0FE3BD6F),
-                child: Padding(padding: padding, child: child),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: shape,
+          boxShadow: shadow
+              ? [
+                  BoxShadow(
+                    color: p.shadow,
+                    blurRadius: 22,
+                    offset: const Offset(0, 8),
+                  ),
+                ]
+              : null,
+        ),
+        child: ClipRRect(
+          borderRadius: shape,
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+            child: Material(
+              color: fill ?? p.cardGlass,
+              shape: RoundedRectangleBorder(
+                borderRadius: shape,
+                side: BorderSide(color: border ?? p.cardBorder),
               ),
+              clipBehavior: Clip.antiAlias,
+              child: onTap == null
+                  ? content
+                  : InkWell(
+                      onTap: onTap,
+                      splashColor: p.gold.withValues(alpha: 0.12),
+                      highlightColor: p.gold.withValues(alpha: 0.06),
+                      child: content,
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }
 }
 
-/// Kiçik böyük hərfli bölmə başlığı.
+/// Bölmə başlığı.
 class SectionHeader extends StatelessWidget {
   const SectionHeader({
     super.key,
@@ -64,6 +92,7 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = LuxuryPalette.of(context);
     return Padding(
       padding: padding,
       child: Row(
@@ -71,9 +100,10 @@ class SectionHeader extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.2,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: p.muted,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.6,
                   ),
             ),
           ),
@@ -89,28 +119,29 @@ class PillBadge extends StatelessWidget {
   const PillBadge({
     super.key,
     required this.label,
-    this.color = LuxuryColors.gold,
+    this.color,
     this.icon,
   });
 
   final String label;
-  final Color color;
+  final Color? color;
   final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? LuxuryColors.gold;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
+        color: c.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(LuxuryRadii.pill),
-        border: Border.all(color: color.withValues(alpha: 0.28)),
+        border: Border.all(color: c.withValues(alpha: 0.24)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: color),
+            Icon(icon, size: 13, color: c),
             const SizedBox(width: 4),
           ],
           Text(
@@ -118,10 +149,10 @@ class PillBadge extends StatelessWidget {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: color,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
+              color: c,
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 0.1,
             ),
           ),
         ],
@@ -130,36 +161,36 @@ class PillBadge extends StatelessWidget {
   }
 }
 
-/// Yumşaq fonlu ikon qabı (sətirlər və siyahılar üçün).
+/// Yumşaq fonlu ikon qabı (vurğulu elementlər üçün).
 class IconBadge extends StatelessWidget {
   const IconBadge({
     super.key,
     required this.icon,
-    this.color = LuxuryColors.gold,
-    this.size = 42,
+    this.color,
+    this.size = 44,
   });
 
   final IconData icon;
-  final Color color;
+  final Color? color;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final c = color ?? LuxuryColors.gold;
     return Container(
       width: size,
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
+        color: c.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(size * 0.34),
-        border: Border.all(color: color.withValues(alpha: 0.2)),
       ),
-      child: Icon(icon, color: color, size: size * 0.5),
+      child: Icon(icon, color: c, size: size * 0.5),
     );
   }
 }
 
-/// Premium siyahı sətri (standart ListTile görünüşü əvəzinə).
+/// Siyahı sətri: sadə ikon, başlıq, izah və sağ element.
 class LuxuryRow extends StatelessWidget {
   const LuxuryRow({
     super.key,
@@ -168,9 +199,9 @@ class LuxuryRow extends StatelessWidget {
     this.subtitle,
     this.trailing,
     this.onTap,
-    this.iconColor = LuxuryColors.gold,
+    this.iconColor,
     this.titleColor,
-    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+    this.padding = const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
   });
 
   final IconData icon;
@@ -178,19 +209,20 @@ class LuxuryRow extends StatelessWidget {
   final String? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
-  final Color iconColor;
+  final Color? iconColor;
   final Color? titleColor;
   final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
+    final p = LuxuryPalette.of(context);
     final theme = Theme.of(context);
     final content = Padding(
       padding: padding,
       child: Row(
         children: [
-          IconBadge(icon: icon, color: iconColor),
-          const SizedBox(width: 12),
+          Icon(icon, color: iconColor ?? p.icon, size: 22),
+          const SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -219,10 +251,10 @@ class LuxuryRow extends StatelessWidget {
             const SizedBox(width: 10),
             trailing!,
           ] else if (onTap != null)
-            const Icon(
+            Icon(
               Icons.chevron_right,
-              color: LuxuryColors.muted,
-              size: 22,
+              color: p.muted,
+              size: 20,
             ),
         ],
       ),
@@ -234,8 +266,8 @@ class LuxuryRow extends StatelessWidget {
           ? content
           : InkWell(
               onTap: onTap,
-              splashColor: const Color(0x1FE3BD6F),
-              highlightColor: const Color(0x0FE3BD6F),
+              splashColor: p.gold.withValues(alpha: 0.12),
+              highlightColor: p.gold.withValues(alpha: 0.06),
               child: content,
             ),
     );
@@ -249,11 +281,13 @@ class LuxuryEmptyState extends StatelessWidget {
     required this.icon,
     required this.title,
     this.message,
+    this.action,
   });
 
   final IconData icon;
   final String title;
   final String? message;
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -264,7 +298,7 @@ class LuxuryEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconBadge(icon: icon, size: 72),
+            IconBadge(icon: icon, size: 64),
             const SizedBox(height: 16),
             Text(
               title,
@@ -279,6 +313,10 @@ class LuxuryEmptyState extends StatelessWidget {
                 style: theme.textTheme.bodySmall,
               ),
             ],
+            if (action != null) ...[
+              const SizedBox(height: 16),
+              action!,
+            ],
           ],
         ),
       ),
@@ -286,7 +324,7 @@ class LuxuryEmptyState extends StatelessWidget {
   }
 }
 
-/// Tünd navy "bank kartı" görünüşü — balans və skaner ekranları üçün.
+/// Tünd navy "bank kartı" səthi — balans və vəsiqə kartları üçün.
 class NavyCardSurface extends StatelessWidget {
   const NavyCardSurface({
     super.key,
@@ -301,17 +339,22 @@ class NavyCardSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = LuxuryPalette.of(context);
     return Container(
       padding: padding,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: navyCardGradient,
-        border: Border.all(color: const Color(0x26E3BD6F)),
-        boxShadow: const [
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [p.navyCardA, p.navyCardB, p.navyCardC],
+        ),
+        border: Border.all(color: p.gold.withValues(alpha: 0.22)),
+        boxShadow: [
           BoxShadow(
-            color: Color(0x59000000),
+            color: p.shadow,
             blurRadius: 26,
-            offset: Offset(0, 14),
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -334,7 +377,15 @@ class CardChip extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(6),
-        gradient: goldGradient,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFFF5E5C0),
+            Color(0xFFE6C17A),
+            Color(0xFFB79352),
+          ],
+        ),
       ),
     );
   }

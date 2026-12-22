@@ -10,7 +10,8 @@ class MacavelaApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = AppSettings.instance;
-    final theme = luxuryDarkTheme();
+    final lightTheme = luxuryTheme(Brightness.light);
+    final darkTheme = luxuryTheme(Brightness.dark);
 
     return AppLocaleScope(
       notifier: settings.language,
@@ -19,10 +20,15 @@ class MacavelaApp extends StatelessWidget {
         builder: (context, mode, _) => MaterialApp(
           title: 'MACAVELA',
           debugShowCheckedModeBanner: false,
-          theme: theme,
-          darkTheme: theme,
-          themeMode: ThemeMode.dark,
-          builder: (context, child) => LuxuryBackground(child: child!),
+          theme: lightTheme,
+          darkTheme: darkTheme,
+          themeMode: mode,
+          builder: (context, child) {
+            // Aktiv palitranı qurulan temaya uyğunlaşdırırıq ki, bütün
+            // ekranlar həm açıq, həm də tünd rejimdə düzgün rəng alsın.
+            LuxuryPalette.activate(Theme.of(context).brightness);
+            return LuxuryBackground(child: child!);
+          },
           home: const HomeGate(),
         ),
       ),

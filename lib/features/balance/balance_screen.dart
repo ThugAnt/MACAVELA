@@ -69,7 +69,7 @@ class BalanceScreen extends StatelessWidget {
                           ),
                           onTap: null,
                         ),
-                        const Divider(height: 1, indent: 68),
+                        const Divider(height: 1, indent: 52),
                         _AmountTile(
                           icon: Icons.hourglass_empty,
                           label: context.tr('balance.pending'),
@@ -104,7 +104,7 @@ class BalanceScreen extends StatelessWidget {
                           divider: false,
                         ),
                         if (withdrawn > 0) ...[
-                          const Divider(height: 1, indent: 68),
+                          const Divider(height: 1, indent: 52),
                           LuxuryRow(
                             icon: Icons.payments_outlined,
                             title: context.tr('cashout.withdrawn'),
@@ -158,34 +158,20 @@ class _BankCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
+              Text(
                 'MACAVELA',
                 style: TextStyle(
-                  color: LuxuryColors.goldSoft,
+                  color: LuxuryPalette.dark.goldSoft,
                   fontWeight: FontWeight.w700,
-                  letterSpacing: 2.6,
+                  letterSpacing: 2.8,
                   fontSize: 13,
                 ),
               ),
-              const Spacer(),
-              Container(
-                width: 34,
-                height: 34,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.07),
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white.withValues(alpha: 0.1)),
-                ),
-                child: Icon(
-                  Icons.contactless_outlined,
-                  color: white,
-                  size: 19,
-                ),
-              ),
+              Spacer(),
+              CardChip(width: 40, height: 30),
             ],
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 26),
           Text(
             context.tr('balance.available'),
             style: TextStyle(color: muted, fontSize: 12, letterSpacing: 0.3),
@@ -198,45 +184,28 @@ class _BankCard extends StatelessWidget {
               balance.toString(),
               style: const TextStyle(
                 color: Colors.white,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w700,
                 fontSize: 34,
                 letterSpacing: -0.6,
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          const Row(
-            children: [
-              CardChip(),
-              SizedBox(width: 10),
-              Icon(Icons.waves, color: Colors.white54, size: 22),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            context.tr('balance.cardNumber'),
-            style: TextStyle(
-              color: muted,
-              fontSize: 9.5,
-              letterSpacing: 1.4,
-            ),
-          ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 26),
           FittedBox(
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
               formatCardNumber(profile.cardNumber),
               maxLines: 1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 2,
+              style: TextStyle(
+                color: white.withValues(alpha: 0.88),
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                letterSpacing: 2.4,
               ),
             ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 20),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -248,11 +217,11 @@ class _BankCard extends StatelessWidget {
                       context.tr('balance.cardHolder'),
                       style: TextStyle(
                         color: muted,
-                        fontSize: 9,
+                        fontSize: 9.5,
                         letterSpacing: 1.2,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 4),
                     Text(
                       profile.fullName.toUpperCase(),
                       maxLines: 1,
@@ -274,11 +243,11 @@ class _BankCard extends StatelessWidget {
                     context.tr('balance.validThru'),
                     style: TextStyle(
                       color: muted,
-                      fontSize: 9,
+                      fontSize: 9.5,
                       letterSpacing: 1.2,
                     ),
                   ),
-                  const SizedBox(height: 3),
+                  const SizedBox(height: 4),
                   Text(
                     cardExpiry(expiry),
                     style: TextStyle(
@@ -304,7 +273,7 @@ class _AmountTile extends StatelessWidget {
     required this.amount,
     required this.title,
     required this.filter,
-    this.color = LuxuryColors.gold,
+    this.color,
     this.divider = true,
   });
 
@@ -313,7 +282,7 @@ class _AmountTile extends StatelessWidget {
   final Money amount;
   final String title;
   final TransactionFilter filter;
-  final Color color;
+  final Color? color;
   final bool divider;
 
   @override
@@ -322,7 +291,7 @@ class _AmountTile extends StatelessWidget {
       children: [
         LuxuryRow(
           icon: icon,
-          iconColor: color,
+          iconColor: color ?? LuxuryColors.gold,
           title: label,
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -335,7 +304,7 @@ class _AmountTile extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 4),
-              const Icon(Icons.chevron_right,
+              Icon(Icons.chevron_right,
                   color: LuxuryColors.muted, size: 22),
             ],
           ),
@@ -347,7 +316,7 @@ class _AmountTile extends StatelessWidget {
             );
           },
         ),
-        if (divider) const Divider(height: 1, indent: 68),
+        if (divider) const Divider(height: 1, indent: 52),
       ],
     );
   }

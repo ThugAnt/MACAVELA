@@ -116,33 +116,42 @@ class ReceiptDetailScreen extends StatelessWidget {
               Expanded(
                 child: Text(
                   t.businessName,
-                  style: Theme.of(context).textTheme.titleLarge,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(color: Colors.white),
                 ),
               ),
               const SizedBox(width: 8),
               PillBadge(
                 label: context.tr(t.statusKey),
-                color: LuxuryColors.goldSoft,
+                color: LuxuryPalette.dark.gold,
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Text(
             context.tr('receipt.total'),
-            style: const TextStyle(color: LuxuryColors.muted, fontSize: 12),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 12.5,
+            ),
           ),
           const SizedBox(height: 4),
           Text(
             t.grossAmount.toString(),
             style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  color: LuxuryColors.goldSoft,
-                  fontWeight: FontWeight.w800,
+                  color: LuxuryPalette.dark.goldSoft,
+                  fontWeight: FontWeight.w700,
                 ),
           ),
           const SizedBox(height: 6),
           Text(
             formatDateTime(t.createdAt),
-            style: const TextStyle(color: LuxuryColors.muted, fontSize: 12),
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: 0.65),
+              fontSize: 12.5,
+            ),
           ),
         ],
       ),
@@ -195,7 +204,7 @@ class ReceiptDetailScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.shopping_bag_outlined,
                 color: LuxuryColors.gold,
                 size: 20,
@@ -304,16 +313,18 @@ class ReceiptDetailScreen extends StatelessWidget {
             child: Text(
               context.tr(labelKey),
               style: TextStyle(
-                fontWeight: strong ? FontWeight.w600 : FontWeight.normal,
-                color: strong ? Colors.white : LuxuryColors.muted,
+                fontSize: 13.5,
+                fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+                color: strong ? LuxuryColors.textPrimary : LuxuryColors.muted,
               ),
             ),
           ),
           Text(
             value,
             style: TextStyle(
-              fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
-              color: color,
+              fontSize: 14,
+              fontWeight: strong ? FontWeight.w700 : FontWeight.w600,
+              color: color ?? LuxuryColors.textPrimary,
             ),
           ),
         ],

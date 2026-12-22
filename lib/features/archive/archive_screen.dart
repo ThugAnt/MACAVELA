@@ -188,12 +188,12 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                             },
                           ),
                     filled: true,
-                    fillColor: const Color(0x0DFFFFFF),
+                    fillColor: LuxuryColors.inputFill,
                     isDense: true,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(LuxuryRadii.md),
                       borderSide:
-                          const BorderSide(color: LuxuryColors.cardBorder),
+                          BorderSide(color: LuxuryColors.cardBorder),
                     ),
                   ),
                 ),
@@ -368,14 +368,14 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
     switch (r.status) {
       case 'approved':
       case 'completed':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'paid':
-        return const Color(0xFF1971C2);
+        return LuxuryColors.info;
       case 'rejected':
       case 'overdue':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 

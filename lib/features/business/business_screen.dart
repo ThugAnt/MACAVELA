@@ -360,7 +360,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                                     trailing: IconButton(
                                       tooltip: context.tr('biz.deleteStore'),
                                       onPressed: () => _deleteStore(items[i]),
-                                      icon: const Icon(
+                                      icon: Icon(
                                         Icons.delete_outline,
                                         color: LuxuryColors.muted,
                                       ),
@@ -429,8 +429,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                         if (overdue > 0)
-                          Card(
-                            color: Theme.of(context).colorScheme.errorContainer,
+                          LuxuryCard(padding: EdgeInsets.zero,
+                            fill: Theme.of(context).colorScheme.errorContainer,
                             child: Padding(
                               padding: const EdgeInsets.all(12),
                               child: Text(
@@ -507,7 +507,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   )
                 else
                   for (final t in history.take(40))
-                    Card(
+                    LuxuryCard(padding: EdgeInsets.zero, 
                       margin: const EdgeInsets.only(bottom: 8),
                       child: ListTile(
                         leading: Icon(
@@ -515,8 +515,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
                               ? Icons.check_circle_outline
                               : Icons.cancel_outlined,
                           color: t.status == 'approved'
-                              ? const Color(0xFF2F9E44)
-                              : const Color(0xFFC92A2A),
+                              ? LuxuryColors.success
+                              : LuxuryColors.danger,
                         ),
                         title: Text(t.guideName.isEmpty
                             ? context.tr('profile.guide')
@@ -550,7 +550,7 @@ class _PendingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
@@ -616,14 +616,14 @@ class _ReceiptRequestCard extends StatelessWidget {
     switch (request.status) {
       case 'approved':
       case 'completed':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'paid':
-        return const Color(0xFF1971C2);
+        return LuxuryColors.info;
       case 'rejected':
       case 'overdue':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 

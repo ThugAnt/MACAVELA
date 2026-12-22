@@ -5,6 +5,8 @@ import '../../core/money.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
 import '../map/image_picker_field.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 /// Admin: istifadəçilərin siyahısı, məlumatları, dondurma və silmə.
 class ManageUsersScreen extends StatefulWidget {
@@ -286,7 +288,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   itemBuilder: (context, i) {
                     final user = users[i];
                     final busy = _busyUser == user.userId;
-                    return Card(
+                    return LuxuryCard(padding: EdgeInsets.zero, 
                       margin: EdgeInsets.zero,
                       child: ListTile(
                         leading: _UserAvatar(user: user, radius: 22),
@@ -419,7 +421,7 @@ class _StatusChip extends StatelessWidget {
     final color = user.deleted
         ? scheme.error
         : user.frozen
-            ? const Color(0xFFE8590C)
+            ? LuxuryColors.warning
             : scheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),

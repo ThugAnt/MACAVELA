@@ -34,7 +34,7 @@ class AppSettings {
   final ValueNotifier<AppLanguage> language =
       ValueNotifier<AppLanguage>(AppLanguage.az);
   final ValueNotifier<ThemeMode> themeMode =
-      ValueNotifier<ThemeMode>(ThemeMode.light);
+      ValueNotifier<ThemeMode>(ThemeMode.system);
   final ValueNotifier<bool> notifications = ValueNotifier<bool>(true);
 
   /// Saxlanmış seçimləri oxuyur. `Prefs.init()`-dan sonra çağırılmalıdır.
@@ -43,10 +43,11 @@ class AppSettings {
     for (final value in AppLanguage.values) {
       if (value.name == languageCode) language.value = value;
     }
-    themeMode.value =
-        Prefs.getString(_themeKey) == ThemeMode.dark.name
-            ? ThemeMode.dark
-            : ThemeMode.light;
+    final storedTheme = Prefs.getString(_themeKey);
+    themeMode.value = ThemeMode.values.firstWhere(
+      (m) => m.name == storedTheme,
+      orElse: () => ThemeMode.system,
+    );
     notifications.value = Prefs.getBool(_notificationsKey, fallback: true);
   }
 
@@ -810,6 +811,26 @@ class AppStrings {
       AppLanguage.az: 'Ağ və qara rejim arasında keçid',
       AppLanguage.en: 'Switch between light and dark mode',
       AppLanguage.ru: 'Переключение между светлой и тёмной темой',
+    },
+    'settings.themeLight': {
+      AppLanguage.az: 'Açıq',
+      AppLanguage.en: 'Light',
+      AppLanguage.ru: 'Светлая',
+    },
+    'settings.themeDark': {
+      AppLanguage.az: 'Qaranlıq',
+      AppLanguage.en: 'Dark',
+      AppLanguage.ru: 'Тёмная',
+    },
+    'settings.themeSystem': {
+      AppLanguage.az: 'Sistem',
+      AppLanguage.en: 'System',
+      AppLanguage.ru: 'Системная',
+    },
+    'settings.appearanceHint': {
+      AppLanguage.az: 'Tətbiqin bütün ekranları üçün görünüş rejimi',
+      AppLanguage.en: 'Appearance mode for every app screen',
+      AppLanguage.ru: 'Режим оформления для всех экранов приложения',
     },
     'settings.notifications': {
       AppLanguage.az: 'Bildirişlər',

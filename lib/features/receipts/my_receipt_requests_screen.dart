@@ -5,6 +5,7 @@ import '../../data/receipt_requests_api.dart';
 import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
 import 'receipt_slip.dart';
+import '../../core/app_theme.dart';
 
 /// Bələdçinin çek sorğuları və onların statusu.
 class MyReceiptRequestsScreen extends StatefulWidget {
@@ -126,14 +127,14 @@ class _RequestCard extends StatelessWidget {
     switch (request.status) {
       case 'approved':
       case 'completed':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'paid':
-        return const Color(0xFF1971C2);
+        return LuxuryColors.info;
       case 'rejected':
       case 'overdue':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 

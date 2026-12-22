@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../models/sb_models.dart';
+import '../../core/app_theme.dart';
 
 /// Bələdçi vəsiqəsi: real ad, bələdçi kodu və təsdiq statusu.
 class GuideIdScreen extends StatelessWidget {
@@ -12,11 +13,11 @@ class GuideIdScreen extends StatelessWidget {
   Color get _statusColor {
     switch (me.verification) {
       case 'verified':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'rejected':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 

@@ -8,6 +8,7 @@ import '../../core/app_settings.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../models/receipt_qr.dart';
 import '../../models/sb_models.dart';
+import '../../core/ui_kit.dart';
 
 /// Çek sorğusu: QR oxu → çekin şəkli → məbləğ → Göndər.
 /// Sorğu seçilmiş mağazanın sahibinə gedir.
@@ -159,7 +160,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             child: ListTile(
               leading: const Icon(Icons.storefront),
               title: Text(widget.businessName),

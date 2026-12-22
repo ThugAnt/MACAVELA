@@ -28,8 +28,10 @@ class BusinessSheet extends StatelessWidget {
     final products = <Product>[...business.products]
       ..sort((a, b) => b.salesCount.compareTo(a.salesCount));
 
+    final p = LuxuryPalette.of(context);
+
     return Material(
-      color: const Color(0xFF0E1A30),
+      color: p.surface,
       clipBehavior: Clip.antiAlias,
       borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       child: ListView(
@@ -67,7 +69,7 @@ class BusinessSheet extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.place_outlined,
                         size: 18,
                         color: LuxuryColors.muted,
@@ -115,7 +117,6 @@ class BusinessSheet extends StatelessWidget {
                         onPressed: () => onRoute(false),
                         style: OutlinedButton.styleFrom(
                           minimumSize: const Size.fromHeight(50),
-                          backgroundColor: const Color(0x0DFFFFFF),
                         ),
                         icon: const Icon(Icons.directions_car),
                         label: Text(
@@ -130,7 +131,7 @@ class BusinessSheet extends StatelessWidget {
                 const SizedBox(height: 26),
                 Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.local_fire_department_outlined,
                       color: LuxuryColors.gold,
                       size: 20,
@@ -179,15 +180,16 @@ class BusinessSheet extends StatelessWidget {
   }
 
   Widget _cover(BuildContext context) {
+    final p = LuxuryPalette.of(context);
     final fallback = Container(
       height: 156,
       width: double.infinity,
-      decoration: const BoxDecoration(gradient: navyCardGradient),
+      decoration: BoxDecoration(gradient: navyCardGradient),
       child: Center(
         child: Icon(
           Icons.storefront,
           size: 52,
-          color: LuxuryColors.gold.withValues(alpha: 0.8),
+          color: LuxuryColors.gold.withValues(alpha: 0.85),
         ),
       ),
     );
@@ -218,8 +220,8 @@ class BusinessSheet extends StatelessWidget {
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFF0E1A30).withValues(alpha: 0),
-                    const Color(0xFF0E1A30),
+                    p.surface.withValues(alpha: 0),
+                    p.surface,
                   ],
                 ),
               ),
@@ -237,19 +239,12 @@ class BusinessSheet extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(LuxuryRadii.lg),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            LuxuryColors.gold.withValues(alpha: 0.16),
-            LuxuryColors.gold.withValues(alpha: 0.04),
-          ],
-        ),
-        border: Border.all(color: LuxuryColors.gold.withValues(alpha: 0.28)),
+        color: LuxuryColors.gold.withValues(alpha: 0.1),
+        border: Border.all(color: LuxuryColors.gold.withValues(alpha: 0.24)),
       ),
       child: Row(
         children: [
-          const IconBadge(
+          IconBadge(
             icon: Icons.percent,
             color: LuxuryColors.gold,
             size: 38,
@@ -259,7 +254,7 @@ class BusinessSheet extends StatelessWidget {
             child: Text(
               context.tr('sheet.commission'),
               style: theme.textTheme.titleSmall?.copyWith(
-                color: LuxuryColors.goldSoft,
+                color: LuxuryColors.textPrimary,
               ),
             ),
           ),
@@ -267,7 +262,7 @@ class BusinessSheet extends StatelessWidget {
             business.commissionText.isEmpty ? '—' : business.commissionText,
             style: theme.textTheme.headlineSmall?.copyWith(
               color: LuxuryColors.gold,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w700,
             ),
           ),
         ],
@@ -282,7 +277,7 @@ class BusinessSheet extends StatelessWidget {
       height: 52,
       alignment: Alignment.center,
       color: LuxuryColors.surfaceHigh,
-      child: const Icon(
+      child: Icon(
         Icons.fastfood_outlined,
         color: LuxuryColors.muted,
         size: 22,
@@ -301,7 +296,7 @@ class BusinessSheet extends StatelessWidget {
               height: 52,
               alignment: Alignment.center,
               color: LuxuryColors.surfaceHigh,
-              child: const Icon(
+              child: Icon(
                 Icons.image_not_supported_outlined,
                 color: LuxuryColors.muted,
                 size: 22,

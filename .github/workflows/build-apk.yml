@@ -26,6 +26,17 @@ jobs:
           flutter create --platforms=android --org az.macavela --project-name macavela .
           rm -f test/widget_test.dart
 
+      - name: MACAVELA loqo ikonları
+        run: |
+          RES=android/app/src/main/res
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp "assets/branding/android/ic_launcher_${d}.png" "$RES/mipmap-${d}/ic_launcher.png"
+            cp "assets/branding/android/ic_launcher_foreground_${d}.png" "$RES/mipmap-${d}/ic_launcher_foreground.png"
+          done
+          mkdir -p "$RES/mipmap-anydpi-v26" "$RES/values"
+          cp assets/branding/android/mipmap-anydpi-v26/ic_launcher.xml "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+          cp assets/branding/android/values/colors.xml "$RES/values/colors.xml"
+
       - name: minSdk 24 və icazələr
         run: |
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts 2>/dev/null || true

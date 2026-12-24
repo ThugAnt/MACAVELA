@@ -162,15 +162,7 @@ class _BankCard extends StatelessWidget {
           children: <Widget>[
             Row(
               children: <Widget>[
-                const Text(
-                  'MACAVELA',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2.4,
-                    fontSize: 13,
-                  ),
-                ),
+                const MacavelaLogo(height: 26, color: Colors.white),
                 const Spacer(),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,

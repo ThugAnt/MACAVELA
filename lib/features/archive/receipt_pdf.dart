@@ -50,6 +50,9 @@ class ReceiptPdf {
         AppStrings.lookup(language, key, values);
 
     final doc = pw.Document(theme: theme);
+    final logoData = await rootBundle
+        .load('assets/images/macavela_full_logo_transparent.png');
+    final logo = pw.MemoryImage(logoData.buffer.asUint8List());
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
@@ -62,15 +65,8 @@ class ReceiptPdf {
           ),
         ),
         build: (context) => [
-          pw.Text(
-            'MACAVELA',
-            style: pw.TextStyle(
-              fontSize: 22,
-              fontWeight: pw.FontWeight.bold,
-              color: PdfColors.blueGrey900,
-            ),
-          ),
-          pw.SizedBox(height: 2),
+          pw.Image(logo, height: 48, alignment: pw.Alignment.centerLeft),
+          pw.SizedBox(height: 6),
           pw.Text(
             t('pdf.subtitle'),
             style: const pw.TextStyle(fontSize: 11, color: PdfColors.grey700),

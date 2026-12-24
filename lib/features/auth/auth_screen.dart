@@ -82,21 +82,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Container(
-                        height: 64,
-                        width: 64,
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                        alignment: Alignment.center,
-                        child: const Icon(Icons.travel_explore,
-                            color: Colors.white, size: 34),
+                      MacavelaLogo(
+                        height: 96,
+                        alignment: Alignment.centerLeft,
+                        color: theme.brightness == Brightness.dark
+                            ? Colors.white
+                            : null,
                       ),
-                      const SizedBox(height: 20),
-                      Text('MACAVELA',
-                          style: theme.textTheme.headlineMedium
-                              ?.copyWith(fontWeight: FontWeight.w800)),
                       const SizedBox(height: 6),
                       Text(
                         _register ? 'Hesab yaradın' : 'Hesabınıza daxil olun',

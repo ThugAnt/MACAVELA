@@ -850,6 +850,38 @@ class MacavelaGlassNavIndicator extends StatelessWidget {
   }
 }
 
+/// MACAVELA logo asset. The logo already contains the wordmark, so never add
+/// a separate "MACAVELA" text under it.
+const String kMacavelaLogoAsset =
+    'assets/images/macavela_full_logo_transparent.png';
+
+/// App logo. Use [color] to tint it white on dark surfaces.
+class MacavelaLogo extends StatelessWidget {
+  const MacavelaLogo({
+    super.key,
+    this.height = 96,
+    this.color,
+    this.alignment = Alignment.center,
+  });
+
+  final double height;
+  final Color? color;
+  final AlignmentGeometry alignment;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      kMacavelaLogoAsset,
+      height: height,
+      fit: BoxFit.contain,
+      alignment: alignment,
+      color: color,
+      colorBlendMode: color == null ? null : BlendMode.srcIn,
+      semanticLabel: 'MACAVELA',
+    );
+  }
+}
+
 /// Standard helpers for semantic status colours.
 Color statusColor(BuildContext context, String status) {
   final p = AppPalette.of(context);

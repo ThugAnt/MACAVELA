@@ -40,6 +40,9 @@ class TxnPdf {
   static Future<Uint8List> build(Txn t) async {
     final theme = await _theme();
     final doc = pw.Document(theme: theme);
+    final logoData = await rootBundle
+        .load('assets/images/macavela_full_logo_transparent.png');
+    final logo = pw.MemoryImage(logoData.buffer.asUint8List());
 
     pw.Widget row(String label, String value) => pw.Padding(
           padding: const pw.EdgeInsets.only(bottom: 6),
@@ -60,9 +63,8 @@ class TxnPdf {
         build: (context) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.start,
           children: [
-            pw.Text('MACAVELA',
-                style: pw.TextStyle(
-                    fontSize: 20, fontWeight: pw.FontWeight.bold)),
+            pw.Image(logo, height: 44, alignment: pw.Alignment.centerLeft),
+            pw.SizedBox(height: 6),
             pw.Text('Çek məlumatı', style: const pw.TextStyle(fontSize: 11)),
             pw.SizedBox(height: 14),
             pw.Divider(),

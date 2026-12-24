@@ -56,14 +56,11 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'MACAVELA',
-                      textAlign: TextAlign.center,
-                      style:
-                          Theme.of(context).textTheme.headlineLarge?.copyWith(
-                                color: scheme.primary,
-                                fontWeight: FontWeight.bold,
-                              ),
+                    MacavelaLogo(
+                      height: 96,
+                      color: Theme.of(context).brightness == Brightness.dark
+                          ? Colors.white
+                          : null,
                     ),
                     const SizedBox(height: 8),
                     Text(

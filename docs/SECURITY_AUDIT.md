@@ -223,6 +223,7 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 təkrarı, sızmış Firebase açarı və açıq `send-push` webhook-u həm kodda, həm
 də istehsalda bağlanıb; 43 avtomatik test keçib; APK sabit keystore ilə
 imzalanır və Firebase açarı paket + SHA-1 ilə məhdudlaşdırılıb. Bal 10 deyil,
-çünki: (a) şifrə bərpası axını yoxdur, (b) POS əsaslı çek doğrulaması yoxdur,
-(c) Flutter/Deno kompilyasiyası və real cihaz push testi bu mühitdə
-aparılmayıb.
+çünki: (a) e-poçtla parol bərpası əlavə olunub, amma «Reset Password»
+şablonu (`{{ .Token }}`) Dashboard-da dəyişdirilməyib və real e-poçt axını
+cihazda yoxlanmayıb, (b) POS əsaslı çek doğrulaması yoxdur, (c) real cihaz
+push testi bu mühitdə aparılmayıb.

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
+import 'password_reset_screen.dart';
 import 'recovery_screen.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
@@ -215,15 +216,32 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       if (!_register) ...[
                         const SizedBox(height: 4),
-                        TextButton(
-                          onPressed: _busy
-                              ? null
-                              : () => Navigator.of(context).push(
-                                    MaterialPageRoute<void>(
-                                      builder: (_) => const RecoveryScreen(),
-                                    ),
-                                  ),
-                          child: const Text('Hesab kodunu bərpa et'),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          children: [
+                            TextButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const PasswordResetScreen(),
+                                        ),
+                                      ),
+                              child: const Text('Parolu unutdum'),
+                            ),
+                            TextButton(
+                              onPressed: _busy
+                                  ? null
+                                  : () => Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) =>
+                                              const RecoveryScreen(),
+                                        ),
+                                      ),
+                              child: const Text('Hesab kodunu bərpa et'),
+                            ),
+                          ],
                         ),
                       ],
                       const SizedBox(height: 10),

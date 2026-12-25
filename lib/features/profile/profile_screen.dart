@@ -14,6 +14,7 @@ import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
 import 'manage_stores_screen.dart';
 import 'manage_users_screen.dart';
+import 'phone_verify_screen.dart';
 import 'settings_screen.dart';
 
 /// Profil bölməsi: vəsiqə kartı, bildirişlər, ayarlar.
@@ -105,6 +106,44 @@ class ProfileScreen extends StatelessWidget {
             _IdentityCard(
               me: me,
               onRequestExtension: () => _requestExtension(context, me),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              child: ListTile(
+                leading: Icon(
+                  me.phoneVerified
+                      ? Icons.verified_outlined
+                      : Icons.phone_iphone,
+                  color: scheme.primary,
+                ),
+                title: const Text(
+                  'Telefon təsdiqi',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+                subtitle: Text(
+                  me.phoneVerified
+                      ? 'Nömrə təsdiqlənib — SMS OTP ilə doğrulanıb'
+                      : 'Nömrə təsdiqlənməyib — SMS ilə təsdiqlə',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () async {
+                  final changed = await Navigator.of(context).push<bool>(
+                    MaterialPageRoute<bool>(
+                      builder: (_) => PhoneVerifyScreen(me: me),
+                    ),
+                  );
+                  if (changed == true) {
+                    await onRefreshMe();
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Telefon nömrəsi təsdiqləndi.'),
+                        ),
+                      );
+                    }
+                  }
+                },
+              ),
             ),
             const SizedBox(height: 16),
             Card(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
+import 'recovery_screen.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
 class AuthScreen extends StatefulWidget {
@@ -212,6 +213,19 @@ class _AuthScreenState extends State<AuthScreen> {
                               )
                             : Text(_register ? 'Qeydiyyatdan keç' : 'Daxil ol'),
                       ),
+                      if (!_register) ...[
+                        const SizedBox(height: 4),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => Navigator.of(context).push(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => const RecoveryScreen(),
+                                    ),
+                                  ),
+                          child: const Text('Hesab kodunu bərpa et'),
+                        ),
+                      ],
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: _busy

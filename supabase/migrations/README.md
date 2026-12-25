@@ -8,8 +8,10 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 | `20261218000001_security_hardening.sql` | RLS, maliyyə ledger-i, audit log, çek/qəbz qaydaları, payout limiti, storage və push secret qaydaları |
 | `20261219000001_appeal_reply.sql` | Admin müraciətinin cavabı və bağlanması |
 | `20261221000001_fix_transaction_status_cast.sql` | `approve_transaction` / `reject_transaction` funksiyalarında `status` enum cast xətasını düzəldir |
+| `20261225000001_phone_otp_recovery.sql` | Telefon təsdiqi (`profiles.phone_verified`), OTP limitləri və hesab kodu bərpası üçün SQL funksiyaları |
 | `../rollback/20261218000001_security_hardening_rollback.sql` | Fövqəladə halda əlavə trigger-ləri söndürür (məlumat silmir). Migrasiya kimi tətbiq olunmur. |
 | `../tests/security_test.mjs` | 43 ssenarili avtomatik SQL testləri (PGlite) |
+| `../tests/phone_otp_test.mjs` | 19 ssenarili telefon OTP / bərpa SQL testləri (PGlite) |
 
 ## Tətbiq sırası
 

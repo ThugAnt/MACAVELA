@@ -57,7 +57,7 @@ class Api {
       final row = await _db
           .from('profiles')
           .select(
-            'id, full_name, phone, email, role, status, avatar_url',
+            'id, full_name, phone, phone_verified, email, role, status, avatar_url',
           )
           .eq('id', uid)
           .maybeSingle();
@@ -66,7 +66,9 @@ class Api {
       try {
         final row = await _db
             .from('profiles')
-            .select('id, full_name, phone, email, role, status')
+            .select(
+              'id, full_name, phone, phone_verified, email, role, status',
+            )
             .eq('id', uid)
             .maybeSingle();
         profile = row;
@@ -92,6 +94,8 @@ class Api {
     return GuideInfo(
       fullName: (profile?['full_name'] ?? meta['full_name'] ?? '').toString(),
       phone: (profile?['phone'] ?? meta['phone'] ?? '').toString(),
+      phoneVerified: profile?['phone_verified'] == true ||
+          profile?['phone_verified'] == 'true',
       email:
           (profile?['email'] ?? _db.auth.currentUser?.email ?? '').toString(),
       role: role,

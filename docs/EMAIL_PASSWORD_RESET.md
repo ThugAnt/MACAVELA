@@ -35,13 +35,21 @@ aktivdir).
 
 ## 3. Supabase konfiqurasiyası (vacib)
 
-### 3.1. «Reset Password» məktub şablonu
+### 3.1. «Reset Password» məktub şablonu (free tier məhdudiyyəti)
 
-Standart şablonda yalnız link var. 6 rəqəmli kod görünməsi üçün:
+**Vacib:** Supabase free tier + standart e-poçt provayderi şablonu dəyişməyə
+icazə vermir (`HTTP 400 entitlement_required`). Şablonu dəyişmək üçün ya
+**custom SMTP** qoşulmalı, ya da plan yüksəldilməlidir. Custom SMTP
+qoşulandan sonra şablonu dəyişmək mümkün olur.
 
-1. Supabase Dashboard → layihə `bxbitbjvwzozhqkspcxi` →
-   **Authentication → Email Templates → Reset Password**.
-2. Mətnə kodu əlavə edin (nümunə):
+Hazırda Dashboard/API ilə təyin edilib: `mailer_otp_length = 6`,
+`mailer_otp_exp = 300` (5 dəqiqə). Yəni token 6 rəqəmlidir və 5 dəqiqə
+qüvvədədir.
+
+SMTP qoşulandan sonra: Supabase Dashboard → layihə `bxbitbjvwzozhqkspcxi` →
+**Authentication → Email Templates → Reset Password** (və ya Management API
+`PATCH /v1/projects/bxbitbjvwzozhqkspcxi/config/auth`). Mətnə kodu əlavə edin
+(nümunə):
 
 ```html
 <h2>MACAVELA — parol bərpası</h2>
@@ -51,15 +59,14 @@ Standart şablonda yalnız link var. 6 rəqəmli kod görünməsi üçün:
 <p>Kodu siz istəməmisinizsə, bu məktubu nəzərə almayın.</p>
 ```
 
-3. **Save** basın.
+Sonra **Save** basın.
 
 Şablon dəyişdirilməyibsə, məktubda yalnız link olacaq və istifadəçi
 6 rəqəmli kodu görə bilməyəcək.
 
 ### 3.2. Kodun vaxtı
 
-**Authentication → Providers → Email** (və ya Auth ayarları) → **Email OTP
-Expiry**: standart dəyər 3600 saniyədir. İstəsəniz 300 (5 dəqiqə) edin.
+Artıq API ilə təyin edilib: **Email OTP Expiry = 300 saniyə** (5 dəqiqə).
 Kodun vaxtı bitibsə, tətbiq «Kod yanlışdır və ya vaxtı bitib» mesajını
 göstərir və istifadəçi kodu yenidən göndərə bilər.
 

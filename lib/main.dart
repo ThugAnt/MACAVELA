@@ -16,6 +16,7 @@ import 'data/admin_store_store.dart';
 import 'data/app_events.dart';
 import 'data/cash_out_store.dart';
 import 'data/guide_profile.dart';
+import 'data/recovery_link.dart';
 import 'data/scan_history.dart';
 import 'features/splash/loading_screen.dart';
 
@@ -77,8 +78,11 @@ class _BootAppState extends State<BootApp> {
           publishableKey: supabaseAnonKey,
           authOptions: FlutterAuthClientOptions(
             localStorage: SecureLocalStorage(),
+            // Bərpa linklərini tətbiq özü emal edir (bax: RecoveryLink).
+            detectSessionInUri: false,
           ),
         );
+        unawaited(RecoveryLink.start());
         _supabaseReady = true;
       }
       await _step(0.2);

@@ -58,6 +58,30 @@ jobs:
           sed -i 's|<application|<application android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config"|' "$MANIFEST"
           sed -i 's|android:label="[^"]*"|android:label="MACAVELA"|' "$MANIFEST"
 
+      - name: Parol bərpa deep link (macavela://reset-password)
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'android:host="reset-password"' in s:
+              print('deep link artıq var')
+              sys.exit(0)
+          idx = s.find('</activity>')
+          if idx < 0:
+              sys.exit('MainActivity tapılmadı')
+          intent_filter = '''                <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="macavela" android:host="reset-password" />
+                  </intent-filter>
+              '''
+          s = s[:idx] + intent_filter + s[idx:]
+          p.write_text(s)
+          print('deep link əlavə olundu')
+          PY
+
       - name: Firebase google-services.json əlavə et
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}

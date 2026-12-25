@@ -1,18 +1,28 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../core/email_utils.dart';
 import '../../core/ui_kit.dart';
 import '../../data/password_reset_api.dart';
 
-/// «Parolu unutdum»: e-poçta 6 rəqəmli kod → kod yoxlanır → yeni parol.
+/// «Parolu unutdum»: e-poçta bərpa linki → link açılır → yeni parol.
 ///
-/// Kod Supabase Auth-un «Reset Password» məktubu ilə göndərilir.
-/// Axın: e-poçt → kod → yeni parol → hazırdır.
+/// Link Supabase Auth-un «Reset Password» məktubu ilə göndərilir və
+/// `macavela://reset-password` ünvanına qayıdır. [linkMode] `true` olduqda
+/// ekran birbaşa yeni parol addımından başlayır.
 class PasswordResetScreen extends StatefulWidget {
-  const PasswordResetScreen({super.key});
+  const PasswordResetScreen({
+    super.key,
+    this.linkMode = false,
+    this.initialError,
+  });
+
+  /// Link artıq açılıb, sessiya hazırdır — yalnız yeni parol qalır.
+  final bool linkMode;
+
+  /// Ekran açılan kimi göstəriləcək xəta (məsələn, vaxtı bitmiş link).
+  final String? initialError;
 
   @override
   State<PasswordResetScreen> createState() => _PasswordResetScreenState();
@@ -20,11 +30,10 @@ class PasswordResetScreen extends StatefulWidget {
 
 class _PasswordResetScreenState extends State<PasswordResetScreen> {
   final _email = TextEditingController();
-  final _code = TextEditingController();
   final _password = TextEditingController();
   final _confirm = TextEditingController();
 
-  int _step = 1;
+  late int _step;
   bool _busy = false;
   bool _obscure = true;
   String? _error;
@@ -34,10 +43,16 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
   String _address = '';
 
   @override
+  void initState() {
+    super.initState();
+    _step = widget.linkMode ? 3 : 1;
+    _error = widget.linkMode ? null : widget.initialError;
+  }
+
+  @override
   void dispose() {
     _timer?.cancel();
     _email.dispose();
-    _code.dispose();
     _password.dispose();
     _confirm.dispose();
     super.dispose();
@@ -69,48 +84,16 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       _info = null;
     });
     try {
-      final res = await PasswordResetApi.sendCode(email);
+      final res = await PasswordResetApi.sendLink(email);
       if (!mounted) return;
       if (res.ok) {
         _address = email;
-        _code.clear();
         _startCountdown(60);
         setState(() {
           _step = 2;
           _info = resend
-              ? 'Kod yenidən göndərildi.'
-              : 'E-poçtunuza 6 rəqəmli kod göndərildi.';
-        });
-      } else {
-        setState(() => _error = res.message);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _verify() async {
-    final code = _code.text.replaceAll(RegExp(r'\D'), '');
-    if (code.length != 6) {
-      setState(() => _error = '6 rəqəmli kodu daxil edin.');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _error = null;
-      _info = null;
-    });
-    try {
-      final res = await PasswordResetApi.verifyCode(_address, code);
-      if (!mounted) return;
-      if (res.ok) {
-        _timer?.cancel();
-        _password.clear();
-        _confirm.clear();
-        setState(() {
-          _step = 3;
-          _seconds = 0;
-          _obscure = true;
+              ? 'Link yenidən göndərildi.'
+              : 'E-poçtunuza bərpa linki göndərildi.';
         });
       } else {
         setState(() => _error = res.message);
@@ -141,9 +124,11 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
       if (res.ok) {
         _password.clear();
         _confirm.clear();
+        _timer?.cancel();
         setState(() {
           _step = 4;
           _info = null;
+          _seconds = 0;
         });
       } else {
         setState(() => _error = res.message);
@@ -167,11 +152,29 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     }
   }
 
+  void _backToEmail() {
+    _timer?.cancel();
+    setState(() {
+      _step = 1;
+      _error = null;
+      _info = null;
+      _seconds = 0;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final isDark = theme.brightness == Brightness.dark;
+
+    final subtitle = switch (_step) {
+      1 => 'E-poçtunuza bərpa linki göndərəcəyik. Linki açıb yeni parol '
+          'təyin edəcəksiniz.',
+      2 => 'E-poçtunuzu açın və linkə basın. Link bu telefonda açılmalıdır.',
+      3 => 'Link təsdiqləndi. Yeni parolunuzu yazın.',
+      _ => 'Yeni parolla hesabınıza daxil ola bilərsiniz.',
+    };
 
     return Scaffold(
       body: AppBackground(
@@ -190,12 +193,14 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                         tooltip: 'Geri',
                         onPressed: _busy
                             ? null
-                            : (_step == 1
-                                ? () => Navigator.of(context).maybePop()
-                                : (_step == 4
-                                    ? () => Navigator.of(context)
-                                        .popUntil((route) => route.isFirst)
-                                    : null)),
+                            : switch (_step) {
+                                1 => () =>
+                                    Navigator.of(context).maybePop(),
+                                2 => _backToEmail,
+                                4 => () => Navigator.of(context)
+                                    .popUntil((route) => route.isFirst),
+                                _ => null,
+                              },
                         icon: const Icon(Icons.arrow_back),
                       ),
                     ),
@@ -212,8 +217,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'E-poçtunuza 6 rəqəmli kod göndərəcəyik. Kodla yeni parol '
-                      'təyin edəcəksiniz.',
+                      subtitle,
                       textAlign: TextAlign.center,
                       style: theme.textTheme.bodySmall,
                     ),
@@ -223,7 +227,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       child: _step == 1
                           ? _buildEmailStep(context)
                           : _step == 2
-                              ? _buildCodeStep(context)
+                              ? _buildLinkSentStep(context)
                               : _step == 3
                                   ? _buildPasswordStep(context)
                                   : _buildDoneStep(context),
@@ -235,6 +239,15 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     if (_info != null && _step < 4) ...[
                       const SizedBox(height: 14),
                       _Note(text: _info!, color: scheme.primary),
+                    ],
+                    if (_step == 1) ...[
+                      const SizedBox(height: 14),
+                      Text(
+                        'E-poçtda yalnız parolu yeniləmək üçün link olacaq. '
+                        'Bələdçi kodu bərpası ayrıca SMS ilə edilir.',
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.bodySmall,
+                      ),
                     ],
                   ],
                 ),
@@ -278,61 +291,34 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
           style: FilledButton.styleFrom(
             minimumSize: const Size.fromHeight(52),
           ),
-          child: _busy ? _spinner() : const Text('Kod göndər'),
+          child: _busy ? _spinner() : const Text('Link göndər'),
         ),
       ],
     );
   }
 
-  Widget _buildCodeStep(BuildContext context) {
+  Widget _buildLinkSentStep(BuildContext context) {
     final mm = (_seconds ~/ 60).toString().padLeft(2, '0');
     final ss = (_seconds % 60).toString().padLeft(2, '0');
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Kod göndərildi: $_address',
+          'Link göndərildi: $_address',
+          style: Theme.of(context).textTheme.bodySmall,
+        ),
+        const SizedBox(height: 10),
+        Text(
+          'E-poçtunuzu açın və məktubdakı «Reset password» linkinə basın. '
+          'Link tətbiqi açacaq.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 4),
         Text(
-          'E-poçt gəlmədisə, Spam qovluğunu yoxlayın.',
+          'Link 5 dəqiqə qüvvədədir. E-poçt gəlmədisə, Spam qovluğunu yoxlayın.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 14),
-        TextField(
-          controller: _code,
-          keyboardType: TextInputType.number,
-          textAlign: TextAlign.center,
-          maxLength: 6,
-          autofillHints: const [AutofillHints.oneTimeCode],
-          inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
-            LengthLimitingTextInputFormatter(6),
-          ],
-          style: const TextStyle(
-            fontSize: 26,
-            letterSpacing: 10,
-            fontWeight: FontWeight.w700,
-          ),
-          decoration: const InputDecoration(
-            counterText: '',
-            hintText: '••••••',
-            labelText: '6 rəqəmli kod',
-          ),
-          onSubmitted: (_) => _verify(),
-        ),
-        const SizedBox(height: 6),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              'Kod məktubda göstərilən müddət qədər qüvvədədir.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-        ),
-        const SizedBox(height: 4),
         Row(
           mainAxisAlignment: MainAxisAlignment.end,
           children: [
@@ -344,32 +330,13 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
             else
               TextButton(
                 onPressed: _busy ? null : () => _send(resend: true),
-                child: const Text('Kodu yenidən göndər'),
+                child: const Text('Linki yenidən göndər'),
               ),
           ],
         ),
-        const SizedBox(height: 10),
-        FilledButton(
-          onPressed: _busy ? null : _verify,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-          ),
-          child: _busy ? _spinner() : const Text('Təsdiq et'),
-        ),
         const SizedBox(height: 6),
         TextButton(
-          onPressed: _busy
-              ? null
-              : () {
-                  _timer?.cancel();
-                  setState(() {
-                    _step = 1;
-                    _error = null;
-                    _info = null;
-                    _seconds = 0;
-                    _code.clear();
-                  });
-                },
+          onPressed: _busy ? null : _backToEmail,
           child: const Text('E-poçtu dəyiş'),
         ),
       ],
@@ -380,11 +347,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Kod təsdiqləndi. Yeni parolunuzu yazın.',
-          style: Theme.of(context).textTheme.bodySmall,
-        ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 4),
         TextField(
           controller: _password,
           obscureText: _obscure,
@@ -454,7 +417,8 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          'Yeni parolla hesabınıza daxil ola bilərsiniz.',
+          'Yeni parolla hesabınıza daxil ola bilərsiniz. Təhlükəsizlik üçün '
+          'çıxış edib yeni parolla yenidən daxil olun.',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall,
         ),

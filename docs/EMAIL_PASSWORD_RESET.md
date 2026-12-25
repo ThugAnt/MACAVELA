@@ -1,114 +1,124 @@
-# MACAVELA — E-poçtla parol bərpası (6 rəqəmli kod)
+# MACAVELA — E-poçtla parol bərpası (link ilə)
 
 Tarix: 2026-12-25
 
-## 1. Axın
+## 1. İstifadəçi üçün təlimat: parolu necə yeniləməli
+
+1. Tətbiqi açın → giriş ekranı → **«Parolu unutdum»**.
+2. Hesabınıza bağlı **e-poçt ünvanını** yazın → **«Link göndər»**.
+3. E-poçtunuzu açın. Məktubda **«Reset password»** linki olacaq.
+4. Linkə **telefonda** basın. Link MACAVELA tətbiqini açacaq.
+   - Tətbiq açılmasa: linki kopyalayıb Chrome brauzerinə yapışdırın,
+     yenə MACAVELA açılmalıdır.
+   - Link **5 dəqiqə** qüvvədədir. Vaxtı bitibsə, tətbiqdə
+     **«Linki yenidən göndər»** basın.
+5. Tətbiqdə **«Yeni parol»** ekranı açılacaq. Yeni parolu iki dəfə yazın
+   (ən azı 6 simvol) → **«Parolu yenilə»**.
+6. **«Parol yeniləndi»** mesajı çıxacaq → **«Tətbiqə keç»**.
+7. Təhlükəsizlik üçün profildən çıxış edib yeni parolla yenidən daxil olun.
+
+Vacib qeydlər:
+
+- Link **linki istədiyiniz cihazda** açılmalıdır. Başqa telefonda və ya
+  kompüterdə açılsa, tətbiq linki qəbul etməyə bilər.
+- Link yalnız **bir dəfə** işləyir. İkinci dəfə açılsa, «Link etibarsızdır
+  və ya artıq istifadə olunub» mesajı çıxacaq.
+- Link **yalnız parolu** dəyişir. Bələdçi kodu bərpası («Hesab kodunu bərpa
+  et») əvvəlki kimi təsdiqlənmiş telefonla SMS ilə edilir.
+- «İmtina et» seçilsə, bərpa sessiyası bağlanır və giriş ekranına qayıdırsınız.
+
+## 2. Axın (texniki)
 
 1. Giriş ekranı → **«Parolu unutdum»**.
-2. İstifadəçi hesabına bağlı e-poçtu yazır → **«Kod göndər»**.
-3. Supabase Auth e-poçta **6 rəqəmli kod** göndərir.
-4. İstifadəçi kodu tətbiqdə yazır → **«Təsdiq et»**.
-5. Kod düzgündürsə, bərpa sessiyası açılır və istifadəçi **yeni parol**
-   yazır (təkrar daxil olmaqla).
-6. **«Parolu yenilə»** → parol dəyişir, istifadəçi tətbiqə keçir.
-7. «İmtina et» seçilsə, bərpa sessiyası bağlanır və istifadəçi giriş
-   ekranına qayıdır.
+2. İstifadəçi e-poçtu yazır → `resetPasswordForEmail(email,
+   redirectTo: 'macavela://reset-password')`.
+3. Supabase Auth e-poçta link göndərir. Link
+   `https://bxbitbjvwzozhqkspcxi.supabase.co/auth/v1/verify?...` ünvanından
+   `macavela://reset-password?code=...` ünvanına yönləndirir.
+4. Android linki tutur (intent-filter) → `RecoveryLink` linki qəbul edir.
+5. Tətbiq `getSessionFromUrl(uri)` ilə bərpa sessiyası açır və
+   **«Yeni parol»** ekranını göstərir.
+6. **«Parolu yenilə»** → `updateUser(UserAttributes(password: ...))`.
+7. «İmtina et» → `signOut(scope: local)` və giriş ekranına qayıdış.
 
-Bu axın **yalnız parolu** yeniləyir. «Hesab kodunu bərpa et» (bələdçi kodu)
-funksiyası əvvəlki kimi təsdiqlənmiş telefonla SMS OTP istifadə edir.
+## 3. Dəyişdirilmiş / əlavə olunmuş fayllar
 
-## 2. Dəyişdirilmiş / əlavə olunmuş fayllar
-
-- `lib/data/password_reset_api.dart` (yeni) — `sendCode`, `verifyCode`,
-  `updatePassword`, `cancel`; Azərbaycanca xəta mesajları; kod və parol
+- `lib/core/recovery_link_utils.dart` (yeni) — `macavela://reset-password`
+  linkini tanıma, link xətasını oxuma və Azərbaycanca mesaj.
+- `lib/data/recovery_link.dart` (yeni) — `app_links` ilə link dinləmə;
+  link yükləmə ekranı bitməmiş gəlsə də itmir.
+- `lib/data/password_reset_api.dart` — `sendLink`, `completeLink`,
+  `updatePassword`, `cancel`; Azərbaycanca xəta mesajları; link və parol
   loglanmır.
-- `lib/features/auth/password_reset_screen.dart` (yeni) — 4 addımlı ekran:
-  e-poçt → kod (60 saniyəlik yenidən göndərmə sayğacı) → yeni parol → nəticə.
-- `lib/features/auth/auth_screen.dart` — giriş rejimində «Parolu unutdum»
-  düyməsi əlavə olundu («Hesab kodunu bərpa et» düyməsinin yanında).
-- `lib/core/email_utils.dart` (yeni) — e-poçt formatının sadə yoxlaması.
-- `test/email_utils_test.dart` (yeni) — e-poçt yoxlama testləri.
+- `lib/features/auth/password_reset_screen.dart` — 4 addım: e-poçt → link
+  göndərildi (60 saniyəlik yenidən göndərmə sayğacı) → yeni parol → nəticə;
+  linkdən açıldıqda birbaşa yeni parol addımı.
+- `lib/app.dart` — `RecoveryLink` dinləyicisi; linki sessiyaya çevirib
+  parol ekranını açır.
+- `lib/main.dart` — `detectSessionInUri: false` (linki tətbiq özü emal edir)
+  və `RecoveryLink.start()`.
+- `lib/features/auth/auth_screen.dart` — giriş ekranında «Parolu unutdum»
+  düyməsi (əvvəlki turdan).
+- `test/recovery_link_utils_test.dart` (yeni) — link tanıma və xəta
+  mesajı testləri.
+- `android/` repoda yoxdur; manifest dəyişikliyi
+  `.github/workflows/build-apk.yml`-də APK qurularkən edilir.
 
-Serverdə migrasiya və ya Edge Function dəyişikliyi **tələb olunmur**:
-Supabase Auth-un hazır e-poçt bərpası istifadə olunur (`email: true` artıq
-aktivdir).
+Serverdə migrasiya və ya Edge Function dəyişikliyi **tələb olunmur**.
 
-## 3. Supabase konfiqurasiyası (vacib)
+## 4. Supabase konfiqurasiyası (artıq tətbiq edilib)
 
-### 3.1. «Reset Password» məktub şablonu (free tier məhdudiyyəti)
+Management API ilə (`bxbitbjvwzozhqkspcxi`):
 
-**Vacib:** Supabase free tier + standart e-poçt provayderi şablonu dəyişməyə
-icazə vermir (`HTTP 400 entitlement_required`). Şablonu dəyişmək üçün ya
-**custom SMTP** qoşulmalı, ya da plan yüksəldilməlidir. Custom SMTP
-qoşulandan sonra şablonu dəyişmək mümkün olur.
+- `uri_allow_list = "macavela://reset-password,macavela://**"` — Redirect
+  URL siyahısına əlavə edilib.
+- `mailer_otp_exp = 300` — link 5 dəqiqə qüvvədədir.
+- `mailer_otp_length = 6` — əvvəlki kod axınından qalıb, ziyanı yoxdur.
+- `mailer_autoconfirm = true`, `external_email_enabled = true`.
 
-Hazırda Dashboard/API ilə təyin edilib: `mailer_otp_length = 6`,
-`mailer_otp_exp = 300` (5 dəqiqə). Yəni token 6 rəqəmlidir və 5 dəqiqə
-qüvvədədir.
+Standart məktub şablonu linklə işləyir, ona görə free tier-də şablon
+dəyişdirmək **lazım deyil**. Məktubun mətnini dəyişmək istəsəniz
+(«Reset Password» şablonu), custom SMTP və ya plan yüksəltmə lazımdır —
+bu, funksiya üçün məcburi deyil.
 
-SMTP qoşulandan sonra: Supabase Dashboard → layihə `bxbitbjvwzozhqkspcxi` →
-**Authentication → Email Templates → Reset Password** (və ya Management API
-`PATCH /v1/projects/bxbitbjvwzozhqkspcxi/config/auth`). Mətnə kodu əlavə edin
-(nümunə):
+Gələcəkdə domain alsanız, App Links (`https://macavela.az/...`) daha
+etibarlıdır; o vaxt `uri_allow_list`-ə domaini də əlavə edin.
 
-```html
-<h2>MACAVELA — parol bərpası</h2>
-<p>Parolu yeniləmək üçün 6 rəqəmli kod:</p>
-<p style="font-size:24px;font-weight:700;letter-spacing:6px">{{ .Token }}</p>
-<p>Kod tətbiqdə «Parolu bərpa et» ekranına yazılır.</p>
-<p>Kodu siz istəməmisinizsə, bu məktubu nəzərə almayın.</p>
-```
+### E-poçt göndərmə limiti
 
-Sonra **Save** basın.
+Supabase-in daxili e-poçt xidməti məhduddur. Çox istifadəçi üçün
+**Authentication → Rate Limits** artırın və **SMTP Settings**-də öz SMTP
+xidmətinizi qoşun.
 
-Şablon dəyişdirilməyibsə, məktubda yalnız link olacaq və istifadəçi
-6 rəqəmli kodu görə bilməyəcək.
+## 5. Yoxlama
 
-### 3.2. Kodun vaxtı
+1. Yeni APK-nı GitHub Actions → **Build APK** işindən yükləyib quraşdırın.
+2. Tətbiqdə giriş ekranı → «Parolu unutdum» → e-poçt → «Link göndər».
+3. E-poçtu açın → «Reset password» linkinə basın → tətbiq açılmalı və
+   «Yeni parol» ekranı gəlməlidir.
+4. Yeni parolu iki dəfə yazın → «Parolu yenilə» → «Tətbiqə keç».
+5. Çıxış edin → yeni parolla daxil olun.
+6. Vaxtı bitmiş linki sınayın: köhnə link → «Linkin vaxtı bitib» mesajı.
 
-Artıq API ilə təyin edilib: **Email OTP Expiry = 300 saniyə** (5 dəqiqə).
-Kodun vaxtı bitibsə, tətbiq «Kod yanlışdır və ya vaxtı bitib» mesajını
-göstərir və istifadəçi kodu yenidən göndərə bilər.
+## 6. Təhlükəsizlik qeydləri
 
-### 3.3. E-poçt göndərmə limiti
-
-Supabase-in daxili e-poçt xidməti məhduddur (saatda bir neçə məktub). Çox
-istifadəçi üçün:
-
-- **Authentication → Rate Limits** → e-poçt limitini artırın və
-- **Project Settings → Authentication → SMTP Settings** bölməsində öz SMTP
-  xidmətinizi (məsələn Resend, Brevo, SendGrid) qoşun.
-
-SMTP qoşulmadan real istifadəçilər «Çox tez-tez sorğu» xətası ala bilər.
-
-### 3.4. Yoxlama
-
-1. Tətbiqi açın → giriş ekranı → «Parolu unutdum».
-2. E-poçtu yazın → «Kod göndər».
-3. E-poçta gələn 6 rəqəmli kodu yazın → «Təsdiq et».
-4. Yeni parolu iki dəfə yazın → «Parolu yenilə».
-5. «Tətbiqə keç» → hesab açılır. Çıxış edib yeni parolla yenidən daxil olun.
-
-## 4. Təhlükəsizlik qeydləri
-
-- Kod və yeni parol tətbiqdə loglanmır, ekranda birdən çox göstərilmir.
-- Kod yalnız Supabase Auth tərəfindən yoxlanılır; tətbiq özü kod yaratmır
-  və yoxlamır.
-- «Kod göndər» cavabı e-poçtun hesabda olub-olmadığını açıqlamır.
-- Yeni parol yalnız kodla açılmış bərpa sessiyasında dəyişdirilir
-  (`updateUser`); başqa sessiya və ya anonim sorğu parolu dəyişə bilməz.
+- Link və yeni parol tətbiqdə loglanmır.
+- Sessiya yalnız Supabase Auth-un qaytardığı linklə açılır; tətbiq özü
+  token yaratmır.
+- «Link göndər» cavabı e-poçtun hesabda olub-olmadığını açıqlamır.
+- Bərpa linki PKCE axını ilə işləyir: kodun yoxlayıcısı yalnız linki
+  istəyən cihazın yaddaşında saxlanılır, ona görə link başqa cihazda
+  işləmir.
 - «İmtina et» yalnız bu cihazdakı bərpa sessiyasını bağlayır
   (`signOut(scope: local)`).
 - Mövcud email/parol girişi, telefon SMS OTP axını və RLS siyasətləri
   dəyişmədi.
 
-## 5. Yoxlamalar
+## 7. Məlum məhdudiyyətlər
 
-- `flutter analyze --no-fatal-infos --no-fatal-warnings`: exit 0; yalnız
-  bütün layihədə olan `info` (deprecated_member_use və s.) xəbərdarlıqları;
-  error/warning yoxdur.
-- `flutter test`: **7/7 keçdi** (`money_test`, `phone_utils_test`,
-  `email_utils_test`).
-- Real e-poçt göndərişi, kodun yoxlanması və yeni parolun təyini cihazda
-  yoxlanmalıdır; məktub şablonu Dashboard-da dəyişdirilmədən kod
-  görünməyəcək.
+- Bəzi e-poçt proqramları (`macavela://`) linkini klikləməyə icazə
+  vermir. O halda linki kopyalayıb brauzerdə açmaq lazımdır.
+- Custom scheme başqa tətbiq tərəfindən də qeydiyyatdan keçirilə bilər.
+  Daha güclü təhlükəsizlik üçün gələcəkdə App Links tövsiyə olunur.
+- Real e-poçt axını və linkin tətbiqi açması cihazda yoxlanmalıdır; bu
+  mühitdə Android cihaz yoxdur.

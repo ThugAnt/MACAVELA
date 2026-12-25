@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../core/email_utils.dart';
+import '../core/recovery_link_utils.dart';
 
 /// E-poçtla parol bərpası əməliyyatının nəticəsi.
 class PasswordResetResponse {
@@ -10,11 +11,12 @@ class PasswordResetResponse {
   final String? message;
 }
 
-/// E-poçtla parol bərpası: 6 rəqəmli kod → yeni parol.
+/// E-poçtla parol bərpası: bərpa linki → yeni parol.
 ///
-/// Kod Supabase Auth-un «Reset Password» məktubu ilə göndərilir
-/// (`{{ .Token }}`). Bütün yoxlamalar və limitlər Supabase Auth tərəfindədir;
-/// kod və parol loglanmır.
+/// Link Supabase Auth-un «Reset Password» məktubu ilə göndərilir və
+/// `macavela://reset-password` ünvanına qayıdır. Linklə açılan sessiya
+/// yalnız yeni parolu təyin etmək üçün istifadə olunur; link və parol
+/// loglanmır.
 class PasswordResetApi {
   PasswordResetApi._();
 
@@ -23,10 +25,10 @@ class PasswordResetApi {
   /// Parolun minimum uzunluğu (Supabase Auth ilə eyni).
   static const int minPasswordLength = 6;
 
-  /// E-poçta 6 rəqəmli bərpa kodu göndərir.
+  /// E-poçta bərpa linki göndərir.
   ///
   /// Cavab ümumidir: e-poçtun hesabda olub-olmadığı açıqlanmır.
-  static Future<PasswordResetResponse> sendCode(String email) async {
+  static Future<PasswordResetResponse> sendLink(String email) async {
     final clean = email.trim();
     if (!isValidEmail(clean)) {
       return const PasswordResetResponse(
@@ -35,7 +37,10 @@ class PasswordResetApi {
       );
     }
     try {
-      await _db.auth.resetPasswordForEmail(clean);
+      await _db.auth.resetPasswordForEmail(
+        clean,
+        redirectTo: passwordResetRedirect,
+      );
       return const PasswordResetResponse(ok: true);
     } on AuthException catch (e) {
       return PasswordResetResponse(ok: false, message: _authMessage(e));
@@ -47,28 +52,16 @@ class PasswordResetApi {
     }
   }
 
-  /// E-poçtdakı 6 rəqəmli kodu yoxlayır.
+  /// Bərpa linkindən sessiya açır.
   ///
-  /// Uğurlu olarsa Supabase bərpa sessiyası açır; yeni parol yalnız həmin
-  /// sessiya ilə təyin olunur.
-  static Future<PasswordResetResponse> verifyCode(
-    String email,
-    String code,
-  ) async {
-    final clean = email.trim();
-    final token = code.replaceAll(RegExp(r'\D'), '');
-    if (token.length != 6) {
-      return const PasswordResetResponse(
-        ok: false,
-        message: '6 rəqəmli kodu daxil edin.',
-      );
+  /// Link xəta ilə gəlibsə (vaxtı bitib, istifadə olunub), sessiya açılmır.
+  static Future<PasswordResetResponse> completeLink(Uri uri) async {
+    final linkError = recoveryLinkError(uri);
+    if (linkError != null) {
+      return PasswordResetResponse(ok: false, message: linkError);
     }
     try {
-      await _db.auth.verifyOTP(
-        type: OtpType.recovery,
-        email: clean,
-        token: token,
-      );
+      await _db.auth.getSessionFromUrl(uri);
       return const PasswordResetResponse(ok: true);
     } on AuthException catch (e) {
       return PasswordResetResponse(ok: false, message: _authMessage(e));
@@ -80,7 +73,7 @@ class PasswordResetApi {
     }
   }
 
-  /// Yeni parolu təyin edir. Yalnız kod yoxlanandan sonra işləyir.
+  /// Yeni parolu təyin edir. Yalnız linklə açılmış sessiya ilə işləyir.
   static Future<PasswordResetResponse> updatePassword(String password) async {
     if (password.length < minPasswordLength) {
       return const PasswordResetResponse(
@@ -118,20 +111,28 @@ class PasswordResetApi {
         m.contains('too many')) {
       return 'Çox tez-tez sorğu. Bir az sonra yenidən cəhd edin.';
     }
+    if (m.contains('expired') ||
+        m.contains('otp_expired') ||
+        m.contains('access_denied')) {
+      return 'Linkin vaxtı bitib. Yeni link istəyin.';
+    }
+    if (m.contains('code verifier') ||
+        m.contains('code exchange') ||
+        m.contains('pkce')) {
+      return 'Link bu cihazda açılmadı. Linki istədiyiniz cihazda yenidən istəyin.';
+    }
     if (m.contains('logged in') ||
         m.contains('session') ||
         m.contains('jwt')) {
-      return 'Sessiya bitib. Kodu yenidən göndərin.';
+      return 'Sessiya bitib. Yeni link istəyin.';
     }
-    if (m.contains('expired') ||
-        m.contains('token') ||
-        m.contains('otp')) {
-      return 'Kod yanlışdır və ya vaxtı bitib.';
+    if (m.contains('token') || m.contains('invalid')) {
+      return 'Link etibarsızdır və ya artıq istifadə olunub.';
     }
     if (m.contains('password')) {
       return 'Parol ən azı 6 simvol olmalıdır.';
     }
-    if (m.contains('email') && m.contains('invalid')) {
+    if (m.contains('email')) {
       return 'Düzgün e-poçt ünvanı yazın.';
     }
     return 'Əməliyyat alınmadı. Yenidən cəhd edin.';

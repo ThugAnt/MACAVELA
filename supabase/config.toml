@@ -3,3 +3,8 @@
 # Funksiya özü x-webhook-secret başlığını yoxlayır.
 [functions.send-push]
 verify_jwt = false
+
+# phone-auth: recover rejimi anonim girişdən istifadə edir; verify rejimində
+# funksiya JWT-ni özü yoxlayır (Authorization başlığı).
+[functions.phone-auth]
+verify_jwt = false

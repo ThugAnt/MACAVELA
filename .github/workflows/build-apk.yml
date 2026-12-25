@@ -26,6 +26,17 @@ jobs:
           flutter create --platforms=android --org az.macavela --project-name macavela .
           rm -f test/widget_test.dart
 
+      - name: MACAVELA loqo ikonları
+        run: |
+          RES=android/app/src/main/res
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            cp "assets/branding/android/ic_launcher_${d}.png" "$RES/mipmap-${d}/ic_launcher.png"
+            cp "assets/branding/android/ic_launcher_foreground_${d}.png" "$RES/mipmap-${d}/ic_launcher_foreground.png"
+          done
+          mkdir -p "$RES/mipmap-anydpi-v26" "$RES/values"
+          cp assets/branding/android/mipmap-anydpi-v26/ic_launcher.xml "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+          cp assets/branding/android/values/colors.xml "$RES/values/colors.xml"
+
       - name: minSdk 24 və icazələr
         run: |
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts 2>/dev/null || true
@@ -46,6 +57,30 @@ jobs:
           sed -i -E 's/ android:(allowBackup|fullBackupContent|usesCleartextTraffic|networkSecurityConfig|debuggable)="[^"]*"//g' "$MANIFEST"
           sed -i 's|<application|<application android:allowBackup="false" android:fullBackupContent="false" android:usesCleartextTraffic="false" android:networkSecurityConfig="@xml/network_security_config"|' "$MANIFEST"
           sed -i 's|android:label="[^"]*"|android:label="MACAVELA"|' "$MANIFEST"
+
+      - name: Parol bərpa deep link (macavela://reset-password)
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('android/app/src/main/AndroidManifest.xml')
+          s = p.read_text()
+          if 'android:host="reset-password"' in s:
+              print('deep link artıq var')
+              sys.exit(0)
+          idx = s.find('</activity>')
+          if idx < 0:
+              sys.exit('MainActivity tapılmadı')
+          intent_filter = '''                <intent-filter>
+                      <action android:name="android.intent.action.VIEW" />
+                      <category android:name="android.intent.category.DEFAULT" />
+                      <category android:name="android.intent.category.BROWSABLE" />
+                      <data android:scheme="macavela" android:host="reset-password" />
+                  </intent-filter>
+              '''
+          s = s[:idx] + intent_filter + s[idx:]
+          p.write_text(s)
+          print('deep link əlavə olundu')
+          PY
 
       - name: Firebase google-services.json əlavə et
         env:

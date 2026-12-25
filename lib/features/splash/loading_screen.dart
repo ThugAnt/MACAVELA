@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/ui_kit.dart';
+
 /// Yükləmə ekranının arxa fon şəkli.
 ///
 /// Şəkil internetdən yüklənmir: tətbiqin içində hissələr kimi saxlanılır.
@@ -93,18 +95,8 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _Logo(),
+                    const MacavelaLogo(height: 112, color: Colors.white),
                     const SizedBox(height: 10),
-                    const Text(
-                      'MACAVELA',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 7,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
                     Text(
                       'Bələdçi platforması',
                       style: TextStyle(
@@ -195,18 +187,6 @@ class _BackgroundFallback extends StatelessWidget {
           colors: [Color(0xFF071B2E), Color(0xFF0B3550), Color(0xFF04121F)],
         ),
       ),
-    );
-  }
-}
-
-/// Yalnız ikon. Çərçivə yoxdur; ikon sonradan dəyişdirilə bilər.
-class _Logo extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return const Icon(
-      Icons.travel_explore,
-      color: Color(0xFFE7C46A),
-      size: 88,
     );
   }
 }

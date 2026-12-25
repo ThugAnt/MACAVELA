@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
 import '../../data/scan_history.dart';
@@ -59,8 +61,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   Future<void> _readCard() async {
@@ -156,76 +157,78 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return SafeArea(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: <Widget>[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
-            child: Row(
-              children: <Widget>[
-                Icon(Icons.qr_code_scanner, color: scheme.primary),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        context.tr('scanner.title'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
-                      ),
-                      Text(
-                        context.tr('scanner.subtitle'),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
+    return AppBackground(
+      child: SafeArea(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 10),
+              child: Row(
+                children: <Widget>[
+                  Icon(Icons.qr_code_scanner, color: scheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          context.tr('scanner.title'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
+                        Text(
+                          context.tr('scanner.subtitle'),
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                IconButton(
-                  tooltip: context.tr('scanner.history'),
-                  onPressed: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ScanHistoryScreen(),
-                      ),
-                    );
-                  },
-                  icon: const Icon(Icons.history),
-                ),
-              ],
+                  IconButton(
+                    tooltip: context.tr('scanner.history'),
+                    onPressed: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const ScanHistoryScreen(),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.history),
+                  ),
+                ],
+              ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: SegmentedButton<_ScannerTab>(
-              segments: <ButtonSegment<_ScannerTab>>[
-                ButtonSegment<_ScannerTab>(
-                  value: _ScannerTab.nfc,
-                  icon: const Icon(Icons.contactless_outlined),
-                  label: Text(context.tr('scanner.tabNfc')),
-                ),
-                ButtonSegment<_ScannerTab>(
-                  value: _ScannerTab.camera,
-                  icon: const Icon(Icons.photo_camera_outlined),
-                  label: Text(context.tr('scanner.tabCamera')),
-                ),
-              ],
-              selected: <_ScannerTab>{_tab},
-              onSelectionChanged: (selection) {
-                setState(() => _tab = selection.first);
-              },
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: SegmentedButton<_ScannerTab>(
+                segments: <ButtonSegment<_ScannerTab>>[
+                  ButtonSegment<_ScannerTab>(
+                    value: _ScannerTab.nfc,
+                    icon: const Icon(Icons.contactless_outlined),
+                    label: Text(context.tr('scanner.tabNfc')),
+                  ),
+                  ButtonSegment<_ScannerTab>(
+                    value: _ScannerTab.camera,
+                    icon: const Icon(Icons.photo_camera_outlined),
+                    label: Text(context.tr('scanner.tabCamera')),
+                  ),
+                ],
+                selected: <_ScannerTab>{_tab},
+                onSelectionChanged: (selection) {
+                  setState(() => _tab = selection.first);
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            child: _tab == _ScannerTab.camera
-                ? QrScannerView(active: widget.active)
-                : _nfcTab(scheme),
-          ),
-        ],
+            const SizedBox(height: 8),
+            Expanded(
+              child: _tab == _ScannerTab.camera
+                  ? QrScannerView(active: widget.active)
+                  : _nfcTab(scheme),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -233,6 +236,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
   Widget _nfcTab(ColorScheme scheme) {
     final profile = GuideProfile.current;
 
+    final p = AppPalette.of(context);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
       children: <Widget>[
@@ -241,14 +245,36 @@ class _ScannerScreenState extends State<ScannerScreen> {
           holder: profile.fullName,
         ),
         const SizedBox(height: 16),
-        Card(
-          child: ListTile(
-            leading: Icon(Icons.nfc),
-            title: Text(_nfcStatusText(context)),
-            subtitle: Text(context.tr('scanner.noPayment')),
+        GlassCard(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          child: Row(
+            children: <Widget>[
+              AppIconBadge(
+                icon: Icons.nfc_rounded,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      _nfcStatusText(context),
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      context.tr('scanner.noPayment'),
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.verified_outlined, color: p.success, size: 20),
+            ],
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         FilledButton.icon(
           onPressed: _reading ? _stopReading : _readCard,
           icon: _reading
@@ -263,9 +289,21 @@ class _ScannerScreenState extends State<ScannerScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        Text(
-          context.tr('scanner.demoNote'),
-          style: Theme.of(context).textTheme.bodySmall,
+        GlassCard(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Icon(Icons.info_outline_rounded, size: 18, color: p.textMuted),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  context.tr('scanner.demoNote'),
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
@@ -290,146 +328,129 @@ class _NfcCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final expiry = GuideValidity.validUntil.value;
 
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: <Color>[Color(0xFF0B1F3A), Color(0xFF24507A)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.25),
-            blurRadius: 18,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Row(
-            children: <Widget>[
-              const Text(
-                'MACAVELA',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 2.5,
+    return AspectRatio(
+      aspectRatio: AppTheme.cardAspectRatio,
+      child: BrandGradientSurface(
+        padding: const EdgeInsets.all(18),
+        colors: const <Color>[Color(0xFF0B1F3A), Color(0xFF24507A)],
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            Row(
+              children: <Widget>[
+                const MacavelaLogo(height: 26, color: Colors.white),
+                const Spacer(),
+                Icon(
+                  Icons.nfc,
+                  color: Colors.white.withValues(alpha: 0.85),
+                  size: 22,
                 ),
-              ),
-              const Spacer(),
-              Icon(
-                Icons.nfc,
-                color: Colors.white.withValues(alpha: 0.85),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          Row(
-            children: <Widget>[
-              Container(
-                width: 44,
-                height: 33,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(6),
-                  gradient: const LinearGradient(
-                    colors: <Color>[Color(0xFFF2D27A), Color(0xFFC99A2E)],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+              ],
+            ),
+            const Spacer(),
+            Row(
+              children: <Widget>[
+                Container(
+                  width: 38,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    gradient: const LinearGradient(
+                      colors: <Color>[Color(0xFFF4DA92), Color(0xFFC99A2E)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Icon(
-                Icons.contactless_outlined,
-                color: Colors.white.withValues(alpha: 0.85),
-                size: 26,
-              ),
-            ],
-          ),
-          const SizedBox(height: 18),
-          Text(
-            context.tr('scanner.cardNumber'),
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.6),
-              fontSize: 9,
-              letterSpacing: 1.4,
+                const SizedBox(width: 10),
+                Icon(
+                  Icons.contactless_outlined,
+                  color: Colors.white.withValues(alpha: 0.82),
+                  size: 22,
+                ),
+              ],
             ),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              _masked,
-              maxLines: 1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.6,
+            const SizedBox(height: 10),
+            Text(
+              context.tr('scanner.cardNumber'),
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: 0.55),
+                fontSize: 9,
+                letterSpacing: 1.2,
               ),
             ),
-          ),
-          const SizedBox(height: 18),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: <Widget>[
-              Expanded(
-                child: Column(
+            const SizedBox(height: 2),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _masked,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.6,
+                ),
+              ),
+            ),
+            const Spacer(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: <Widget>[
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        context.tr('scanner.cardHolder'),
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.55),
+                          fontSize: 8.5,
+                          letterSpacing: 1,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        holder.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
                     Text(
-                      context.tr('scanner.cardHolder'),
+                      context.tr('scanner.validThru'),
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.6),
-                        fontSize: 9,
-                        letterSpacing: 1.2,
+                        color: Colors.white.withValues(alpha: 0.55),
+                        fontSize: 8.5,
+                        letterSpacing: 1,
                       ),
                     ),
-                    const SizedBox(height: 3),
+                    const SizedBox(height: 2),
                     Text(
-                      holder.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      cardExpiry(expiry),
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 13,
+                        fontSize: 12.5,
                       ),
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 12),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    context.tr('scanner.validThru'),
-                    style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.6),
-                      fontSize: 9,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    cardExpiry(expiry),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

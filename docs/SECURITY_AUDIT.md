@@ -190,8 +190,8 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
   öz balansını göstərir, IDOR yoxdur.
 
 ### Hələ qalan (yeni funksiya tələb edir, bu auditin əhatəsindən kənar)
-- **MEDIUM:** Şifrə bərpası axını yoxdur; Supabase Auth-un e-poçt bərpası
-  üçün deep link/ekran əlavə edilməlidir.
+- **QAPANDI:** E-poçtla parol bərpası link axını əlavə olunub
+  (`macavela://reset-password`); real cihazda yoxlanması qalır.
 - **MEDIUM:** Edge Function rate limit yaddaşdaddır (soyuq başlamada sıfırlanır).
   `api` funksiyası söndürüldüyü üçün hazırda təsiri yoxdur.
 - **MEDIUM:** QR/çek yalnız bələdçi tərəfindən yüklənən sübutdur; POS
@@ -223,6 +223,6 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 təkrarı, sızmış Firebase açarı və açıq `send-push` webhook-u həm kodda, həm
 də istehsalda bağlanıb; 43 avtomatik test keçib; APK sabit keystore ilə
 imzalanır və Firebase açarı paket + SHA-1 ilə məhdudlaşdırılıb. Bal 10 deyil,
-çünki: (a) şifrə bərpası axını yoxdur, (b) POS əsaslı çek doğrulaması yoxdur,
-(c) Flutter/Deno kompilyasiyası və real cihaz push testi bu mühitdə
-aparılmayıb.
+çünki: (a) e-poçtla parol bərpası link axını əlavə olunub, amma real e-poçt
+və deep link axını cihazda yoxlanmayıb, (b) POS əsaslı çek doğrulaması yoxdur, (c) real cihaz
+push testi bu mühitdə aparılmayıb.

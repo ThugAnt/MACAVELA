@@ -361,6 +361,7 @@ class GuideInfo {
   const GuideInfo({
     this.fullName = '',
     this.phone = '',
+    this.phoneVerified = false,
     this.email = '',
     this.role = 'guide',
     this.guideCode = '',
@@ -372,6 +373,9 @@ class GuideInfo {
 
   final String fullName;
   final String phone;
+
+  /// Telefon yalnız real SMS OTP ilə təsdiqləndikdə `true` olur.
+  final bool phoneVerified;
   final String email;
   final String role;
   final String guideCode;
@@ -419,6 +423,7 @@ class GuideInfo {
   GuideInfo copyWith({
     String? fullName,
     String? phone,
+    bool? phoneVerified,
     String? email,
     String? role,
     String? guideCode,
@@ -430,6 +435,7 @@ class GuideInfo {
       GuideInfo(
         fullName: fullName ?? this.fullName,
         phone: phone ?? this.phone,
+        phoneVerified: phoneVerified ?? this.phoneVerified,
         email: email ?? this.email,
         role: role ?? this.role,
         guideCode: guideCode ?? this.guideCode,

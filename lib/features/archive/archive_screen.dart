@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/async_view.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/app_events.dart';
 import '../../data/repository.dart';
 import '../../models/guide_transaction.dart';
@@ -106,125 +108,132 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
 
   void _snack(String text) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(text)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
   }
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: AsyncView<List<GuideTransaction>>(
-        load: _load,
-        builder: (context, items) {
-          final sorted = <GuideTransaction>[...items]..sort(
-              _byAmount
-                  ? (a, b) => b.grossAmount.qepik.compareTo(a.grossAmount.qepik)
-                  : (a, b) => b.createdAt.compareTo(a.createdAt),
-            );
-          final filtered = _filter(sorted);
+    return AppBackground(
+      child: SafeArea(
+        bottom: false,
+        child: AsyncView<List<GuideTransaction>>(
+          load: _load,
+          loading: const AppSkeletonList(count: 6),
+          builder: (context, items) {
+            final sorted = <GuideTransaction>[...items]..sort(
+                _byAmount
+                    ? (a, b) =>
+                        b.grossAmount.qepik.compareTo(a.grossAmount.qepik)
+                    : (a, b) => b.createdAt.compareTo(a.createdAt),
+              );
+            final filtered = _filter(sorted);
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        context.tr('receipts.header'),
-                        style: Theme.of(context)
-                            .textTheme
-                            .headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.bold),
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 8, 4),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          context.tr('receipts.header'),
+                          style: Theme.of(context)
+                              .textTheme
+                              .headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.bold),
+                        ),
                       ),
-                    ),
-                    Text(
-                      context.tr('receipts.count', {
-                        'count': '${filtered.length}',
-                      }),
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    IconButton(
-                      tooltip: context.tr('receipts.pdfAll'),
-                      onPressed:
-                          _exporting ? null : () => _export(filtered),
-                      icon: _exporting
-                          ? const SizedBox(
-                              height: 20,
-                              width: 20,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.picture_as_pdf_outlined),
-                    ),
-                  ],
+                      Text(
+                        context.tr('receipts.count', {
+                          'count': '${filtered.length}',
+                        }),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      IconButton(
+                        tooltip: context.tr('receipts.pdfAll'),
+                        onPressed: _exporting ? null : () => _export(filtered),
+                        icon: _exporting
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
+                              )
+                            : const Icon(Icons.picture_as_pdf_outlined),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
-                child: Text(
-                  context.tr('receipts.hint'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                  child: Text(
+                    context.tr('receipts.hint'),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                child: TextField(
-                  controller: _search,
-                  onChanged: (value) => setState(() => _query = value),
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: context.tr('receipts.searchHint'),
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: _query.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: context.tr('receipts.searchClear'),
-                            icon: const Icon(Icons.close),
-                            onPressed: () {
-                              _search.clear();
-                              setState(() => _query = '');
-                            },
-                          ),
-                    filled: true,
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(26),
-                      borderSide: BorderSide.none,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                  child: TextField(
+                    controller: _search,
+                    onChanged: (value) => setState(() => _query = value),
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: context.tr('receipts.searchHint'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: context.tr('receipts.searchClear'),
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () {
+                                _search.clear();
+                                setState(() => _query = '');
+                              },
+                            ),
+                      filled: true,
+                      fillColor: AppPalette.of(context).glassStrong,
+                      isDense: true,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(26),
+                        borderSide: BorderSide(
+                          color: AppPalette.of(context).glassBorder,
+                        ),
+                      ),
+                      enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(26),
+                        borderSide: BorderSide(
+                          color: AppPalette.of(context).glassBorder,
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              _filters(context),
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.only(bottom: 12),
-                  children: [
-                    const _MyReceiptRequestsSection(),
-                    if (filtered.isEmpty)
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Text(
-                          _query.trim().isEmpty &&
+                _filters(context),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.only(top: 4, bottom: 24),
+                    children: [
+                      const _MyReceiptRequestsSection(),
+                      if (filtered.isEmpty)
+                        AppEmptyState(
+                          icon: Icons.receipt_long_outlined,
+                          title: _query.trim().isEmpty &&
                                   _status == null &&
                                   _period == _Period.all
                               ? context.tr('receipts.empty')
                               : context.tr('receipts.noMatch'),
-                          textAlign: TextAlign.center,
-                        ),
-                      )
-                    else
-                      for (var i = 0; i < filtered.length; i++) ...[
-                        if (i > 0) const Divider(height: 1),
-                        ReceiptListTile(transaction: filtered[i]),
-                      ],
-                  ],
+                        )
+                      else
+                        for (var i = 0; i < filtered.length; i++)
+                          ReceiptListTile(transaction: filtered[i]),
+                    ],
+                  ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            );
+          },
+        ),
       ),
     );
   }
@@ -232,7 +241,7 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
   /// Filtrləri alt-alta yox, sağa-sola sürüşən bir sıra kimi göstərir.
   Widget _chipRow(List<Widget> chips) {
     return SizedBox(
-      height: 42,
+      height: 46,
       child: ListView(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -370,9 +379,8 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
         if (items.isEmpty) {
           return const SizedBox.shrink();
         }
-        final active = items
-            .where((r) => !r.isCompleted && !r.isRejected)
-            .toList();
+        final active =
+            items.where((r) => !r.isCompleted && !r.isRejected).toList();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

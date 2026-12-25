@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/logout_confirm.dart';
+import '../../core/ui_kit.dart';
 import '../../core/map_pin_size.dart';
 import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
@@ -96,114 +97,140 @@ class SettingsScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(context.tr('settings.title'))),
-      body: ListView(
-        children: [
-          if (isBusinessOwner) _StorePermissionCard(ownerName: ownerName),
-          ListTile(
-            leading: const Icon(Icons.translate),
-            title: Text(context.tr('settings.language')),
-            subtitle: Text(
-              '${context.appLanguage.label} (${context.appLanguage.code})',
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _chooseLanguage(context),
-          ),
-          const Divider(),
-          ValueListenableBuilder<ThemeMode>(
-            valueListenable: settings.themeMode,
-            builder: (context, mode, _) => SwitchListTile(
-              secondary: const Icon(Icons.dark_mode_outlined),
-              title: Text(context.tr('settings.dark')),
-              subtitle: Text(context.tr('settings.darkHint')),
-              value: mode == ThemeMode.dark,
-              onChanged: (on) => settings.themeMode.value =
-                  on ? ThemeMode.dark : ThemeMode.light,
-            ),
-          ),
-          ValueListenableBuilder<bool>(
-            valueListenable: settings.notifications,
-            builder: (context, enabled, _) => SwitchListTile(
-              secondary: const Icon(Icons.notifications_outlined),
-              title: Text(context.tr('settings.notifications')),
-              subtitle: Text(
-                context.tr(
-                  enabled
-                      ? 'settings.notificationsOn'
-                      : 'settings.notificationsOff',
-                ),
-              ),
-              value: enabled,
-              onChanged: (on) => settings.notifications.value = on,
-            ),
-          ),
-          const Divider(),
-          ValueListenableBuilder<double>(
-            valueListenable: MapPinSize.instance.scale,
-            builder: (context, _, __) {
-              final percent = MapPinSize.instance.percent;
-              return Column(
+      body: AppBackground(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          children: [
+            if (isBusinessOwner) _StorePermissionCard(ownerName: ownerName),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.place_outlined),
-                    title: Text(_pinSizeTitle(context.appLanguage)),
+                    leading: const AppIconBadge(icon: Icons.translate_rounded),
+                    title: Text(context.tr('settings.language')),
                     subtitle: Text(
-                      _pinSizeHint(context.appLanguage, percent),
+                      '${context.appLanguage.label} (${context.appLanguage.code})',
+                    ),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => _chooseLanguage(context),
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: settings.themeMode,
+                    builder: (context, mode, _) => SwitchListTile(
+                      secondary: const AppIconBadge(
+                        icon: Icons.dark_mode_outlined,
+                      ),
+                      title: Text(context.tr('settings.dark')),
+                      subtitle: Text(context.tr('settings.darkHint')),
+                      value: mode == ThemeMode.dark,
+                      onChanged: (on) => settings.themeMode.value =
+                          on ? ThemeMode.dark : ThemeMode.light,
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text('-100%', style: TextStyle(fontSize: 11)),
-                        Text('0%', style: TextStyle(fontSize: 11)),
-                        Text('+100%', style: TextStyle(fontSize: 11)),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Slider(
-                      value: percent.toDouble(),
-                      min: -100,
-                      max: 100,
-                      divisions: 8,
-                      label: '${percent > 0 ? '+' : ''}$percent%',
-                      onChanged: (value) =>
-                          MapPinSize.instance.percent = value.round(),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ValueListenableBuilder<bool>(
+                    valueListenable: settings.notifications,
+                    builder: (context, enabled, _) => SwitchListTile(
+                      secondary: const AppIconBadge(
+                        icon: Icons.notifications_outlined,
+                      ),
+                      title: Text(context.tr('settings.notifications')),
+                      subtitle: Text(
+                        context.tr(
+                          enabled
+                              ? 'settings.notificationsOn'
+                              : 'settings.notificationsOff',
+                        ),
+                      ),
+                      value: enabled,
+                      onChanged: (on) => settings.notifications.value = on,
                     ),
                   ),
                 ],
-              );
-            },
-          ),
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: Text(context.tr('settings.terms')),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const TermsScreen(),
-                ),
-              );
-            },
-          ),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: Text(context.tr('settings.about')),
-            subtitle: Text(
-              context.tr('profile.version', {'version': '0.1.0'}),
+              ),
             ),
-          ),
-          const Divider(),
-          _AdminAppealCard(ownerName: ownerName),
-          if (isBusinessOwner) ...[
-            const SizedBox(height: 18),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-              child: FilledButton.tonalIcon(
+            const SizedBox(height: 14),
+            GlassCard(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Column(
+                children: [
+                  ValueListenableBuilder<double>(
+                    valueListenable: MapPinSize.instance.scale,
+                    builder: (context, _, __) {
+                      final percent = MapPinSize.instance.percent;
+                      return Column(
+                        children: [
+                          ListTile(
+                            leading: const AppIconBadge(
+                              icon: Icons.place_outlined,
+                            ),
+                            title: Text(_pinSizeTitle(context.appLanguage)),
+                            subtitle: Text(
+                              _pinSizeHint(context.appLanguage, percent),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: const Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('-100%', style: TextStyle(fontSize: 11)),
+                                Text('0%', style: TextStyle(fontSize: 11)),
+                                Text('+100%', style: TextStyle(fontSize: 11)),
+                              ],
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Slider(
+                              value: percent.toDouble(),
+                              min: -100,
+                              max: 100,
+                              divisions: 8,
+                              label: '${percent > 0 ? '+' : ''}$percent%',
+                              onChanged: (value) =>
+                                  MapPinSize.instance.percent = value.round(),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const AppIconBadge(
+                      icon: Icons.description_outlined,
+                    ),
+                    title: Text(context.tr('settings.terms')),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const TermsScreen(),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const AppIconBadge(
+                      icon: Icons.info_outline_rounded,
+                    ),
+                    title: Text(context.tr('settings.about')),
+                    subtitle: Text(
+                      context.tr('profile.version', {'version': '0.1.0'}),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            _AdminAppealCard(ownerName: ownerName),
+            if (isBusinessOwner) ...[
+              const SizedBox(height: 18),
+              FilledButton.tonalIcon(
                 onPressed: () => logoutWithConfirm(context),
                 icon: const Icon(Icons.logout),
                 label: Text(context.tr('profile.logout')),
@@ -211,9 +238,9 @@ class SettingsScreen extends StatelessWidget {
                   minimumSize: const Size.fromHeight(48),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
 import 'password_reset_screen.dart';
-import 'recovery_screen.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
 class AuthScreen extends StatefulWidget {
@@ -215,48 +214,56 @@ class _AuthScreenState extends State<AuthScreen> {
                             : Text(_register ? 'Qeydiyyatdan keç' : 'Daxil ol'),
                       ),
                       if (!_register) ...[
-                        const SizedBox(height: 4),
-                        Wrap(
-                          alignment: WrapAlignment.center,
+                        const SizedBox(height: 8),
+                        Row(
                           children: [
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const PasswordResetScreen(),
-                                        ),
-                                      ),
-                              child: const Text('Parolu unutdum'),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => Navigator.of(context).push(
+                                            MaterialPageRoute<void>(
+                                              builder: (_) =>
+                                                  const PasswordResetScreen(),
+                                            ),
+                                          ),
+                                  child: const Text('Parolu unutdum'),
+                                ),
+                              ),
                             ),
-                            TextButton(
-                              onPressed: _busy
-                                  ? null
-                                  : () => Navigator.of(context).push(
-                                        MaterialPageRoute<void>(
-                                          builder: (_) =>
-                                              const RecoveryScreen(),
-                                        ),
-                                      ),
-                              child: const Text('Hesab kodunu bərpa et'),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: _busy
+                                      ? null
+                                      : () => setState(() {
+                                            _register = true;
+                                            _error = null;
+                                            _info = null;
+                                          }),
+                                  child: const Text('Qeydiyyatdan keç'),
+                                ),
+                              ),
                             ),
                           ],
                         ),
+                      ] else ...[
+                        const SizedBox(height: 10),
+                        TextButton(
+                          onPressed: _busy
+                              ? null
+                              : () => setState(() {
+                                    _register = false;
+                                    _error = null;
+                                    _info = null;
+                                  }),
+                          child: const Text('Hesabım var — daxil ol'),
+                        ),
                       ],
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: _busy
-                            ? null
-                            : () => setState(() {
-                                  _register = !_register;
-                                  _error = null;
-                                  _info = null;
-                                }),
-                        child: Text(_register
-                            ? 'Hesabım var — daxil ol'
-                            : 'Hesabım yoxdur — qeydiyyatdan keç'),
-                      ),
                     ],
                   ),
                 ),

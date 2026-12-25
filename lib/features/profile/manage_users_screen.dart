@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/confirm_dialog.dart';
 import '../../core/money.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
@@ -53,27 +54,17 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   }
 
   Future<void> _delete(ManagedUser user) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hesabı sil'),
-        content: Text(
-          '${user.displayName} hesabı silinsin? İstifadəçi tətbiqə daxil '
-          'ola bilməyəcək və məlumatları görünməyəcək.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sil'),
-          ),
-        ],
-      ),
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hesabı sil',
+      message:
+          '${user.displayName} hesabı silinsin? Hesab və bütün məlumatları '
+          'birdəfəlik yox olacaq.',
+      cancelLabel: 'Ləğv et',
+      confirmLabel: 'Sil',
+      destructive: true,
     );
-    if (ok != true) return;
+    if (!ok) return;
 
     setState(() => _busyUser = user.userId);
     try {

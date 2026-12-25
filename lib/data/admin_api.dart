@@ -441,28 +441,11 @@ class AdminApi {
     _ensureWritten(rows);
   }
 
-  /// Hesabı silir: profil silinmiş kimi işarələnir və bələdçi girişi bağlanır.
+  /// Hesabı tam silir: auth istifadəçisi, profili və şəxsi məlumatları yox olur.
+  /// Silmə serverdə `admin_delete_account` funksiyası ilə aparılır (admin yoxlaması).
   static Future<void> deleteAccount(String userId) async {
     await _ensureSession();
-    // Enum-da `deleted` yoxdur: hesab `disabled` edilir və məlumatları silinir.
-    final rows = await _db
-        .from('profiles')
-        .update({
-          'status': 'disabled',
-          'full_name': 'Silinmiş istifadəçi',
-          'email': '',
-          'phone': '',
-        })
-        .eq('id', userId)
-        .select('id');
-    _ensureWritten(rows);
-    try {
-      await _db
-          .from('guides')
-          .update({'verification': 'rejected'}).eq('user_id', userId);
-    } catch (_) {
-      // Bələdçi sətri yoxdur — profil artıq silinmiş kimi işarələnib.
-    }
+    await _db.rpc('admin_delete_account', params: {'p_user_id': userId});
   }
 
   /// Gözləyən +1 il uzatma sorğuları.

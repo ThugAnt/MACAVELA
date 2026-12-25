@@ -107,44 +107,39 @@ class ProfileScreen extends StatelessWidget {
               me: me,
               onRequestExtension: () => _requestExtension(context, me),
             ),
-            const SizedBox(height: 8),
-            Card(
-              child: ListTile(
-                leading: Icon(
-                  me.phoneVerified
-                      ? Icons.verified_outlined
-                      : Icons.phone_iphone,
-                  color: scheme.primary,
-                ),
-                title: const Text(
-                  'Telefon təsdiqi',
-                  style: TextStyle(fontWeight: FontWeight.w600),
-                ),
-                subtitle: Text(
-                  me.phoneVerified
-                      ? 'Nömrə təsdiqlənib — SMS OTP ilə doğrulanıb'
-                      : 'Nömrə təsdiqlənməyib — SMS ilə təsdiqlə',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () async {
-                  final changed = await Navigator.of(context).push<bool>(
-                    MaterialPageRoute<bool>(
-                      builder: (_) => PhoneVerifyScreen(me: me),
-                    ),
-                  );
-                  if (changed == true) {
-                    await onRefreshMe();
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Telefon nömrəsi təsdiqləndi.'),
-                        ),
-                      );
+            if (!me.phoneVerified) ...[
+              const SizedBox(height: 8),
+              Card(
+                child: ListTile(
+                  leading: Icon(Icons.phone_iphone, color: scheme.primary),
+                  title: const Text(
+                    'Telefon təsdiqi',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  subtitle: const Text(
+                    'Nömrə təsdiqlənməyib — SMS ilə təsdiqlə',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () async {
+                    final changed = await Navigator.of(context).push<bool>(
+                      MaterialPageRoute<bool>(
+                        builder: (_) => PhoneVerifyScreen(me: me),
+                      ),
+                    );
+                    if (changed == true) {
+                      await onRefreshMe();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Telefon nömrəsi təsdiqləndi.'),
+                          ),
+                        );
+                      }
                     }
-                  }
-                },
+                  },
+                ),
               ),
-            ),
+            ],
             const SizedBox(height: 16),
             Card(
               child: AnimatedBuilder(
@@ -870,6 +865,13 @@ class _IdentityCard extends StatelessWidget {
             value: me.phone.isEmpty ? '—' : me.phone,
             labelColor: muted,
             valueColor: white,
+            suffix: me.phoneVerified && me.phone.isNotEmpty
+                ? const Icon(
+                    Icons.verified_rounded,
+                    color: Color(0xFF69DB7C),
+                    size: 16,
+                  )
+                : null,
           ),
           const SizedBox(height: 14),
           Container(
@@ -1105,12 +1107,14 @@ class _CardLine extends StatelessWidget {
     required this.value,
     required this.labelColor,
     required this.valueColor,
+    this.suffix,
   });
 
   final String label;
   final String value;
   final Color labelColor;
   final Color valueColor;
+  final Widget? suffix;
 
   @override
   Widget build(BuildContext context) {
@@ -1127,13 +1131,24 @@ class _CardLine extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: TextStyle(
-                color: valueColor,
-                fontSize: 12.5,
-                fontWeight: FontWeight.w600,
-              ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    value,
+                    style: TextStyle(
+                      color: valueColor,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (suffix != null) ...[
+                  const SizedBox(width: 6),
+                  suffix!,
+                ],
+              ],
             ),
           ),
         ],

@@ -31,3 +31,8 @@ jobs:
             --no-verify-jwt \
             --use-api \
             --yes
+          supabase functions deploy phone-auth \
+            --remote=bxbitbjvwzozhqkspcxi \
+            --no-verify-jwt \
+            --use-api \
+            --yes

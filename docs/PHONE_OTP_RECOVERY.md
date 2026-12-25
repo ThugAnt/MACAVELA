@@ -5,11 +5,13 @@ Tarix: 2026-12-25
 ## 1. Vəziyyət (vacib)
 
 Kod hazırdır, amma **real SMS hələ aktiv deyil**. Səbəb: Supabase Auth
-ayarlarında (`/auth/v1/settings`) `phone: false` gəlir — telefon provayderi
-söndürülüb. Ona görə:
+ayarlarında telefon provayderi söndürülüb (`phone: false`). Vəziyyət:
 
-- `phone-auth` Edge Function hələ deploy olunmayıb.
-- Yeni SQL migrasiyası hələ istehsal bazasına tətbiq olunmayıb.
+- Yeni SQL migrasiyası (`20261225000001_phone_otp_recovery.sql`) istehsal
+  bazasına **tətbiq olunub** (2026-12-25): `profiles.phone_verified` sütunu,
+  `phone_otp_challenges` cədvəli və 4 funksiya mövcuddur.
+- `phone-auth` Edge Function hələ deploy olunmayıb (endpoint 404 qaytarır).
+- Telefon provayderi hələ aktiv deyil (`/auth/v1/settings` → `phone: false`).
 - Twilio (və ya başqa SMS provayder) açarları Supabase Dashboard-a əlavə
   olunmayıb.
 

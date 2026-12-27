@@ -21,8 +21,9 @@ Bu qovluqdakı fayllar versiyalaşdırılmış, təkrar işə salına bilən
 2. Sonra `20261218000001_security_hardening.sql` tətbiq olunur.
    Təkrar işə salmaq təhlükəsizdir.
 
-**Vəziyyət (2026-12-21):** bütün migrasiyalar (`20261218000001_security_hardening`,
-`20261219000001_appeal_reply`, `20261221000001_fix_transaction_status_cast`)
+**Vəziyyət (2026-12-26):** bütün migrasiyalar (`20261218000001_security_hardening`,
+`20261219000001_appeal_reply`, `20261221000001_fix_transaction_status_cast`,
+`20261225000001_phone_otp_recovery`, `20261226000001_admin_delete_account`)
 istehsal bazasına tətbiq olunub.
 
 **Testlər:** `security_test.mjs` istehsalat sxeminə (enum tipləri,

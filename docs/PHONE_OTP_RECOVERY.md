@@ -1,6 +1,6 @@
 # MACAVELA — Telefon təsdiqi və hesab kodu bərpası (real SMS OTP)
 
-Tarix: 2026-12-25
+Tarix: 2026-12-25 (yeniləndi: 2026-12-26)
 
 ## 1. Vəziyyət (vacib)
 
@@ -19,6 +19,13 @@ Aşağıdakı addımlar tamamlanana qədər tətbiqdə «SMS kodu göndər» dü
 işləməyəcək və «Telefon xidməti əlçatan deyil» mesajı göstərəcək.
 Real SMS göndərilməsi yalnız Dashboard konfiqurasiyasından sonra mümkündür.
 
+### Yenilik (2026-12-26)
+- Giriş ekranından «Hesab kodunu bərpa et» düyməsi **çıxarıldı**. Nömrə ilə
+  bərpa giriş ekranından artıq əlçatan deyil (`recovery_screen.dart` faylı
+  repoda qalır, amma girişdən açılmır).
+- Profildə «Telefon təsdiqi» kartı yalnız telefon təsdiqlənməyəndə görünür;
+  təsdiqdən sonra nömrənin yanında təsdiq işarəsi göstərilir.
+
 ## 2. Dəyişdirilmiş / əlavə olunmuş fayllar
 
 ### Tətbiq (Flutter)
@@ -31,10 +38,12 @@ Real SMS göndərilməsi yalnız Dashboard konfiqurasiyasından sonra mümkünd�
   (bələdçi üçün `guide_code`).
 - `lib/features/profile/phone_verify_screen.dart` (yeni) — daxil olmuş
   istifadəçi üçün SMS OTP ilə telefon təsdiqi.
-- `lib/features/auth/auth_screen.dart` — giriş rejimində «Hesab kodunu bərpa et»
-  düyməsi əlavə olundu (mövcud düymələrin yeri dəyişmədi).
+- `lib/features/auth/auth_screen.dart` — «Hesab kodunu bərpa et» düyməsi
+  2026-12-26-da giriş ekranından çıxarıldı; giriş rejimində yalnız «Parolu
+  unutdum» və «Qeydiyyatdan keç» qalır.
 - `lib/features/profile/profile_screen.dart` — «Telefon təsdiqi» kartı əlavə
-  olundu; təsdiqdən sonra profil yenilənir.
+  olundu; təsdiqdən sonra profil yenilənir və kart gizlənir. Profil kartında
+  nömrənin yanında təsdiq işarəsi göstərilir.
 - `lib/models/sb_models.dart` — `GuideInfo.phoneVerified` sahəsi.
 - `lib/data/supabase_api.dart` — `Api.me()` `profiles.phone_verified` oxuyur.
 - `test/phone_utils_test.dart` (yeni) — telefon formatı testləri.
@@ -130,8 +139,9 @@ Secret tələb olunmur: `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
    (`0501234567` və ya `+994501234567`) → «SMS kodu göndər».
 2. Real SMS gəlməlidir (Twilio Dashboard → Logs → Messaging-də görünəcək).
 3. 6 rəqəmli kodu daxil edin → «Telefon nömrəsi təsdiqləndi».
-4. Çıxış edin → giriş ekranı → «Hesab kodunu bərpa et» → eyni nömrə → SMS
-   kodu → hesab kodu (`MAC-...`) göstərilməlidir.
+4. Çıxış edin → giriş ekranı (nömrə ilə bərpa düyməsi artıq yoxdur); hesab
+   kodu bərpası yalnız giriş ekranından çıxarıldığı üçün bu addım əlçatan
+   deyil.
 5. Supabase-də yoxlayın: Database → SQL Editor:
    ```sql
    select id, phone, phone_verified from public.profiles;

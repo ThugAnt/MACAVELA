@@ -24,7 +24,7 @@ Vacib qeydlər:
 - Link yalnız **bir dəfə** işləyir. İkinci dəfə açılsa, «Link etibarsızdır
   və ya artıq istifadə olunub» mesajı çıxacaq.
 - Link **yalnız parolu** dəyişir. Bələdçi kodu bərpası («Hesab kodunu bərpa
-  et») əvvəlki kimi təsdiqlənmiş telefonla SMS ilə edilir.
+  et») giriş ekranından çıxarılıb; hazırda bu funksiya tətbiqdə əlçatan deyil.
 - «İmtina et» seçilsə, bərpa sessiyası bağlanır və giriş ekranına qayıdırsınız.
 
 ## 2. Axın (texniki)

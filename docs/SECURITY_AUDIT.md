@@ -205,8 +205,10 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 
 ## 6.1. Hesab silinməsi və giriş ekranı dəyişiklikləri (2026-12-26)
 
-- **Hesabın birdəfəlik silinməsi:** admin paneldə «Hesabı sil» artıq
+- **Hesabın birdəfəlik silinməsi:** admin paneldə   «Hesabı sil» artıq
   `public.admin_delete_account(p_user_id uuid)` RPC funksiyasını çağırır
+  (istifadəçi özü üçün: «Profil → Hesabımı sil» → `delete_my_account()`,
+  bax: `docs/PLAY_STORE.md`)
   (`supabase/migrations/20261226000001_admin_delete_account.sql`, istehsal
   bazasına tətbiq olunub). Funksiya `security definer`-dir, yalnız
   `is_admin()` olan istifadəçi çağıra bilər və öz hesabını silə bilməz.

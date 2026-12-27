@@ -47,6 +47,18 @@ class Api {
     await _db.auth.signOut();
   }
 
+  /// Cari istifadəçi öz hesabını birdəfəlik silir və cihazdan çıxır.
+  /// Serverdə `delete_my_account` funksiyası çağırılır (20261227000001).
+  static Future<void> deleteMyAccount() async {
+    await _db.rpc('delete_my_account');
+    try {
+      await PushNotifications.unregister();
+    } catch (_) {
+      // Push token silinməd i — hesab artıq yoxdur.
+    }
+    await _db.auth.signOut(scope: SignOutScope.local);
+  }
+
   /// Cari istifadəçinin profili + bələdçi məlumatı.
   static Future<GuideInfo> me() async {
     final uid = userId;

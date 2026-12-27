@@ -35,10 +35,13 @@ Play Console üçün nəzərdə tutulan səhifələr:
 - Gizlilik siyasəti: `https://macavela-legal-yfa20k.freebuff.site/privacy`
 - Hesabın silinməsi: `https://macavela-legal-yfa20k.freebuff.site/delete-account`
 
-Hazırda səhifələr **preview** mühitində açıqdır:
+Səhifələr **production** mühitində dərc olunub (2026-12-27):
+`https://macavela-legal-yfa20k.freebuff.site/privacy` və
+`.../delete-account`. Hər ikisi 200 cavabı verir.
+
+Preview mühiti də açıqdır (test üçün):
 `https://macavela-legal-yfa20k-preview.freebuff.site/privacy` və
-`.../delete-account`. Play-ə göndərməzdən əvvəl səhifələri **production**
-mühitində dərc etmək lazımdır (Freebuff Sites panelindən və ya təsdiqlə).
+`.../delete-account`.
 
 ## 3. Play Console-da sizin etməli olduğunuz addımlar
 

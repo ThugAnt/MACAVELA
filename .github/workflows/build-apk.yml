@@ -218,12 +218,24 @@ jobs:
 
       - name: SQL təhlükəsizlik testləri (PGlite)
         run: |
-          set -euo pipefail
-          mkdir -p .tmp_pg
-          (cd .tmp_pg && npm init -y >/dev/null && npm i --no-audit --no-fund @electric-sql/pglite)
-          node supabase/tests/security_test.mjs
-          node supabase/tests/phone_otp_test.mjs
+          set -uo pipefail
+          LOG=/tmp/sql_tests.log
+          {
+            mkdir -p .tmp_pg
+            (cd .tmp_pg && npm init -y >/dev/null && npm i --no-audit --no-fund @electric-sql/pglite)
+            echo '=== security_test ==='
+            node supabase/tests/security_test.mjs
+            echo '=== phone_otp_test ==='
+            node supabase/tests/phone_otp_test.mjs
+          } > "$LOG" 2>&1
+          CODE=$?
           rm -rf .tmp_pg
+          tail -25 "$LOG"
+          if [ "$CODE" -ne 0 ]; then
+            MSG=$(tail -12 "$LOG" | tr '\n' '|' | cut -c1-1200)
+            echo "::error title=SQL test xətası::$MSG"
+            exit 1
+          fi
 
       - name: APK build
         run: flutter build apk --release --build-number=${{ github.run_number }}

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_settings.dart';
 import '../../core/logout_confirm.dart';
@@ -8,6 +9,10 @@ import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import 'terms_screen.dart';
+
+/// Xarici gizlilik siyasəti səhifəsi (Google Play tələbi).
+const String privacyPolicyUrl =
+    'https://macavela-legal-yfa20k.freebuff.site/privacy';
 
 String _pinSizeTitle(AppLanguage language) => switch (language) {
       AppLanguage.az => 'Mağaza stikerlərinin ölçüsü',
@@ -216,11 +221,26 @@ class SettingsScreen extends StatelessWidget {
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
                     leading: const AppIconBadge(
+                      icon: Icons.shield_outlined,
+                    ),
+                    title: Text(context.tr('settings.privacy')),
+                    subtitle: Text(context.tr('settings.privacyHint')),
+                    trailing: const Icon(Icons.open_in_new_rounded),
+                    onTap: () async {
+                      await launchUrl(
+                        Uri.parse(privacyPolicyUrl),
+                        mode: LaunchMode.externalApplication,
+                      );
+                    },
+                  ),
+                  const Divider(height: 1, indent: 16, endIndent: 16),
+                  ListTile(
+                    leading: const AppIconBadge(
                       icon: Icons.info_outline_rounded,
                     ),
                     title: Text(context.tr('settings.about')),
                     subtitle: Text(
-                      context.tr('profile.version', {'version': '0.1.0'}),
+                      context.tr('profile.version', {'version': '0.3.0'}),
                     ),
                   ),
                 ],

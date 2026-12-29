@@ -753,9 +753,9 @@ class AppStrings {
       AppLanguage.ru: 'Настройки',
     },
     'profile.settingsHint': {
-      AppLanguage.az: 'Dil, görünüş, bildirişlər və şərtlər',
-      AppLanguage.en: 'Language, appearance, notifications and terms',
-      AppLanguage.ru: 'Язык, оформление, уведомления и условия',
+      AppLanguage.az: 'Dil, görünüş, bildirişlər, şərtlər və gizlilik',
+      AppLanguage.en: 'Language, appearance, notifications, terms and privacy',
+      AppLanguage.ru: 'Язык, оформление, уведомления, условия и конфиденциальность',
     },
     'profile.logout': {
       AppLanguage.az: 'Çıxış',
@@ -826,6 +826,16 @@ class AppStrings {
       AppLanguage.az: 'Proqram şərtləri',
       AppLanguage.en: 'Terms of use',
       AppLanguage.ru: 'Условия использования',
+    },
+    'settings.privacy': {
+      AppLanguage.az: 'Gizlilik siyasəti',
+      AppLanguage.en: 'Privacy policy',
+      AppLanguage.ru: 'Политика конфиденциальности',
+    },
+    'settings.privacyHint': {
+      AppLanguage.az: 'Məlumatların toplanması və qorunması qaydaları',
+      AppLanguage.en: 'How we collect and protect your data',
+      AppLanguage.ru: 'Как мы собираем и защищаем ваши данные',
     },
     'settings.about': {
       AppLanguage.az: 'Tətbiq haqqında',

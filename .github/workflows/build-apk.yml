@@ -37,10 +37,13 @@ jobs:
           cp assets/branding/android/mipmap-anydpi-v26/ic_launcher.xml "$RES/mipmap-anydpi-v26/ic_launcher.xml"
           cp assets/branding/android/values/colors.xml "$RES/values/colors.xml"
 
-      - name: minSdk 24 və icazələr
+      - name: minSdk 24, targetSdk 36 və icazələr
         run: |
           sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/' android/app/build.gradle.kts 2>/dev/null || true
           sed -i 's/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' android/app/build.gradle 2>/dev/null || true
+          sed -i 's/targetSdk = flutter.targetSdkVersion/targetSdk = 36/' android/app/build.gradle.kts 2>/dev/null || true
+          sed -i 's/targetSdkVersion flutter.targetSdkVersion/targetSdkVersion 36/' android/app/build.gradle 2>/dev/null || true
+          grep -n 'minSdk\|targetSdk' android/app/build.gradle.kts android/app/build.gradle 2>/dev/null || true
           MANIFEST=android/app/src/main/AndroidManifest.xml
           mkdir -p android/app/src/main/res/xml
           cat > android/app/src/main/res/xml/network_security_config.xml <<'XML'

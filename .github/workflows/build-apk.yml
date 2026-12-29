@@ -128,8 +128,9 @@ jobs:
             echo "ANDROID_KEYSTORE_BASE64 secret-i yoxdur — debug imzası ilə build edilir"
             exit 0
           fi
-          ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-macavela}"
-          ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+          ANDROID_KEY_ALIAS="$(printf '%s' "${ANDROID_KEY_ALIAS:-macavela}" | tr -d '[:space:]')"
+          ANDROID_KEYSTORE_PASSWORD="$(printf '%s' "$ANDROID_KEYSTORE_PASSWORD" | tr -d '[:space:]')"
+          ANDROID_KEY_PASSWORD="$(printf '%s' "${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" | tr -d '[:space:]')"
           if [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
             echo "XƏTA: ANDROID_KEYSTORE_PASSWORD secret-i yoxdur və ya boşdur"
             exit 1

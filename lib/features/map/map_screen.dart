@@ -582,7 +582,7 @@ class _MapScreenState extends State<MapScreen> {
           GlassCard(
             margin: const EdgeInsets.only(top: 6),
             padding: EdgeInsets.zero,
-            child: _suggestions(scheme, results),
+            child: _suggestions(scheme, results, 300),
           ),
       ],
     );

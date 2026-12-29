@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+export 'luxury_theme.dart';
+
 /// MACAVELA — Premium Soft Glass design tokens.
 ///
 /// All colours are semantic and resolve in both Light and Dark themes.

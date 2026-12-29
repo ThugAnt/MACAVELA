@@ -199,11 +199,11 @@ class _AuthScreenState extends State<AuthScreen> {
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 16),
-                        _Note(text: _error!, color: theme.colorScheme.error),
+                        _Note(text: _error!, color: theme.colorScheme.error, icon: Icons.error_outline_rounded),
                       ],
                       if (_info != null) ...[
                         const SizedBox(height: 16),
-                        _Note(text: _info!, color: theme.colorScheme.primary),
+                        _Note(text: _info!, color: theme.colorScheme.primary, icon: Icons.info_outline_rounded),
                       ],
                       const SizedBox(height: 22),
                       FilledButton(

@@ -297,6 +297,7 @@ class BusinessSheet extends StatelessWidget {
 
   Widget _productTile(
       BuildContext context, ColorScheme scheme, Product product) {
+    final theme = Theme.of(context);
     final p = AppPalette.of(context);
     final image = product.imageUrl.isEmpty
         ? Container(

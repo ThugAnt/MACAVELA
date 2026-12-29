@@ -5,6 +5,10 @@ import 'package:flutter/services.dart';
 
 import 'app_theme.dart';
 
+export 'luxury_ui.dart';
+export 'app_theme.dart';
+export 'app_settings.dart';
+
 /// Soft premium background: neutral gradient with two very soft brand glows.
 /// Lightweight (no runtime blur) so list screens stay at 60 fps.
 class AppBackground extends StatelessWidget {

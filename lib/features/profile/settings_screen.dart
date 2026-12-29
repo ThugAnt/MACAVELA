@@ -22,15 +22,15 @@ String _pinSizeTitle(AppLanguage language) => switch (language) {
       AppLanguage.ru => 'Размер стикеров магазинов',
     };
 
-String _pinSizeHint(AppLanguage language, int percent) {
+String _pinSizeHint(BuildContext context, AppLanguage language, int percent) {
   final amount = percent.abs();
   if (percent == 0) {
     return context.tr('settings.pinSizeSame');
   }
   if (percent > 0) {
-    return context.tr('settings.pinSizeBigger', {'amount': amount});
+    return context.tr('settings.pinSizeBigger', {'amount': '$amount'});
   }
-  return context.tr('settings.pinSizeSmaller', {'amount': amount});
+  return context.tr('settings.pinSizeSmaller', {'amount': '$amount'});
 }
 
 class SettingsScreen extends StatelessWidget {
@@ -155,7 +155,7 @@ class SettingsScreen extends StatelessWidget {
                             ),
                             title: Text(_pinSizeTitle(context.appLanguage)),
                             subtitle: Text(
-                              _pinSizeHint(context.appLanguage, percent),
+                              _pinSizeHint(context, context.appLanguage, percent),
                             ),
                           ),
                           Padding(

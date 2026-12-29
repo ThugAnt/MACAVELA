@@ -70,6 +70,23 @@ Preview mühiti də açıqdır (test üçün):
 5. **Release:** yeni APK-nı yoxladıqdan sonra Review-ə göndərin. İlk dəfə
    yoxlama bir neçə gün çəkə bilər.
 
+## 3.1. Hazır mağaza materialları
+
+`store-assets/` qovluğunda Play Console üçün hazır şəkillər var:
+
+- `play_icon_512.png` — tətbiq ikonu, 512×512.
+- `play_feature_graphic_1024x500.png` — feature graphic, 1024×500.
+
+**Ekran şəkilləri (minimum 2 ədəd):** real cihazdan çəkilməlidir (xəritə,
+balans, çeklər ekranları). Onları telefonda açıb ekran şəkli kimi çəkin.
+
+**Demo hesab (App access üçün):** admin paneldən adi (bələdçi və ya mağaza
+sahibi, admin olmayan) hesab yaradın, təsdiqləyin və e-poçt + parolu Play
+Console → App content → App access bölməsində yazın. Admin hesabını verməyin.
+
+**Tətbiq daxilində gizlilik siyasəti:** Ayarlar → «Gizlilik siyasəti» linki
+xarici səhifəni (`https://macavela-legal-yfa20k.freebuff.site/privacy`) açır.
+
 ## 4. Yoxlama
 
 - `delete_my_account` canlı bazada tranzaksiya (rollback) ilə yoxlanıb:

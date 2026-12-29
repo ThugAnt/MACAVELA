@@ -218,7 +218,7 @@ jobs:
 
       - name: SQL təhlükəsizlik testləri (PGlite)
         run: |
-          set -uo pipefail
+          set +eo pipefail
           LOG=/tmp/sql_tests.log
           {
             mkdir -p .tmp_pg

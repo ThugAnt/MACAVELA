@@ -138,8 +138,13 @@ jobs:
             echo "XƏTA: ANDROID_KEYSTORE_BASE64 düzgün base64 deyil (uzunluğu: ${#ANDROID_KEYSTORE_BASE64})"
             exit 1
           }
-          if ! keytool -list -keystore android/app/macavela-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" >/dev/null 2>&1; then
+          KEYSTORE_OK=1
+          KEYSTORE_CHECK=$(keytool -list -keystore android/app/macavela-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" 2>&1) || KEYSTORE_OK=0
+          if [ "$KEYSTORE_OK" != "1" ]; then
             echo "XƏTA: keystore açılmadı — parol səhvdir və ya base64 natamamdır"
+            echo "DİAQNOSTİKA: fayl ölçüsü=$(wc -c < android/app/macavela-release.p12) bayt, sha256=$(sha256sum android/app/macavela-release.p12 | cut -d' ' -f1)"
+            echo "DİAQNOSTİKA: base64 uzunluğu=${#ANDROID_KEYSTORE_BASE64}, parol uzunluğu=${#ANDROID_KEYSTORE_PASSWORD}"
+            echo "DİAQNOSTİKA: keytool mesajı: $KEYSTORE_CHECK"
             exit 1
           fi
           if ! keytool -list -keystore android/app/macavela-release.p12 -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then

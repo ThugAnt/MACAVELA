@@ -152,6 +152,8 @@ class _BankCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final profile = GuideProfile.current;
     final expiry = GuideValidity.validUntil.value;
+    final white = Colors.white.withValues(alpha: 0.92);
+    final muted = Colors.white.withValues(alpha: 0.58);
 
     return AspectRatio(
       aspectRatio: AppTheme.cardAspectRatio,

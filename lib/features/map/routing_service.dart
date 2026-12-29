@@ -3,6 +3,11 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
+import '../../core/app_settings.dart';
+
+String _t(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
+
 /// Hesablanmış marşrut.
 class RoutePlan {
   const RoutePlan({
@@ -21,8 +26,9 @@ class RoutePlan {
 
   String get durationText {
     final minutes = duration.inMinutes;
-    if (minutes < 60) return '$minutes dəq';
-    return '${minutes ~/ 60} saat ${minutes % 60} dəq';
+    if (minutes < 60) return _t('route.minutes', {'n': '$minutes'});
+    return _t('route.hoursMinutes',
+        {'h': '${minutes ~/ 60}', 'm': '${minutes % 60}'});
   }
 }
 
@@ -60,31 +66,31 @@ class RoutingService {
           .get(uri, headers: const {'User-Agent': 'MACAVELA/0.1'})
           .timeout(const Duration(seconds: 20));
     } catch (_) {
-      throw RoutingException(
-          'Marşrut serverinə qoşulmaq alınmadı. İnterneti yoxlayın.');
+      throw RoutingException(_t('route.noServer'));
     }
 
     if (res.statusCode != 200) {
-      throw RoutingException('Yol xətti alınmadı (${res.statusCode}).');
+      throw RoutingException(
+          _t('route.failed', {'code': '${res.statusCode}'}));
     }
 
     final Map<String, dynamic> data;
     try {
       data = jsonDecode(utf8.decode(res.bodyBytes)) as Map<String, dynamic>;
     } catch (_) {
-      throw RoutingException('Marşrut serveri gözlənilməz cavab verdi.');
+      throw RoutingException(_t('route.badResponse'));
     }
 
     final routes = data['routes'] as List<dynamic>?;
     if (routes == null || routes.isEmpty) {
-      throw RoutingException('Bu məkan üçün yol tapılmadı.');
+      throw RoutingException(_t('route.notFound'));
     }
 
     final first = routes.first as Map<String, dynamic>;
     final geometry = first['geometry'] as Map<String, dynamic>?;
     final coordinates = geometry?['coordinates'] as List<dynamic>?;
     if (coordinates == null || coordinates.isEmpty) {
-      throw RoutingException('Bu məkan üçün yol tapılmadı.');
+      throw RoutingException(_t('route.notFound'));
     }
 
     final points = <LatLng>[];

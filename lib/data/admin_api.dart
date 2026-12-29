@@ -1,5 +1,10 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_settings.dart';
+
+String _t(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
+
 /// Admin üçün hesab açma sorğusu (`profiles` + `guides`).
 class AccountRequest {
   const AccountRequest({
@@ -24,9 +29,11 @@ class AccountRequest {
 
   bool get rejected => verification == 'rejected';
 
-  String get roleLabel => role == 'business' ? 'Mağaza sahibi' : 'Bələdçi';
+  String get roleLabel =>
+      _t(role == 'business' ? 'role.business' : 'profile.guide');
 
-  String get statusLabel => rejected ? 'Rədd edilib' : 'Təsdiq gözləyir';
+  String get statusLabel =>
+      _t(rejected ? 'status.rejected' : 'verify.pending');
 
   String get displayName => fullName.isEmpty ? email : fullName;
 }
@@ -64,29 +71,29 @@ class ManagedUser {
   bool get deleted => status == 'deleted';
 
   String get displayName => fullName.trim().isEmpty
-      ? (email.trim().isEmpty ? 'Adsız istifadəçi' : email)
+      ? (email.trim().isEmpty ? _t('users.noName') : email)
       : fullName.trim();
 
   String get statusLabel {
     switch (status) {
       case 'frozen':
       case 'disabled':
-        return 'Dondurulub';
+        return _t('users.statusFrozen');
       case 'deleted':
-        return 'Silinib';
+        return _t('users.statusDeleted');
       default:
-        return 'Aktiv';
+        return _t('users.statusActive');
     }
   }
 
   String get verificationLabel {
     switch (verification) {
       case 'verified':
-        return 'Təsdiqlənib';
+        return _t('status.approved');
       case 'rejected':
-        return 'Rədd edilib';
+        return _t('status.rejected');
       default:
-        return 'Təsdiq gözləyir';
+        return _t('verify.pending');
     }
   }
 }
@@ -106,10 +113,9 @@ class ExtensionRequest {
   final String status;
 
   String get displayName =>
-      fullName.trim().isEmpty ? 'İstifadəçi' : fullName.trim();
+      fullName.trim().isEmpty ? _t('common.user') : fullName.trim();
 
-  String get message =>
-      '"$displayName" adlı istifadəçi +1 illik bələdçilik tələb edir.';
+  String get message => _t('admin.extMessage', {'name': displayName});
 }
 
 /// Mağaza sahibinin ikinci mağaza üçün etdiyi sorğu.
@@ -129,9 +135,9 @@ class StoreRequest {
   final String status;
 
   String get displayName =>
-      fullName.trim().isEmpty ? 'Mağaza sahibi' : fullName.trim();
+      fullName.trim().isEmpty ? _t('role.business') : fullName.trim();
 
-  String get message => '"$displayName" ikinci mağaza yaratmaq istəyir.';
+  String get message => _t('admin.storeMessage', {'name': displayName});
 }
 
 /// Admin siyahısındakı mağazanın məhsulu.
@@ -179,15 +185,28 @@ class AdminBusiness {
   bool get frozen => status == 'frozen' || status == 'disabled';
   bool get deleted => status == 'deleted';
 
+  /// Mağazanın növü (açıqlamadakı `[[pin:...]]` işarəsi də nəzərə alınır).
+  String get displayCategory {
+    const marker = '[[pin:';
+    if (category.isNotEmpty && category != 'other') return category;
+    if (description.startsWith(marker)) {
+      final end = description.indexOf(']]');
+      if (end > marker.length) {
+        return description.substring(marker.length, end);
+      }
+    }
+    return category.isEmpty ? 'other' : category;
+  }
+
   String get statusLabel {
     switch (status) {
       case 'frozen':
       case 'disabled':
-        return 'Dondurulub';
+        return _t('users.statusFrozen');
       case 'deleted':
-        return 'Silinib';
+        return _t('users.statusDeleted');
       default:
-        return 'Aktiv';
+        return _t('users.statusActive');
     }
   }
 
@@ -228,16 +247,14 @@ class AdminApi {
   /// Admin əməliyyatları yalnız cari Supabase admin sessiyası ilə mümkündür.
   static Future<void> _ensureSession() async {
     if (_db.auth.currentSession == null) {
-      throw Exception('Admin sessiyası tələb olunur.');
+      throw Exception(_t('admin.sessionRequired'));
     }
   }
 
   /// Server dəyişikliyi qəbul etməyibsə istifadəçiyə aydın xəta göstərilir.
   static void _ensureWritten(List<dynamic> rows) {
     if (rows.isEmpty) {
-      throw Exception(
-        'Server bu dəyişikliyi qəbul etmədi. Yenidən cəhd edin.',
-      );
+      throw Exception(_t('admin.notAccepted'));
     }
   }
 

@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/admin_api.dart';
 import '../../data/notifications_api.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 class _AdminData {
   const _AdminData({
@@ -88,26 +91,26 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Çeki rədd et'),
+        title: Text(context.tr('admin.rejectReceiptTitle')),
         content: TextField(
           controller: controller,
           maxLines: 3,
-          decoration: const InputDecoration(
-            labelText: 'Səbəb (məcburidir)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.tr('admin.reasonRequired'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
             ),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Rədd et'),
+            child: Text(context.tr('common.reject')),
           ),
         ],
       ),
@@ -115,12 +118,12 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     if (ok != true) return;
     final reason = controller.text.trim();
     if (reason.isEmpty) {
-      _snack('Səbəbi yazın.');
+      _snack(context.tr('admin.reasonEmpty'));
       return;
     }
     await _run(
       () => ReceiptRequestsApi.reject(request.id, reason),
-      'Çek rədd edildi.',
+      context.tr('admin.receiptRejected'),
     );
   }
 
@@ -129,23 +132,23 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Cavab ver'),
+        title: Text(context.tr('admin.reply')),
         content: TextField(
           controller: controller,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Cavab (məcburidir)',
-            border: OutlineInputBorder(),
+          decoration: InputDecoration(
+            labelText: context.tr('admin.replyRequired'),
+            border: const OutlineInputBorder(),
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Ləğv et'),
+            child: Text(context.tr('common.cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Göndər'),
+            child: Text(context.tr('common.send')),
           ),
         ],
       ),
@@ -153,12 +156,12 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     if (ok != true) return;
     final text = controller.text.trim();
     if (text.isEmpty) {
-      _snack('Cavabı yazın.');
+      _snack(context.tr('admin.replyEmpty'));
       return;
     }
     await _run(
       () => AdminAppealsApi.reply(appeal.id, text),
-      'Cavab göndərildi.',
+      context.tr('admin.replySent'),
     );
   }
 
@@ -167,10 +170,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     return SafeArea(
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Sorğular'),
+          title: Text(context.tr('nav.requests')),
           actions: [
             IconButton(
-              tooltip: 'Yenilə',
+              tooltip: context.tr('common.refresh'),
               onPressed: _reload,
               icon: const Icon(Icons.refresh),
             ),
@@ -194,7 +197,7 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: _reload,
-                        child: const Text('Yenidən'),
+                        child: Text(context.tr('common.retry')),
                       ),
                     ],
                   ),
@@ -215,7 +218,7 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                 padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
                 children: [
                   Text(
-                    'Gözləyən sorğu: ${data.total}',
+                    context.tr('admin.pendingTotal', {'total': '${data.total}'}),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
@@ -224,9 +227,9 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                   if (_busy) const LinearProgressIndicator(minHeight: 2),
                   const SizedBox(height: 10),
                   _Section(
-                    title: 'Adminə müraciətlər',
+                    title: context.tr('appeal.adminTitle'),
                     icon: Icons.mark_email_unread_outlined,
-                    empty: 'Müraciət yoxdur.',
+                    empty: context.tr('appeal.none'),
                     children: [
                       for (final a in data.appeals)
                         _RequestBox(
@@ -234,34 +237,37 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                           lines: [a.message],
                           onApprove: () => _run(
                             () => AdminAppealsApi.decide(a.id, approved: true),
-                            'Müraciət qeydə alındı.',
+                            context.tr('appeal.accepted'),
                           ),
                           onReply: () => _replyAppeal(a),
                           onReject: () => _run(
                             () => AdminAppealsApi.decide(a.id, approved: false),
-                            'Müraciət bağlandı.',
+                            context.tr('appeal.closed'),
                           ),
                         ),
                     ],
                   ),
                   _Section(
-                    title: 'Çek sorğuları',
+                    title: context.tr('admin.receiptRequests'),
                     icon: Icons.receipt_long_outlined,
-                    empty: 'Gözləyən çek sorğusu yoxdur.',
+                    empty: context.tr('admin.noReceiptRequests'),
                     children: [
                       for (final r in pendingReceipts)
                         _RequestBox(
-                          title: r.guideName.isEmpty ? 'Bələdçi' : r.guideName,
+                          title: r.guideName.isEmpty
+                              ? context.tr('profile.guide')
+                              : r.guideName,
                           lines: [
                             '${r.businessName} · ${moneyText(r.amount)}',
-                            'Fiskal ID: ${r.fiscalId}',
+                            context.tr('admin.fiscalIdLine',
+                                {'id': r.fiscalId}),
                             if (r.guidePhone.isNotEmpty) r.guidePhone,
                             if (r.createdAt != null)
                               dateText(r.createdAt),
                           ],
                           onApprove: () => _run(
                             () => ReceiptRequestsApi.approve(r.id),
-                            'Çek təsdiqləndi.',
+                            context.tr('admin.receiptApproved'),
                           ),
                           onReject: () => _rejectReceipt(r),
                         ),
@@ -273,11 +279,11 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                 ? Icons.cancel_outlined
                                 : Icons.check_circle_outline,
                             color: r.isRejected
-                                ? const Color(0xFFC92A2A)
-                                : const Color(0xFF2F9E44),
+                                ? LuxuryColors.danger
+                                : LuxuryColors.success,
                           ),
                           title: Text(
-                            '${r.guideName.isEmpty ? 'Bələdçi' : r.guideName}'
+                            '${r.guideName.isEmpty ? context.tr('profile.guide') : r.guideName}'
                             ' · ${r.businessName}',
                           ),
                           subtitle: Text(
@@ -288,15 +294,16 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                     ],
                   ),
                   _Section(
-                    title: 'Hesab sorğuları',
+                    title: context.tr('admin.accountRequests'),
                     icon: Icons.verified_user_outlined,
-                    empty: 'Yeni hesab sorğusu yoxdur.',
+                    empty: context.tr('admin.noAccountRequests'),
                     children: [
                       for (final a in data.accounts)
                         _RequestBox(
                           title: a.displayName,
                           lines: [
-                            'Qeydiyyat: ${a.roleLabel}',
+                            context.tr('admin.regRole',
+                                {'role': a.roleLabel}),
                             if (a.phone.isNotEmpty) a.phone,
                             if (a.email.isNotEmpty) a.email,
                           ],
@@ -311,9 +318,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                     approved: true,
                                     role: 'guide',
                                   ),
-                                  'Hesab bələdçi kimi təsdiqləndi.',
+                                  context.tr('admin.accountApproved',
+                                      {'role': context.tr('profile.guide')}),
                                 ),
-                                child: const Text('Bələdçi'),
+                                child: Text(context.tr('profile.guide')),
                               ),
                               FilledButton.tonal(
                                 onPressed: () => _run(
@@ -322,9 +330,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                     approved: true,
                                     role: 'business',
                                   ),
-                                  'Hesab mağaza sahibi kimi təsdiqləndi.',
+                                  context.tr('admin.accountApproved',
+                                      {'role': context.tr('role.business')}),
                                 ),
-                                child: const Text('Mağaza sahibi'),
+                                child: Text(context.tr('role.business')),
                               ),
                               FilledButton.tonal(
                                 onPressed: () => _run(
@@ -333,9 +342,10 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                     approved: true,
                                     role: 'admin',
                                   ),
-                                  'Hesab admin kimi təsdiqləndi.',
+                                  context.tr('admin.accountApproved',
+                                      {'role': context.tr('role.admin')}),
                                 ),
-                                child: const Text('Admin'),
+                                child: Text(context.tr('role.admin')),
                               ),
                             ],
                           ),
@@ -344,15 +354,15 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                               a.userId,
                               approved: false,
                             ),
-                            'Hesab rədd edildi.',
+                            context.tr('admin.accountRejected'),
                           ),
                         ),
                     ],
                   ),
                   _Section(
-                    title: 'Mağaza sorğuları',
+                    title: context.tr('admin.storeRequests'),
                     icon: Icons.add_business_outlined,
-                    empty: 'Gözləyən mağaza sorğusu yoxdur.',
+                    empty: context.tr('admin.noStoreRequests'),
                     children: [
                       for (final s in data.stores)
                         _RequestBox(
@@ -366,22 +376,22 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                               s,
                               approved: true,
                             ),
-                            'Mağaza icazəsi verildi.',
+                            context.tr('admin.storeApproved'),
                           ),
                           onReject: () => _run(
                             () => AdminApi.decideStoreRequest(
                               s,
                               approved: false,
                             ),
-                            'Mağaza sorğusu rədd edildi.',
+                            context.tr('admin.storeRejected'),
                           ),
                         ),
                     ],
                   ),
                   _Section(
-                    title: 'Uzatma sorğuları',
+                    title: context.tr('admin.extensionRequestsShort'),
                     icon: Icons.event_repeat,
-                    empty: 'Gözləyən uzatma sorğusu yoxdur.',
+                    empty: context.tr('admin.noExtensionRequests'),
                     children: [
                       for (final e in data.extensions)
                         _RequestBox(
@@ -392,14 +402,14 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                               e,
                               approved: true,
                             ),
-                            'Müddət 1 il uzadıldı.',
+                            context.tr('admin.extensionApproved'),
                           ),
                           onReject: () => _run(
                             () => AdminApi.decideExtension(
                               e,
                               approved: false,
                             ),
-                            'Uzatma sorğusu rədd edildi.',
+                            context.tr('admin.extensionRejected'),
                           ),
                         ),
                     ],
@@ -430,7 +440,7 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
@@ -521,7 +531,7 @@ class _RequestBox extends StatelessWidget {
                 if (onReply != null)
                   TextButton(
                     onPressed: onReply,
-                    child: const Text('Cavab ver'),
+                    child: Text(context.tr('admin.reply')),
                   ),
                 if (onReject != null)
                   TextButton(
@@ -529,12 +539,12 @@ class _RequestBox extends StatelessWidget {
                     style: TextButton.styleFrom(
                       foregroundColor: scheme.error,
                     ),
-                    child: const Text('Rədd et'),
+                    child: Text(context.tr('common.reject')),
                   ),
                 if (onApprove != null)
                   FilledButton(
                     onPressed: onApprove,
-                    child: const Text('Təsdiq et'),
+                    child: Text(context.tr('common.approve')),
                   ),
               ],
             ),

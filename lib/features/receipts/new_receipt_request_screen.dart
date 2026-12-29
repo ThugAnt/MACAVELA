@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../../core/app_settings.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../models/receipt_qr.dart';
 import '../../models/sb_models.dart';
+import '../../core/ui_kit.dart';
 
 /// Çek sorğusu: QR oxu → çekin şəkli → məbləğ → Göndər.
 /// Sorğu seçilmiş mağazanın sahibinə gedir.
@@ -98,7 +100,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
         _photoExt = dot < 0 ? 'jpg' : file.name.substring(dot + 1);
       });
     } catch (e) {
-      _snack('Kamera açılmadı: $e');
+      _snack(context.tr('req.cameraFailed', {'error': '$e'}));
     }
   }
 
@@ -110,20 +112,20 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
   Future<void> _send() async {
     final fiscal = _data.fiscalId.trim();
     if (fiscal.isEmpty) {
-      _snack('Əvvəlcə çekin QR kodunu oxudun.');
+      _snack(context.tr('req.scanQrFirst'));
       return;
     }
     if (fiscal.length > 64) {
-      _snack('Fiskal ID çox uzundur. QR kodu yenidən oxudun.');
+      _snack(context.tr('req.fiscalTooLong'));
       return;
     }
     if (_photo == null) {
-      _snack('Çekin şəklini çəkin.');
+      _snack(context.tr('req.takePhoto'));
       return;
     }
     final amount = double.tryParse(_amount.text.trim().replaceAll(',', '.'));
     if (amount == null || amount <= 0) {
-      _snack('Yekun məbləği düzgün yazın.');
+      _snack(context.tr('req.invalidTotal'));
       return;
     }
 
@@ -141,7 +143,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
         note: _note.text,
       );
       if (!mounted) return;
-      _snack('Sorğu ${widget.businessName} mağazasına göndərildi.');
+      _snack(context.tr('req.sent', {'store': widget.businessName}));
       Navigator.of(context).pop(true);
     } catch (e) {
       _snack(ReceiptRequestsApi.errorText(e));
@@ -154,20 +156,20 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: const Text('Çek sorğusu')),
+      appBar: AppBar(title: Text(context.tr('req.title'))),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Card(
+          LuxuryCard(padding: EdgeInsets.zero, 
             child: ListTile(
               leading: const Icon(Icons.storefront),
               title: Text(widget.businessName),
-              subtitle: const Text('Sorğu bu mağazanın sahibinə göndərilir.'),
+              subtitle: Text(context.tr('req.subtitle')),
             ),
           ),
           const SizedBox(height: 16),
           Text(
-            '1. Çekin QR kodunu oxudun',
+            context.tr('req.step1'),
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
@@ -194,9 +196,9 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
                       alignment: Alignment.bottomCenter,
                       color: Colors.black38,
                       padding: const EdgeInsets.all(8),
-                      child: const Text(
-                        'Kameranı çekin QR koduna tutun',
-                        style: TextStyle(color: Colors.white),
+                      child: Text(
+                        context.tr('req.cameraHint'),
+                        style: const TextStyle(color: Colors.white),
                       ),
                     ),
                 ],
@@ -206,7 +208,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
           const SizedBox(height: 10),
           if (_data.isEmpty)
             Text(
-              'QR kod oxunmayıb.',
+              context.tr('req.qrNotRead'),
               style: TextStyle(color: scheme.onSurfaceVariant),
             )
           else
@@ -217,7 +219,7 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
             ),
           const SizedBox(height: 20),
           Text(
-            '2. Çekin şəklini çəkin',
+            context.tr('req.step2'),
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
@@ -238,11 +240,12 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
           OutlinedButton.icon(
             onPressed: _busy ? null : _takePhoto,
             icon: const Icon(Icons.photo_camera_outlined),
-            label: Text(_photo == null ? 'Şəkil çək' : 'Şəkli yenidən çək'),
+            label: Text(context.tr(
+                _photo == null ? 'req.takeShot' : 'req.retakeShot')),
           ),
           const SizedBox(height: 20),
           Text(
-            '3. Yekun məbləğ',
+            context.tr('req.step3'),
             style: Theme.of(context)
                 .textTheme
                 .titleMedium
@@ -252,19 +255,19 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
           TextField(
             controller: _amount,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Məbləğ (AZN)',
-              prefixIcon: Icon(Icons.payments_outlined),
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.tr('cashout.amount'),
+              prefixIcon: const Icon(Icons.payments_outlined),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _note,
             maxLines: 2,
-            decoration: const InputDecoration(
-              labelText: 'Qeyd (istəyə bağlı)',
-              border: OutlineInputBorder(),
+            decoration: InputDecoration(
+              labelText: context.tr('req.note'),
+              border: const OutlineInputBorder(),
             ),
           ),
           const SizedBox(height: 22),
@@ -277,12 +280,11 @@ class _NewReceiptRequestScreenState extends State<NewReceiptRequestScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.send),
-            label: const Text('Göndər'),
+            label: Text(context.tr('common.send')),
           ),
           const SizedBox(height: 10),
           Text(
-            'Ödəniş tətbiqdən kənarda aparılır. Sahib təsdiqlədikdən sonra '
-            'məbləği alıb "Aldım" düyməsini basın.',
+            context.tr('req.paymentNote'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
@@ -342,33 +344,34 @@ class _ReceiptDataCard extends StatelessWidget {
             children: [
               const Icon(Icons.receipt_long_outlined, size: 18),
               const SizedBox(width: 6),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'QR-dən oxunan çek',
-                  style: TextStyle(fontWeight: FontWeight.w800),
+                  context.tr('req.qrReceipt'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
-              TextButton(onPressed: onRescan, child: const Text('Yenidən')),
+              TextButton(
+                  onPressed: onRescan,
+                  child: Text(context.tr('common.retry'))),
             ],
           ),
-          _row('Mağaza', businessName),
-          _row('Fiskal ID', data.fiscalId),
+          _row(context.tr('receipt.store'), businessName),
+          _row(context.tr('receipt.fiscalId'), data.fiscalId),
           _row(
-            'Məbləğ',
+            context.tr('receipt.amount'),
             data.amount == null
-                ? 'QR-də yoxdur — 3-cü addımda yazın'
+                ? context.tr('req.amountNoQr')
                 : moneyText(data.amount),
           ),
           _row(
-            'Tarix',
+            context.tr('receipt.date'),
             data.issuedAt == null
-                ? 'QR-də yoxdur'
+                ? context.tr('req.notInQr')
                 : dateText(data.issuedAt),
           ),
           const SizedBox(height: 6),
           Text(
-            'Çek məlumatları avtomatik oxundu. Şəkli çəkib göndərin — '
-            'sorğu mağaza sahibinin "Çek" bölməsinə düşəcək.',
+            context.tr('req.qrNote'),
             style: Theme.of(context).textTheme.bodySmall,
           ),
         ],

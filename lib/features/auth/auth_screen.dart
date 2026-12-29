@@ -54,8 +54,7 @@ class _AuthScreenState extends State<AuthScreen> {
           role: _role,
         );
         if (Api.session == null) {
-          setState(() => _info =
-              'Qeydiyyat alındı. E-poçtunuza gələn təsdiq linkinə basın, sonra daxil olun.');
+          setState(() => _info = context.tr('auth.checkEmail'));
         }
       } else {
         await Api.signIn(_email.text, _password.text);
@@ -65,6 +64,14 @@ class _AuthScreenState extends State<AuthScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  void _toggleMode() {
+    setState(() {
+      _register = !_register;
+      _error = null;
+      _info = null;
+    });
   }
 
   @override
@@ -274,13 +281,60 @@ class _AuthScreenState extends State<AuthScreen> {
       ),
     );
   }
+
+  Widget _header(BuildContext context, ThemeData theme) {
+    return Column(
+      children: [
+        Container(
+          height: 68,
+          width: 68,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: goldGradient,
+          ),
+          alignment: Alignment.center,
+          child: Icon(
+            Icons.travel_explore,
+            color: LuxuryPalette.dark.onGold,
+            size: 34,
+          ),
+        ),
+        const SizedBox(height: 18),
+        Text(
+          'MACAVELA',
+          style: theme.textTheme.headlineMedium?.copyWith(
+            letterSpacing: 4,
+            fontWeight: FontWeight.w700,
+            color: LuxuryColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.tr(_register ? 'auth.registerTitle' : 'auth.loginTitle'),
+          textAlign: TextAlign.center,
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: LuxuryColors.muted,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _panel(Widget child) {
+    return LuxuryCard(
+      radius: LuxuryRadii.xl,
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 12),
+      child: child,
+    );
+  }
 }
 
 class _Note extends StatelessWidget {
-  const _Note({required this.text, required this.color});
+  const _Note({required this.text, required this.color, required this.icon});
 
   final String text;
   final Color color;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -288,10 +342,22 @@ class _Note extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(LuxuryRadii.sm),
         border: Border.all(color: color.withValues(alpha: 0.35)),
       ),
-      child: Text(text, style: TextStyle(color: color)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(color: color, fontSize: 13, height: 1.35),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

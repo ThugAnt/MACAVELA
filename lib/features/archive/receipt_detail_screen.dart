@@ -44,44 +44,24 @@ class ReceiptDetailScreen extends StatelessWidget {
                 children: [
                   _infoRow(
                     context,
-                    Icons.storefront_outlined,
-                    'receipt.store',
-                    t.businessName,
+                    Icons.person_outline,
+                    'receipt.tourist',
+                    t.touristName,
                   ),
+                if (t.cardLast8.isNotEmpty)
                   _infoRow(
                     context,
-                    Icons.confirmation_number_outlined,
-                    'receipt.number',
-                    t.id.toUpperCase(),
+                    Icons.credit_card,
+                    'receipt.card',
+                    t.maskedCard,
                   ),
-                  _infoRow(
-                    context,
-                    Icons.schedule,
-                    'receipt.date',
-                    formatDateTime(t.createdAt),
-                  ),
-                  if (t.touristName.isNotEmpty)
-                    _infoRow(
-                      context,
-                      Icons.person_outline,
-                      'receipt.tourist',
-                      t.touristName,
-                    ),
-                  if (t.cardLast8.isNotEmpty)
-                    _infoRow(
-                      context,
-                      Icons.credit_card,
-                      'receipt.card',
-                      t.maskedCard,
-                    ),
-                  _infoRow(
-                    context,
-                    Icons.flag_outlined,
-                    'receipt.status',
-                    context.tr(t.statusKey),
-                  ),
-                ],
-              ),
+                _infoRow(
+                  context,
+                  Icons.flag_outlined,
+                  'receipt.status',
+                  context.tr(t.statusKey),
+                ),
+              ],
             ),
             const SizedBox(height: 14),
             _itemsCard(context, scheme, t),
@@ -167,7 +147,7 @@ class ReceiptDetailScreen extends StatelessWidget {
                   letterSpacing: -0.6,
                 ),
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           Text(
             formatDateTime(t.createdAt),
             style: TextStyle(
@@ -346,7 +326,9 @@ class ReceiptDetailScreen extends StatelessWidget {
             child: Text(
               context.tr(labelKey),
               style: TextStyle(
-                fontWeight: strong ? FontWeight.w600 : FontWeight.normal,
+                fontSize: 13.5,
+                fontWeight: strong ? FontWeight.w600 : FontWeight.w400,
+                color: strong ? LuxuryColors.textPrimary : LuxuryColors.muted,
               ),
             ),
           ),

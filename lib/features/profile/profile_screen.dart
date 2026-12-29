@@ -7,6 +7,7 @@ import '../../core/confirm_dialog.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/ui_kit.dart';
 import '../../core/money.dart';
+import '../../core/ui_kit.dart';
 import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
 import '../../data/notifications_api.dart';
@@ -66,15 +67,14 @@ class ProfileScreen extends StatelessWidget {
   Future<void> _requestExtension(BuildContext context, GuideInfo me) async {
     final name = me.fullName.trim().isNotEmpty
         ? me.fullName.trim()
-        : (me.email.isEmpty ? 'İstifadəçi' : me.email);
+        : (me.email.isEmpty ? context.tr('common.user') : me.email);
     try {
       await Api.requestValidityExtension(fullName: name);
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            '"$name" adlı istifadəçi +1 illik bələdçilik tələb edir. '
-            'Sorğu adminə göndərildi.',
+            context.tr('profile.extensionSent', {'name': name}),
           ),
         ),
       );
@@ -366,14 +366,16 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
       await widget.onRefreshMe();
       if (!mounted) return;
       final label = switch (role) {
-        'business' => 'Mağaza sahibi',
-        'admin' => 'Admin',
-        _ => 'Bələdçi',
+        'business' => context.tr('role.business'),
+        'admin' => context.tr('role.admin'),
+        _ => context.tr('profile.guide'),
       };
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved ? 'Hesab $label kimi təsdiqləndi.' : 'Hesab rədd edildi.',
+            approved
+                ? context.tr('admin.accountApproved', {'role': label})
+                : context.tr('admin.accountRejected'),
           ),
         ),
       );
@@ -392,7 +394,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -404,20 +406,19 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Hesab sorğuları',
+                    context.tr('admin.accountRequests'),
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
             Text(
-              'Qeydiyyatdan keçən istifadəçilər. Qəbul edilən hesab tətbiqin '
-              'bütün bölmələrini istifadəçi hüquqları ilə açır.',
+              context.tr('admin.accountRequestsHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -425,8 +426,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Hesab sorğularını idarə etmək üçün serverdən admin '
-                  'hüququna malik hesabla daxil olun.',
+                  context.tr('admin.accountRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               ),
@@ -453,7 +453,7 @@ class _AccountRequestsCardState extends State<_AccountRequestsCard> {
                   if (items.isEmpty) {
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Yeni hesab sorğusu yoxdur.'),
+                      child: Text(context.tr('admin.noAccountRequests')),
                     );
                   }
                   return Column(
@@ -514,7 +514,8 @@ class _RequestTile extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     Text(
-                      'Qeydiyyat: ${request.roleLabel}',
+                      context.tr('admin.regRole',
+                          {'role': request.roleLabel}),
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     if (request.phone.isNotEmpty)
@@ -562,23 +563,23 @@ class _RequestTile extends StatelessWidget {
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('guide'),
                   icon: const Icon(Icons.travel_explore, size: 18),
-                  label: const Text('Bələdçi kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveGuide')),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('business'),
                   icon: const Icon(Icons.storefront_outlined, size: 18),
-                  label: const Text('Mağaza sahibi kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveBusiness')),
                 ),
                 FilledButton.tonalIcon(
                   onPressed: () => onApproveRole('admin'),
                   icon:
                       const Icon(Icons.admin_panel_settings_outlined, size: 18),
-                  label: const Text('Admin kimi təsdiqlə'),
+                  label: Text(context.tr('admin.approveAdmin')),
                 ),
                 OutlinedButton.icon(
                   onPressed: onReject,
                   icon: const Icon(Icons.close, size: 18),
-                  label: const Text('Rədd et'),
+                  label: Text(context.tr('common.reject')),
                 ),
               ],
             ),
@@ -612,9 +613,9 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved
-                ? 'İkinci mağaza icazəsi verildi.'
-                : 'Mağaza sorğusu rədd edildi.',
+            context.tr(approved
+                ? 'admin.storeApproved'
+                : 'admin.storeRejected'),
           ),
         ),
       );
@@ -633,7 +634,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -643,22 +644,21 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
               children: [
                 Icon(Icons.add_business_outlined, color: scheme.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Mağaza sorğuları',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    context.tr('admin.storeRequests'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
               ],
             ),
             Text(
-              'Mağaza sahibləri ikinci mağaza üçün icazə istəyir. '
-              'Təsdiqdən sonra bir mağaza yaratmaq hüququ açılır.',
+              context.tr('admin.storeRequestsHint'),
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
@@ -666,8 +666,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Mağaza sorğularını görmək üçün server admin girişi '
-                  'tələb olunur (Supabase).',
+                  context.tr('admin.storeRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               )
@@ -692,9 +691,9 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                   }
                   final items = snap.data ?? const <StoreRequest>[];
                   if (items.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Gözləyən mağaza sorğusu yoxdur.'),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(context.tr('admin.noStoreRequests')),
                     );
                   }
                   return Column(
@@ -732,7 +731,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                                           ? null
                                           : () => _decide(request, true),
                                       icon: const Icon(Icons.check, size: 18),
-                                      label: const Text('Təsdiq et'),
+                                      label: Text(context.tr('common.approve')),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -742,7 +741,7 @@ class _StoreRequestsCardState extends State<_StoreRequestsCard> {
                                           ? null
                                           : () => _decide(request, false),
                                       icon: const Icon(Icons.close, size: 18),
-                                      label: const Text('Rədd et'),
+                                      label: Text(context.tr('common.reject')),
                                     ),
                                   ),
                                 ],
@@ -770,7 +769,7 @@ class _IdentityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const gold = Color(0xFFE7C46A);
+    final gold = LuxuryPalette.dark.gold;
     final white = Colors.white.withValues(alpha: 0.92);
     final muted = Colors.white.withValues(alpha: 0.62);
     final verified = me.verified;
@@ -779,17 +778,16 @@ class _IdentityCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          colors: [Color(0xFF102A46), Color(0xFF061527)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
+        borderRadius: BorderRadius.circular(LuxuryRadii.xl),
+        gradient: navyCardGradient,
+        border: Border.all(
+          color: LuxuryPalette.dark.gold.withValues(alpha: 0.22),
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.28),
-            blurRadius: 20,
-            offset: const Offset(0, 10),
+            color: LuxuryColors.shadow,
+            blurRadius: 26,
+            offset: const Offset(0, 14),
           ),
         ],
       ),
@@ -798,7 +796,7 @@ class _IdentityCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.verified_user_outlined, color: gold, size: 26),
+              Icon(Icons.verified_user_outlined, color: gold, size: 26),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -874,12 +872,12 @@ class _IdentityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _CardLine(
-                      label: 'Status',
+                      label: context.tr('receipt.status'),
                       value: me.verificationLabel,
                       labelColor: muted,
                       valueColor: verified
-                          ? const Color(0xFF8CE99A)
-                          : const Color(0xFFFFC078),
+                          ? LuxuryPalette.dark.success
+                          : LuxuryPalette.dark.warning,
                     ),
                     _CardLine(
                       label: context.tr('profile.idNumber'),
@@ -914,13 +912,10 @@ class _IdentityCard extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: Colors.white.withValues(alpha: 0.14),
-              ),
+              color: Colors.white.withValues(alpha: 0.07),
+              borderRadius: BorderRadius.circular(16),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -928,14 +923,14 @@ class _IdentityCard extends StatelessWidget {
                 Row(
                   children: [
                     Icon(Icons.event_available, color: gold, size: 20),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
                             context.tr('profile.validity'),
-                            style: TextStyle(color: muted, fontSize: 11),
+                            style: TextStyle(color: muted, fontSize: 12),
                           ),
                           const SizedBox(height: 2),
                           ValueListenableBuilder<DateTime>(
@@ -944,32 +939,35 @@ class _IdentityCard extends StatelessWidget {
                               formatDate(date),
                               style: TextStyle(
                                 color: white,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 16,
                               ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                    TextButton.icon(
-                      onPressed: onRequestExtension,
-                      style: TextButton.styleFrom(foregroundColor: gold),
-                      icon: const Icon(Icons.add, size: 18, color: gold),
-                      label: Text(
-                        context.tr('profile.extend'),
-                        style: const TextStyle(
-                          color: gold,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 8),
                 Text(
-                  'Sorğu adminə göndərilir; təsdiqdən sonra 1 il əlavə olunur.',
-                  style: TextStyle(color: muted, fontSize: 11),
+                  context.tr('profile.extendRequestNote'),
+                  style: TextStyle(color: muted, fontSize: 12, height: 1.35),
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: onRequestExtension,
+                    style: TextButton.styleFrom(foregroundColor: gold),
+                    icon: Icon(Icons.add, size: 18, color: gold),
+                    label: Text(
+                      context.tr('profile.extend'),
+                      style: TextStyle(
+                        color: gold,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1004,9 +1002,9 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            approved
-                ? 'Bələdçilik müddəti 1 il uzadıldı.'
-                : 'Uzatma sorğusu rədd edildi.',
+            context.tr(approved
+                ? 'admin.extensionApproved'
+                : 'admin.extensionRejected'),
           ),
         ),
       );
@@ -1025,7 +1023,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Card(
+    return LuxuryCard(padding: EdgeInsets.zero, 
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
         child: Column(
@@ -1035,14 +1033,14 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
               children: [
                 Icon(Icons.event_repeat, color: scheme.primary),
                 const SizedBox(width: 8),
-                const Expanded(
+                Expanded(
                   child: Text(
-                    'Bələdçilik uzatma sorğuları',
-                    style: TextStyle(fontWeight: FontWeight.bold),
+                    context.tr('admin.extensionRequests'),
+                    style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Yenilə',
+                  tooltip: context.tr('common.refresh'),
                   onPressed: _reload,
                   icon: const Icon(Icons.refresh),
                 ),
@@ -1052,8 +1050,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 child: Text(
-                  'Uzatma sorğularını görmək üçün server admin girişi '
-                  'tələb olunur (Supabase).',
+                  context.tr('admin.extensionRequestsLoginNeeded'),
                   style: TextStyle(color: scheme.onSurfaceVariant),
                 ),
               )
@@ -1078,9 +1075,9 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                   }
                   final items = snap.data ?? const <ExtensionRequest>[];
                   if (items.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Text('Gözləyən uzatma sorğusu yoxdur.'),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Text(context.tr('admin.noExtensionRequests')),
                     );
                   }
                   return Column(
@@ -1111,7 +1108,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                                           ? null
                                           : () => _decide(request, true),
                                       icon: const Icon(Icons.check, size: 18),
-                                      label: const Text('Təsdiq et'),
+                                      label: Text(context.tr('common.approve')),
                                     ),
                                   ),
                                   const SizedBox(width: 8),
@@ -1121,7 +1118,7 @@ class _ExtensionRequestsCardState extends State<_ExtensionRequestsCard> {
                                           ? null
                                           : () => _decide(request, false),
                                       icon: const Icon(Icons.close, size: 18),
-                                      label: const Text('Rədd et'),
+                                      label: Text(context.tr('common.reject')),
                                     ),
                                   ),
                                 ],
@@ -1163,12 +1160,13 @@ class _CardLine extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 132,
+            width: 104,
             child: Text(
               label,
-              style: TextStyle(color: labelColor, fontSize: 11),
+              style: TextStyle(color: labelColor, fontSize: 11.5),
             ),
           ),
+          const SizedBox(width: 8),
           Expanded(
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,

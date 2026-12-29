@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_settings.dart';
 import '../models/receipt_request.dart';
 import 'supabase_api.dart';
 
@@ -19,7 +20,10 @@ class ReceiptRequestsApi {
     String extension = 'jpg',
   }) async {
     final uid = Api.userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) {
+      throw Exception(AppStrings.lookup(
+          AppSettings.instance.language.value, 'api.sessionEnded'));
+    }
     final ext =
         extension.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
     final path = 'receipts/$uid-${DateTime.now().millisecondsSinceEpoch}'
@@ -45,7 +49,10 @@ class ReceiptRequestsApi {
     String note = '',
   }) async {
     final uid = Api.userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) {
+      throw Exception(AppStrings.lookup(
+          AppSettings.instance.language.value, 'api.sessionEnded'));
+    }
     await _db.from('receipt_requests').insert({
       'guide_id': uid,
       'business_id': businessId,
@@ -126,7 +133,8 @@ class ReceiptRequestsApi {
   /// Xəta mətnini istifadəçiyə uyğun göstərir.
   static String errorText(Object e) {
     if (e is PostgrestException && e.code == '23505') {
-      return 'Bu çek artıq aktiv sorğuda var.';
+      return AppStrings.lookup(
+          AppSettings.instance.language.value, 'req.duplicate');
     }
     return Api.errorText(e);
   }

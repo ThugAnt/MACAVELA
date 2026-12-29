@@ -5,6 +5,8 @@ import '../../core/money.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
 import '../map/image_picker_field.dart';
+import '../../core/app_theme.dart';
+import '../../core/ui_kit.dart';
 
 /// Admin: istifadəçilərin siyahısı, məlumatları, dondurma və silmə.
 class ManageUsersScreen extends StatefulWidget {
@@ -41,9 +43,9 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     try {
       await AdminApi.setAccountStatus(user.userId, status: status);
       if (!mounted) return;
-      _snack(status == 'frozen'
-          ? '${user.displayName} donduruldu.'
-          : '${user.displayName} yenidən aktivdir.');
+      _snack(context.tr(
+          status == 'frozen' ? 'users.frozen' : 'users.activated',
+          {'name': user.displayName}));
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -70,7 +72,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     try {
       await AdminApi.deleteAccount(user.userId);
       if (!mounted) return;
-      _snack('${user.displayName} hesabı silindi.');
+      _snack(context.tr('users.deleted', {'name': user.displayName}));
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -84,7 +86,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
     try {
       await AdminApi.setUserAvatar(user.userId, url);
       if (!mounted) return;
-      _snack(url.isEmpty ? 'Şəkil silindi.' : 'Şəkil yeniləndi.');
+      _snack(context.tr(
+          url.isEmpty ? 'users.avatarDeleted' : 'users.avatarUpdated'));
       _reload();
     } catch (e) {
       if (!mounted) return;
@@ -125,7 +128,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               _UserIdentityCard(user: user),
               const SizedBox(height: 18),
               Text(
-                'Profil şəkli',
+                context.tr('users.avatar'),
                 style: Theme.of(ctx)
                     .textTheme
                     .titleSmall
@@ -134,7 +137,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               const SizedBox(height: 8),
               ImagePickerField(
                 key: ValueKey('avatar-${user.userId}-${user.avatarUrl}'),
-                label: 'Profil şəkli',
+                label: context.tr('users.avatar'),
                 initialUrl: user.avatarUrl,
                 onChanged: (url) => _setAvatar(user, url),
               ),
@@ -145,22 +148,24 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   child: TextButton.icon(
                     onPressed: () => _setAvatar(user, ''),
                     icon: const Icon(Icons.delete_outline, size: 18),
-                    label: const Text('Şəkli sil'),
+                    label: Text(context.tr('users.avatarDelete')),
                   ),
                 ),
               const SizedBox(height: 18),
-              _InfoRow(label: 'Rol', value: user.role),
+              _InfoRow(label: context.tr('users.role'), value: user.role),
               _InfoRow(
-                label: 'Bələdçi kodu',
+                label: context.tr('profile.guideCode'),
                 value: user.guideCode,
               ),
               _InfoRow(
-                label: 'Etibarlılıq',
+                label: context.tr('users.validity'),
                 value: user.validUntil == null
                     ? '—'
                     : formatDate(user.validUntil!),
               ),
-              _InfoRow(label: 'Təsdiq', value: user.verificationLabel),
+              _InfoRow(
+                  label: context.tr('users.verification'),
+                  value: user.verificationLabel),
               const SizedBox(height: 18),
               if (!user.deleted)
                 FilledButton.tonalIcon(
@@ -172,9 +177,8 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     user.frozen ? Icons.lock_open : Icons.ac_unit,
                     size: 18,
                   ),
-                  label: Text(
-                    user.frozen ? 'Hesabı aktiv et' : 'Hesabı dondur',
-                  ),
+                  label: Text(context.tr(
+                      user.frozen ? 'users.activate' : 'users.freeze')),
                 ),
               if (!user.deleted) ...[
                 const SizedBox(height: 8),
@@ -184,7 +188,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                     _delete(user);
                   },
                   icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Hesabı sil'),
+                  label: Text(context.tr('users.deleteAccount')),
                 ),
               ],
             ],
@@ -200,10 +204,10 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('İstifadəçiləri idarə et'),
+        title: Text(context.tr('admin.manageUsers')),
         actions: [
           IconButton(
-            tooltip: 'Yenilə',
+            tooltip: context.tr('common.refresh'),
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
           ),
@@ -218,12 +222,12 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               textInputAction: TextInputAction.search,
               onChanged: (value) => setState(() => _query = value),
               decoration: InputDecoration(
-                hintText: 'Ad, e-poçt, telefon və ya kod ilə axtar',
+                hintText: context.tr('users.searchHint'),
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: _query.trim().isEmpty
                     ? null
                     : IconButton(
-                        tooltip: 'Təmizlə',
+                        tooltip: context.tr('users.clear'),
                         icon: const Icon(Icons.close),
                         onPressed: () {
                           _search.clear();
@@ -261,10 +265,11 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                 final all = snap.data ?? const <ManagedUser>[];
                 final users = _filtered(all);
                 if (all.isEmpty) {
-                  return const Center(child: Text('İstifadəçi yoxdur.'));
+                  return Center(child: Text(context.tr('users.empty')));
                 }
                 if (users.isEmpty) {
-                  return const Center(child: Text('İstifadəçi tapılmadı.'));
+                  return Center(
+                      child: Text(context.tr('users.notFound')));
                 }
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 32),
@@ -273,7 +278,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                   itemBuilder: (context, i) {
                     final user = users[i];
                     final busy = _busyUser == user.userId;
-                    return Card(
+                    return LuxuryCard(padding: EdgeInsets.zero, 
                       margin: EdgeInsets.zero,
                       child: ListTile(
                         leading: _UserAvatar(user: user, radius: 22),
@@ -318,24 +323,23 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
                                   }
                                 },
                                 itemBuilder: (_) => [
-                                  const PopupMenuItem(
+                                  PopupMenuItem(
                                     value: 'details',
-                                    child: Text('Məlumatlara bax'),
+                                    child: Text(context.tr('users.details')),
                                   ),
                                   if (!user.deleted)
                                     PopupMenuItem(
                                       value:
                                           user.frozen ? 'activate' : 'freeze',
-                                      child: Text(
-                                        user.frozen
-                                            ? 'Hesabı aktiv et'
-                                            : 'Hesabı dondur',
-                                      ),
+                                      child: Text(context.tr(user.frozen
+                                          ? 'users.activate'
+                                          : 'users.freeze')),
                                     ),
                                   if (!user.deleted)
-                                    const PopupMenuItem(
+                                    PopupMenuItem(
                                       value: 'delete',
-                                      child: Text('Hesabı sil'),
+                                      child: Text(
+                                          context.tr('users.deleteAccount')),
                                     ),
                                 ],
                               ),
@@ -407,7 +411,7 @@ class _StatusChip extends StatelessWidget {
     final color = user.deleted
         ? scheme.error
         : user.frozen
-            ? const Color(0xFFE8590C)
+            ? LuxuryColors.warning
             : scheme.primary;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
@@ -469,7 +473,7 @@ class _UserIdentityCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'AZƏRBAYCAN RESPUBLİKASI',
+                      context.tr('profile.idCountry'),
                       style: TextStyle(
                         color: gold,
                         fontSize: 10,
@@ -479,7 +483,7 @@ class _UserIdentityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'BƏLƏDÇİ VƏSİQƏSİ',
+                      context.tr('profile.idTitle'),
                       style: TextStyle(
                         color: white,
                         fontSize: 15,
@@ -538,7 +542,7 @@ class _UserIdentityCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
                     _CardLine(
-                      label: 'Status',
+                      label: context.tr('receipt.status'),
                       value: user.statusLabel,
                       labelColor: muted,
                       valueColor: active
@@ -546,13 +550,13 @@ class _UserIdentityCard extends StatelessWidget {
                           : const Color(0xFFFF8787),
                     ),
                     _CardLine(
-                      label: 'Bələdçi kodu',
+                      label: context.tr('profile.guideCode'),
                       value: user.guideCode.isEmpty ? '—' : user.guideCode,
                       labelColor: muted,
                       valueColor: white,
                     ),
                     _CardLine(
-                      label: 'E-poçt',
+                      label: context.tr('profile.email'),
                       value: user.email.isEmpty ? '—' : user.email,
                       labelColor: muted,
                       valueColor: white,
@@ -564,13 +568,13 @@ class _UserIdentityCard extends StatelessWidget {
           ),
           Divider(color: Colors.white.withValues(alpha: 0.16), height: 26),
           _CardLine(
-            label: 'Telefon',
+            label: context.tr('auth.phone'),
             value: user.phone.isEmpty ? '—' : user.phone,
             labelColor: muted,
             valueColor: white,
           ),
           _CardLine(
-            label: 'Etibarlılıq',
+            label: context.tr('users.validity'),
             value: user.validUntil == null
                 ? '—'
                 : formatDate(user.validUntil!),

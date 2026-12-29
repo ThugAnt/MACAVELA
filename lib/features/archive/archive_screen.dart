@@ -353,14 +353,14 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
     switch (r.status) {
       case 'approved':
       case 'completed':
-        return const Color(0xFF2F9E44);
+        return LuxuryColors.success;
       case 'paid':
-        return const Color(0xFF1971C2);
+        return LuxuryColors.info;
       case 'rejected':
       case 'overdue':
-        return const Color(0xFFC92A2A);
+        return LuxuryColors.danger;
       default:
-        return const Color(0xFFE8590C);
+        return LuxuryColors.warning;
     }
   }
 
@@ -390,7 +390,8 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Çek sorğularım (${items.length})',
+                      context.tr('requests.mineCount',
+                          {'count': '${items.length}'}),
                       style: Theme.of(context)
                           .textTheme
                           .titleSmall
@@ -399,16 +400,16 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                   ),
                   TextButton(
                     onPressed: _openAll,
-                    child: const Text('Hamısı'),
+                    child: Text(context.tr('receipts.filterAll')),
                   ),
                 ],
               ),
             ),
             if (_busy) const LinearProgressIndicator(minHeight: 2),
             if (active.isEmpty)
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, 8),
-                child: Text('Aktiv çek sorğusu yoxdur.'),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                child: Text(context.tr('requests.noneActive')),
               )
             else
               for (final r in active.take(3))
@@ -431,7 +432,7 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                       children: [
                         if (r.isOverdue)
                           Text(
-                            'Ödəniş gecikir.',
+                            context.tr('requests.overdue'),
                             style: TextStyle(
                               color: Theme.of(context).colorScheme.error,
                               fontWeight: FontWeight.w600,
@@ -443,7 +444,7 @@ class _MyReceiptRequestsSectionState extends State<_MyReceiptRequestsSection> {
                             child: FilledButton.icon(
                               onPressed: () => _confirmReceived(r),
                               icon: const Icon(Icons.check),
-                              label: const Text('Aldım'),
+                              label: Text(context.tr('requests.received')),
                             ),
                           ),
                       ],

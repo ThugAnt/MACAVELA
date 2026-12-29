@@ -217,7 +217,16 @@ class BusinessSheet extends StatelessWidget {
       ),
     );
 
-    if (business.imageUrl.isEmpty) return fallback;
+    final Widget image = business.imageUrl.isEmpty
+        ? fallback
+        : Image.network(
+            business.imageUrl,
+            height: 156,
+            width: double.infinity,
+            fit: BoxFit.cover,
+            headers: const {'User-Agent': 'MACAVELA/0.1 (Flutter)'},
+            errorBuilder: (context, error, stack) => fallback,
+          );
 
     return Stack(
       children: <Widget>[
@@ -329,10 +338,9 @@ class BusinessSheet extends StatelessWidget {
               children: <Widget>[
                 Text(
                   product.name,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleSmall
-                      ?.copyWith(fontWeight: FontWeight.w600),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
                 ),
                 const SizedBox(height: 2),
                 Text(
@@ -342,12 +350,12 @@ class BusinessSheet extends StatelessWidget {
                           {'count': '${product.salesCount}'},
                         )
                       : context.tr('sheet.newProduct'),
-                  style: Theme.of(context).textTheme.bodySmall,
+                  style: theme.textTheme.bodySmall,
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Text(
             product.price.toString(),
             style: Theme.of(context).textTheme.titleSmall?.copyWith(

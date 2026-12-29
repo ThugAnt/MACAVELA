@@ -13,6 +13,13 @@ class ReceiptListTile extends StatelessWidget {
 
   final GuideTransaction transaction;
 
+  Color _statusColor(String status) => switch (status) {
+        'paid' => LuxuryColors.success,
+        'rejected' || 'reversed' => LuxuryColors.danger,
+        'approved' => LuxuryColors.gold,
+        _ => LuxuryColors.warning,
+      };
+
   @override
   Widget build(BuildContext context) {
     final p = AppPalette.of(context);

@@ -238,7 +238,7 @@ class _ScannerScreenState extends State<ScannerScreen> {
 
     final p = AppPalette.of(context);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 120),
       children: <Widget>[
         _NfcCard(
           cardNumber: profile.cardNumber,

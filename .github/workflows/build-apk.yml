@@ -214,17 +214,15 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24'
 
       - name: SQL təhlükəsizlik testləri (PGlite)
         run: |
+          set -euo pipefail
           mkdir -p .tmp_pg
-          cd .tmp_pg
-          npm init -y >/dev/null
-          npm i @electric-sql/pglite
-          cd ..
-          NODE_PATH=.tmp_pg/node_modules node supabase/tests/security_test.mjs
-          NODE_PATH=.tmp_pg/node_modules node supabase/tests/phone_otp_test.mjs
+          (cd .tmp_pg && npm init -y >/dev/null && npm i --no-audit --no-fund @electric-sql/pglite)
+          node supabase/tests/security_test.mjs
+          node supabase/tests/phone_otp_test.mjs
           rm -rf .tmp_pg
 
       - name: APK build

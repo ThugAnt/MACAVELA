@@ -128,6 +128,8 @@ jobs:
             echo "ANDROID_KEYSTORE_BASE64 secret-i yoxdur — debug imzası ilə build edilir"
             exit 0
           fi
+          ANDROID_KEY_ALIAS="${ANDROID_KEY_ALIAS:-macavela}"
+          ANDROID_KEY_PASSWORD="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/macavela-release.p12
           {
             echo "storeFile=app/macavela-release.p12"

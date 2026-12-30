@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/app_settings.dart';
 import '../../models/sb_models.dart';
 
 /// Çekin görünüşü: fiskal çek kimi çərçivə, məlumatlar və çekin şəkli.
@@ -50,11 +51,11 @@ class ReceiptSlip extends StatelessWidget {
               child: Image.network(
                 imageUrl,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Padding(
-                  padding: EdgeInsets.all(32),
+                errorBuilder: (_, __, ___) => Padding(
+                  padding: const EdgeInsets.all(32),
                   child: Text(
-                    'Şəkil yüklənmədi.',
-                    style: TextStyle(color: Colors.white),
+                    context.tr('image.loadFailed'),
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
               ),
@@ -92,7 +93,9 @@ class ReceiptSlip extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  businessName.isEmpty ? 'Mağaza' : businessName,
+                  businessName.isEmpty
+                      ? context.tr('receipt.store')
+                      : businessName,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
@@ -122,7 +125,7 @@ class ReceiptSlip extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'FİSKAL ÇEK',
+            context.tr('receipt.fiscalTitle'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
                   letterSpacing: 2,
@@ -151,13 +154,16 @@ class ReceiptSlip extends StatelessWidget {
                 ),
               ),
             ),
-          _row('Fiskal ID', fiscalId),
-          _row('Məbləğ', moneyText(amount), bold: true),
-          _row('Tarix', createdAt == null ? '—' : dateText(createdAt)),
-          if (note.trim().isNotEmpty) _row('Qeyd', note.trim()),
+          _row(context.tr('receipt.fiscalId'), fiscalId),
+          _row(context.tr('receipt.amount'), moneyText(amount), bold: true),
+          _row(context.tr('receipt.date'),
+              createdAt == null ? '—' : dateText(createdAt)),
+          if (note.trim().isNotEmpty)
+            _row(context.tr('receipt.note'), note.trim()),
           const Divider(height: 18),
-          _row('Təqdim edən', guideName.isEmpty ? '—' : guideName),
-          _row('Telefon', guidePhone.isEmpty ? '—' : guidePhone),
+          _row(context.tr('receipt.presentedBy'),
+              guideName.isEmpty ? '—' : guideName),
+          _row(context.tr('auth.phone'), guidePhone.isEmpty ? '—' : guidePhone),
           if (footer != null) ...[
             const SizedBox(height: 8),
             footer!,

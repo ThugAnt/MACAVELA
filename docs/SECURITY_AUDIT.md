@@ -190,8 +190,8 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
   öz balansını göstərir, IDOR yoxdur.
 
 ### Hələ qalan (yeni funksiya tələb edir, bu auditin əhatəsindən kənar)
-- **MEDIUM:** Şifrə bərpası axını yoxdur; Supabase Auth-un e-poçt bərpası
-  üçün deep link/ekran əlavə edilməlidir.
+- **QAPANDI:** E-poçtla parol bərpası link axını əlavə olunub
+  (`macavela://reset-password`); real cihazda yoxlanması qalır.
 - **MEDIUM:** Edge Function rate limit yaddaşdaddır (soyuq başlamada sıfırlanır).
   `api` funksiyası söndürüldüyü üçün hazırda təsiri yoxdur.
 - **MEDIUM:** QR/çek yalnız bələdçi tərəfindən yüklənən sübutdur; POS
@@ -202,6 +202,38 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 - **LOW:** `supabase/functions/api` faylı repoda qalır (istehsalda söndürülüb).
 - **LOW:** Flutter/Deno kodu bu mühitdə kompilyasiya olunmadı; APK GitHub
   Actions-da qurulur, real cihazda push testi istifadəçi tərəfindən edilməlidir.
+
+## 6.1. Hesab silinməsi və giriş ekranı dəyişiklikləri (2026-12-26)
+
+- **Hesabın birdəfəlik silinməsi:** admin paneldə   «Hesabı sil» artıq
+  `public.admin_delete_account(p_user_id uuid)` RPC funksiyasını çağırır
+  (istifadəçi özü üçün: «Profil → Hesabımı sil» → `delete_my_account()`,
+  bax: `docs/PLAY_STORE.md`)
+  (`supabase/migrations/20261226000001_admin_delete_account.sql`, istehsal
+  bazasına tətbiq olunub). Funksiya `security definer`-dir, yalnız
+  `is_admin()` olan istifadəçi çağıra bilər və öz hesabını silə bilməz.
+  Silinən: `auth.users`, `profiles`, `guides`, `business_users` (CASCADE),
+  bildirişlər, cihaz tokenləri, sorğular, OTP cəhdləri və bələdçinin çek
+  sorğuları. Maliyyə qeydləri saxlanılır: `commission_entries.beneficiary_id`,
+  `transactions.decided_by`, `commission_rules.created_by` və
+  `receipt_requests` aktor sahələri `NULL` olur (FK `ON DELETE SET NULL`).
+- Köhnə üsulla yaradılmış «Silinmiş istifadəçi» profilləri miqrasiya ilə
+  təmizlənib; artıq belə profil yaradılmır.
+- **Ortaq təsdiq pəncərəsi:** `lib/core/confirm_dialog.dart`
+  (`showConfirmDialog`) çıxış və hesab silmə pəncərələrində istifadə olunur;
+  düymələr yan-yana, eyni ölçüdədir.
+- **Giriş ekranı:** «Hesab kodunu bərpa et» (nömrə ilə bərpa) giriş
+  ekranından çıxarıldı. Giriş rejimində yalnız «Parolu unutdum» və
+  «Qeydiyyatdan keç» düymələri var. E-poçt linki ilə parol yeniləmə axını
+  qalır (`docs/EMAIL_PASSWORD_RESET.md`). `recovery_screen.dart` faylı repoda
+  qalır, amma giriş ekranından açılmır.
+- **Profil:** «Telefon təsdiqi» kartı yalnız `phone_verified = false` olanda
+  görünür. Təsdiqdən sonra nömrənin yanında yaşıl təsdiq işarəsi göstərilir.
+- **Canlı yoxlama:** silmə funksiyası tranzaksiya (rollback) ilə yoxlanıb:
+  admin silməsində `auth.users`, `profiles`, `guides`, `notifications` → 0;
+  adi istifadəçi cəhdində «Yalnız admin hesab silə bilər» xətası.
+- **Qalan:** real cihazda çıxış/silmə pəncərələrinin, giriş ekranının və
+  profil görünüşünün vizual yoxlaması; admin paneldə real hesabla silmə testi.
 
 ## 7. İstifadəçi üçün qalan addımlar
 
@@ -216,6 +248,8 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
    `ANDROID_KEY_PASSWORD`, `ANDROID_KEY_ALIAS`). Bu secret-lər silinsə,
    tətbiqin yeni versiyasını eyni imza ilə buraxmaq mümkün olmayacaq.
 4. İstəyə bağlı: istifadə olunmayan "Browser key"-i Google Cloud Console-dan silin.
+5. Yeni APK-nı quraşdırıb çıxış/silmə pəncərələrini, giriş ekranını və
+   telefon təsdiqindən sonra profil görünüşünü telefonda yoxlayın.
 
 ## 8. Təhlükəsizlik balı
 
@@ -223,6 +257,6 @@ olunmadı (Deno/Flutter quraşdırılmayıb).
 təkrarı, sızmış Firebase açarı və açıq `send-push` webhook-u həm kodda, həm
 də istehsalda bağlanıb; 43 avtomatik test keçib; APK sabit keystore ilə
 imzalanır və Firebase açarı paket + SHA-1 ilə məhdudlaşdırılıb. Bal 10 deyil,
-çünki: (a) şifrə bərpası axını yoxdur, (b) POS əsaslı çek doğrulaması yoxdur,
-(c) Flutter/Deno kompilyasiyası və real cihaz push testi bu mühitdə
-aparılmayıb.
+çünki: (a) e-poçtla parol bərpası link axını əlavə olunub, amma real e-poçt
+və deep link axını cihazda yoxlanmayıb, (b) POS əsaslı çek doğrulaması yoxdur, (c) real cihaz
+push testi bu mühitdə aparılmayıb.

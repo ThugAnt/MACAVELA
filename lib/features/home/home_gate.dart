@@ -1,11 +1,14 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
+import '../../core/app_theme.dart';
 import '../../core/logout_confirm.dart';
+import '../../core/ui_kit.dart';
 import '../../data/guide_profile.dart';
 import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
@@ -136,17 +139,15 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
 
         if (me.deleted) {
           return _BlockedAccountScreen(
-            title: 'Hesab silinib',
-            message: 'Sizin hesabınız admin tərəfindən silinib. Tətbiqdən '
-                'istifadə mümkün deyil.',
+            title: context.tr('home.accountDeleted'),
+            message: context.tr('home.accountDeletedBody'),
             onRetry: _checkStatus,
           );
         }
         if (me.frozen) {
           return _BlockedAccountScreen(
-            title: 'Hesabınız admin tərəfindən dondurulub',
-            message: 'Hesabınız admin tərəfindən dondurulub. Hesab açılana '
-                'qədər tətbiqdən istifadə mümkün deyil.',
+            title: context.tr('home.accountFrozen'),
+            message: context.tr('home.accountFrozenBody'),
             onRetry: _checkStatus,
           );
         }
@@ -187,11 +188,25 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int _index = 0;
 
+  /// Xəritə alt menyunun arxasına qədər uzanır; idarə düymələri
+  /// menyunun üstündə qalması üçün alt boşluq artırılır.
+  Widget _mapPage(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return MediaQuery(
+      data: mq.copyWith(
+        padding: mq.padding.copyWith(bottom: mq.padding.bottom + 80),
+        viewPadding:
+            mq.viewPadding.copyWith(bottom: mq.viewPadding.bottom + 80),
+      ),
+      child: const MapScreen(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final pages = widget.isAdmin
         ? <Widget>[
-            const MapScreen(),
+            _mapPage(context),
             const BalanceScreen(),
             ScannerScreen(active: _index == 2),
             const AdminRequestsScreen(),
@@ -202,7 +217,7 @@ class _AppShellState extends State<AppShell> {
             ),
           ]
         : <Widget>[
-            const MapScreen(),
+            _mapPage(context),
             const BalanceScreen(),
             ScannerScreen(active: _index == 2),
             const ArchiveScreen(),
@@ -213,32 +228,123 @@ class _AppShellState extends State<AppShell> {
             ),
           ];
 
+    final p = AppPalette.of(context);
     return Scaffold(
+      backgroundColor: Colors.transparent,
+      extendBody: _index == 0,
+      resizeToAvoidBottomInset: _index != 0,
       body: IndexedStack(index: _index, children: pages),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.map_outlined),
-              label: context.tr('nav.map')),
-          NavigationDestination(
-              icon: const Icon(Icons.credit_card_outlined),
-              label: context.tr('nav.wallet')),
-          NavigationDestination(
-              icon: const Icon(Icons.qr_code_scanner),
-              label: context.tr('nav.scanner')),
-          NavigationDestination(
-              icon: Icon(widget.isAdmin
-                  ? Icons.inbox_outlined
-                  : Icons.receipt_long_outlined),
-              label: widget.isAdmin
-                  ? context.tr('nav.requests')
-                  : context.tr('nav.receipts')),
-          NavigationDestination(
-              icon: const Icon(Icons.person_outline),
-              label: context.tr('nav.profile')),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          border:
+              Border(top: BorderSide(color: p.border.withValues(alpha: 0.7))),
+          boxShadow: [
+            BoxShadow(
+              color: p.shadow,
+              blurRadius: 24,
+              offset: const Offset(0, -8),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SizedBox(
+            height: 74,
+            child: Row(
+              children: [
+                _NavItem(
+                  icon: Icons.map_outlined,
+                  label: context.tr('nav.map'),
+                  selected: _index == 0,
+                  onTap: () => setState(() => _index = 0),
+                ),
+                _NavItem(
+                  icon: Icons.credit_card_outlined,
+                  label: context.tr('nav.wallet'),
+                  selected: _index == 1,
+                  onTap: () => setState(() => _index = 1),
+                ),
+                _NavItem(
+                  icon: Icons.qr_code_scanner,
+                  label: context.tr('nav.scanner'),
+                  selected: _index == 2,
+                  onTap: () => setState(() => _index = 2),
+                ),
+                _NavItem(
+                  icon: widget.isAdmin
+                      ? Icons.inbox_outlined
+                      : Icons.receipt_long_outlined,
+                  label: widget.isAdmin
+                      ? context.tr('nav.requests')
+                      : context.tr('nav.receipts'),
+                  selected: _index == 3,
+                  onTap: () => setState(() => _index = 3),
+                ),
+                _NavItem(
+                  icon: Icons.person_outline,
+                  label: context.tr('nav.profile'),
+                  selected: _index == 4,
+                  onTap: () => setState(() => _index = 4),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NavItem extends StatelessWidget {
+  const _NavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = AppPalette.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final color = selected ? scheme.primary : p.textMuted;
+    final iconWidget = Icon(icon, size: 24, color: color);
+    final labelWidget = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            color: color,
+          ),
+    );
+
+    return Expanded(
+      child: InkWell(
+        onTap: () {
+          HapticFeedback.selectionClick();
+          onTap();
+        },
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (selected)
+              MacavelaGlassNavIndicator(child: iconWidget)
+            else
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 11),
+                child: iconWidget,
+              ),
+            const SizedBox(height: 2),
+            labelWidget,
+          ],
+        ),
       ),
     );
   }
@@ -285,7 +391,7 @@ class _BlockedAccountScreen extends StatelessWidget {
                   child: FilledButton.icon(
                     onPressed: () => onRetry!(),
                     icon: const Icon(Icons.refresh),
-                    label: const Text('Yenilə'),
+                    label: Text(context.tr('common.refresh')),
                   ),
                 ),
               FilledButton.tonal(
@@ -326,7 +432,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 18),
                 Text(
-                  rejected ? 'Hesab rədd edilib' : 'Hesab təsdiqi gözləyir',
+                  context.tr(rejected ? 'home.rejected' : 'home.pending'),
                   textAlign: TextAlign.center,
                   style: Theme.of(context)
                       .textTheme
@@ -335,9 +441,8 @@ class _PendingApprovalScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  rejected
-                      ? 'Hesab sorğunuz rədd edilib. Administratorla əlaqə saxlayın.'
-                      : 'Hesabınız yaradılıb. Administrator təsdiqindən sonra tətbiqin bütün bölmələri açılacaq.',
+                  context.tr(
+                      rejected ? 'home.rejectedBody' : 'home.pendingBody'),
                   textAlign: TextAlign.center,
                 ),
                 if (me.fullName.isNotEmpty) ...[
@@ -352,7 +457,7 @@ class _PendingApprovalScreen extends StatelessWidget {
                 FilledButton.icon(
                   onPressed: onRefresh,
                   icon: const Icon(Icons.refresh),
-                  label: const Text('Yenilə'),
+                  label: Text(context.tr('common.refresh')),
                 ),
                 const SizedBox(height: 6),
                 TextButton(
@@ -387,10 +492,11 @@ class _ErrorScreen extends StatelessWidget {
               const SizedBox(height: 16),
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 20),
-              FilledButton(onPressed: onRetry, child: const Text('Yenidən')),
+              FilledButton(
+                  onPressed: onRetry, child: Text(context.tr('common.retry'))),
               TextButton(
                 onPressed: () => logoutWithConfirm(context),
-                child: const Text('Çıxış'),
+                child: Text(context.tr('profile.logout')),
               ),
             ],
           ),

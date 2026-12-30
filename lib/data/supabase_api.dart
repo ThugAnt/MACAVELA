@@ -2,9 +2,13 @@ import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../core/app_settings.dart';
 import '../core/push_notifications.dart';
 import '../models/product.dart';
 import '../models/sb_models.dart';
+
+String _t(String key, [Map<String, String>? values]) =>
+    AppStrings.lookup(AppSettings.instance.language.value, key, values);
 
 /// Supabase ilə bütün əlaqə burada saxlanılır.
 class Api {
@@ -47,6 +51,18 @@ class Api {
     await _db.auth.signOut();
   }
 
+  /// Cari istifadəçi öz hesabını birdəfəlik silir və cihazdan çıxır.
+  /// Serverdə `delete_my_account` funksiyası çağırılır (20261227000001).
+  static Future<void> deleteMyAccount() async {
+    await _db.rpc('delete_my_account');
+    try {
+      await PushNotifications.unregister();
+    } catch (_) {
+      // Push token silinməd i — hesab artıq yoxdur.
+    }
+    await _db.auth.signOut(scope: SignOutScope.local);
+  }
+
   /// Cari istifadəçinin profili + bələdçi məlumatı.
   static Future<GuideInfo> me() async {
     final uid = userId;
@@ -57,7 +73,7 @@ class Api {
       final row = await _db
           .from('profiles')
           .select(
-            'id, full_name, phone, email, role, status, avatar_url',
+            'id, full_name, phone, phone_verified, email, role, status, avatar_url',
           )
           .eq('id', uid)
           .maybeSingle();
@@ -66,7 +82,9 @@ class Api {
       try {
         final row = await _db
             .from('profiles')
-            .select('id, full_name, phone, email, role, status')
+            .select(
+              'id, full_name, phone, phone_verified, email, role, status',
+            )
             .eq('id', uid)
             .maybeSingle();
         profile = row;
@@ -92,6 +110,8 @@ class Api {
     return GuideInfo(
       fullName: (profile?['full_name'] ?? meta['full_name'] ?? '').toString(),
       phone: (profile?['phone'] ?? meta['phone'] ?? '').toString(),
+      phoneVerified: profile?['phone_verified'] == true ||
+          profile?['phone_verified'] == 'true',
       email:
           (profile?['email'] ?? _db.auth.currentUser?.email ?? '').toString(),
       role: role,
@@ -140,7 +160,7 @@ class Api {
     required String fullName,
   }) async {
     final uid = userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) throw Exception(_t('api.sessionEnded'));
     await _db.from('guide_extension_requests').insert({
       'user_id': uid,
       'full_name': fullName.trim(),
@@ -289,7 +309,7 @@ class Api {
     String cardLast8 = '',
   }) async {
     final uid = userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) throw Exception(_t('api.sessionEnded'));
     await _db.from('transactions').insert({
       'guide_id': uid,
       'business_id': business.id,
@@ -307,7 +327,7 @@ class Api {
     required String phone,
   }) async {
     final uid = userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) throw Exception(_t('api.sessionEnded'));
     final data = {
       'full_name': fullName.trim(),
       'phone': phone.trim(),
@@ -321,7 +341,7 @@ class Api {
 
   static Future<void> requestPayout(double amount) async {
     final uid = userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) throw Exception(_t('api.sessionEnded'));
     await _db.from('payouts').insert({
       'guide_id': uid,
       'amount': amount,
@@ -396,7 +416,7 @@ class Api {
           .from('business_users')
           .insert({'business_id': id, 'user_id': uid}).select('business_id');
       if (link.isEmpty) {
-        throw Exception('Mağaza istifadəçiyə bağlanmadı.');
+        throw Exception(_t('biz.linkFailed'));
       }
       // İkinci mağaza icazəsi bir dəfəlikdir: istifadə olunanda bağlanır.
       try {
@@ -481,7 +501,7 @@ class Api {
     String note = '',
   }) async {
     final uid = userId;
-    if (uid == null) throw Exception('Sessiya bitib');
+    if (uid == null) throw Exception(_t('api.sessionEnded'));
     await _db.from('business_store_requests').insert({
       'user_id': uid,
       'full_name': fullName.trim(),
@@ -583,13 +603,13 @@ class Api {
       final lower = msg.toLowerCase();
       final code = e.code;
       if (code == '23505' || lower.contains('duplicate')) {
-        return 'Bu qəbz artıq daxil edilib.';
+        return _t('api.receiptDuplicate');
       }
       if (lower.contains('commission')) {
-        return 'Bu obyekt üçün aktiv komissiya qaydası yoxdur.';
+        return _t('api.noCommissionRule');
       }
       if (lower.contains('jwt') || code == '401' || code == 'PGRST301') {
-        return 'Sessiya bitib. Yenidən daxil olun.';
+        return _t('api.sessionExpired');
       }
       final allowed = <String>[
         'məbləğ', 'icazə', 'çek', 'sorğu', 'profil', 'rol',
@@ -604,20 +624,20 @@ class Api {
           !lower.contains('syntax') &&
           !lower.contains('policy') &&
           !lower.contains('permission denied');
-      return safe ? msg : 'Server xətası. Yenidən cəhd edin.';
+      return safe ? msg : _t('api.serverErrorRetry');
     }
     if (e is AuthException) {
       final m = e.message.toLowerCase();
-      if (m.contains('invalid login')) return 'E-poçt və ya parol yanlışdır.';
+      if (m.contains('invalid login')) return _t('api.wrongEmailPassword');
       if (m.contains('already registered')) {
-        return 'Bu e-poçt artıq qeydiyyatdan keçib.';
+        return _t('api.emailTaken');
       }
-      if (m.contains('password')) return 'Parol ən azı 6 simvol olmalıdır.';
-      return 'Giriş alınmadı. Məlumatları yoxlayın.';
+      if (m.contains('password')) return _t('auth.passwordShort');
+      return _t('api.loginFailed');
     }
     final s = e.toString();
     if (s.contains('SocketException') || s.contains('Failed host lookup')) {
-      return 'Şəbəkə xətası. İnternet bağlantısını yoxlayın.';
+      return _t('api.network');
     }
     return s.replaceFirst('Exception: ', '');
   }

@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 
+import 'ui_kit.dart';
+
 /// Yüklənmə, xəta (təkrar cəhd ilə) və nəticə vəziyyətlərini göstərir.
 class AsyncView<T> extends StatefulWidget {
-  const AsyncView({super.key, required this.load, required this.builder});
+  const AsyncView({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.loading,
+  });
 
   final Future<T> Function() load;
   final Widget Function(BuildContext context, T data) builder;
+  final Widget? loading;
 
   @override
   State<AsyncView<T>> createState() => _AsyncViewState<T>();
@@ -32,24 +40,19 @@ class _AsyncViewState<T> extends State<AsyncView<T>> {
       future: _future,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
+          return widget.loading ??
+              const Center(
+                child: SizedBox(
+                  height: 30,
+                  width: 30,
+                  child: CircularProgressIndicator(strokeWidth: 2.4),
+                ),
+              );
         }
         if (snap.hasError) {
-          return Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(snap.error.toString(), textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  FilledButton(
-                    onPressed: _retry,
-                    child: const Text('Yenidən yoxla'),
-                  ),
-                ],
-              ),
-            ),
+          return AppErrorState(
+            message: snap.error.toString(),
+            onRetry: _retry,
           );
         }
         return widget.builder(context, snap.data as T);

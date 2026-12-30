@@ -2,31 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../data/supabase_api.dart';
 import 'api_client.dart';
+import 'confirm_dialog.dart';
 
 /// Çıxışdan əvvəl təsdiq pəncərəsi: "Çıxmaq istədiyinizdən əminsiniz?"
 /// "Qal" pəncərəni bağlayır, "Çıx" hesabdan çıxır.
-Future<bool> confirmLogout(BuildContext context) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) => AlertDialog(
-      title: const Text('Çıxmaq istədiyinizdən əminsiniz?'),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: const Text('Qal'),
-        ),
-        FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFFC92A2A),
-            foregroundColor: Colors.white,
-          ),
-          onPressed: () => Navigator.pop(ctx, true),
-          child: const Text('Çıx'),
-        ),
-      ],
-    ),
+Future<bool> confirmLogout(BuildContext context) {
+  return showConfirmDialog(
+    context,
+    title: 'Çıxmaq istədiyinizdən əminsiniz?',
+    cancelLabel: 'Qal',
+    confirmLabel: 'Çıx',
+    destructive: true,
   );
-  return ok == true;
 }
 
 /// Təsdiqdən sonra hesabdan çıxır.

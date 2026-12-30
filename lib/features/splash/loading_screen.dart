@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/ui_kit.dart';
+
 /// Yükləmə ekranının arxa fon şəkli.
 ///
 /// Şəkil internetdən yüklənmir: tətbiqin içində hissələr kimi saxlanılır.
@@ -93,20 +95,10 @@ class _LoadingScreenState extends State<LoadingScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _Logo(),
+                    const MacavelaLogo(height: 112, color: Colors.white),
                     const SizedBox(height: 10),
-                    const Text(
-                      'MACAVELA',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 26,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 7,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
                     Text(
-                      'Bələdçi platforması',
+                      context.tr('loading.tagline'),
                       style: TextStyle(
                         color: Colors.white.withValues(alpha: 0.7),
                         fontSize: 12,
@@ -157,7 +149,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
                                   ),
                                   const SizedBox(height: 14),
                                   Text(
-                                    'Yüklənir...',
+                                    context.tr('loading.loading'),
                                     style: TextStyle(
                                       color:
                                           Colors.white.withValues(alpha: 0.82),
@@ -199,18 +191,6 @@ class _BackgroundFallback extends StatelessWidget {
   }
 }
 
-/// Yalnız ikon. Çərçivə yoxdur; ikon sonradan dəyişdirilə bilər.
-class _Logo extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return const Icon(
-      Icons.travel_explore,
-      color: Color(0xFFE7C46A),
-      size: 88,
-    );
-  }
-}
-
 class _ErrorBox extends StatelessWidget {
   const _ErrorBox({required this.error, this.onRetry});
 
@@ -222,7 +202,7 @@ class _ErrorBox extends StatelessWidget {
     return Column(
       children: [
         Text(
-          'Tətbiq açılmadı. İnterneti yoxlayın.',
+          context.tr('loading.failed'),
           textAlign: TextAlign.center,
           style: TextStyle(color: Colors.red.shade200, fontSize: 14),
         ),
@@ -231,7 +211,7 @@ class _ErrorBox extends StatelessWidget {
           FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Yenidən'),
+            label: Text(context.tr('common.retry')),
           ),
       ],
     );

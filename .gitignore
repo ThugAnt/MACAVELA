@@ -15,3 +15,5 @@ key.properties
 .DS_Store
 google-services.json
 firebase/google-services.json
+*.p12
+macavela-signing-backup.txt

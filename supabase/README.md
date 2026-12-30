@@ -71,3 +71,11 @@ təlimat `supabase/migrations/README.md`-dədir).
 - Nağdlaşdırma endpoint-i (`payouts` cədvəli var, API yox).
 - Push bildirişlər (Firebase lazımdır).
 - Admin panel (hazırda admin əməliyyatları SQL ilə aparılır).
+
+## Telefon təsdiqi və hesab kodu bərpası (SMS OTP)
+
+Yeni fayllar: `migrations/20261225000001_phone_otp_recovery.sql`,
+`functions/phone-auth/index.ts`. Real SMS üçün Supabase Dashboard-da Phone
+provayderi (Twilio) aktivləşdirilməli, `phone-auth` funksiyası deploy olunmalı
+və migrasiya tətbiq edilməlidir. Tam təlimat:
+`docs/PHONE_OTP_RECOVERY.md`.

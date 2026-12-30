@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
@@ -356,9 +357,9 @@ class _GuideCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Icon(Icons.travel_explore, color: Colors.white),
+              const MacavelaLogo(height: 26, color: Colors.white),
               const SizedBox(width: 8),
-              Text('MACAVELA BƏLƏDÇİ KARTI',
+              Text('BƏLƏDÇİ KARTI',
                   style: theme.textTheme.labelMedium
                       ?.copyWith(color: Colors.white70, letterSpacing: 1)),
             ],

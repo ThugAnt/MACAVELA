@@ -48,12 +48,12 @@ class NotificationsApi {
 
   static Future<List<AppNotification>> list() async {
     if (!await _ready()) return const <AppNotification>[];
+    final uid = _db.auth.currentUser?.id;
     try {
-      final rows = await _db
-          .from('notifications')
-          .select()
-          .order('created_at', ascending: false)
-          .limit(100);
+      var query = _db.from('notifications').select();
+      if (uid != null && uid.isNotEmpty) query = query.eq('user_id', uid);
+      final rows =
+          await query.order('created_at', ascending: false).limit(100);
       return rows
           .map<AppNotification>(AppNotification.fromJson)
           .toList(growable: false);
@@ -67,11 +67,12 @@ class NotificationsApi {
       unread.value = 0;
       return;
     }
+    final uid = _db.auth.currentUser?.id;
     try {
-      final rows = await _db
-          .from('notifications')
-          .select('id')
-          .filter('read_at', 'is', null);
+      var query =
+          _db.from('notifications').select('id').filter('read_at', 'is', null);
+      if (uid != null && uid.isNotEmpty) query = query.eq('user_id', uid);
+      final rows = await query;
       unread.value = rows.length;
     } catch (_) {
       unread.value = 0;

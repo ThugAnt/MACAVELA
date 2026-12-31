@@ -58,13 +58,6 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
     );
   }
 
-  Future<void> _toggle(AdminCommissionRule r) async {
-    await _run(
-      () => AdminOpsApi.toggleCommissionRule(r.id, !r.isActive),
-      r.isActive ? 'Qayda deaktiv edildi.' : 'Qayda aktiv edildi.',
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -101,12 +94,22 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
                   return const Center(child: CircularProgressIndicator());
                 }
                 final all = snap.data ?? const <AdminCommissionRule>[];
-                final rules = _search.isEmpty
-                    ? all
-                    : all
-                        .where((r) =>
-                            r.businessName.toLowerCase().contains(_search))
-                        .toList();
+                // Hər mağaza üçün yalnız ən son versiyanı göstər.
+                final latest = <String, AdminCommissionRule>{};
+                for (final r in all) {
+                  final cur = latest[r.businessId];
+                  if (cur == null || r.version > cur.version) {
+                    latest[r.businessId] = r;
+                  }
+                }
+                final rules = latest.values
+                    .where((r) =>
+                        _search.isEmpty ||
+                        r.businessName.toLowerCase().contains(_search))
+                    .toList()
+                  ..sort((a, b) => a.businessName
+                      .toLowerCase()
+                      .compareTo(b.businessName.toLowerCase()));
                 if (rules.isEmpty) {
                   return const Center(
                       child: Text('Komissiya qaydası tapılmadı.'));
@@ -120,24 +123,13 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
                       child: ListTile(
                         title: Text('${r.businessName} · ${r.valueLabel}'),
                         subtitle: Text(
-                          'v${r.version} · ${r.type == 'fixed' ? 'Sabit' : 'Faiz'} · '
-                          '${r.isActive ? 'Aktiv' : 'Deaktiv'}'
+                          'v${r.version} · ${r.type == 'fixed' ? 'Sabit' : 'Faiz'}'
                           '${r.label.isEmpty ? '' : ' · ${r.label}'}\n'
                           '${r.validFrom == null ? '' : 'Başlama: ${dateText(r.validFrom)} '}'
                           '${r.validTo == null ? '' : 'Bitmə: ${dateText(r.validTo)}'}',
                         ),
                         isThreeLine: true,
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Icon(Icons.edit_outlined, size: 18),
-                            const SizedBox(width: 4),
-                            Switch(
-                              value: r.isActive,
-                              onChanged: (_) => _toggle(r),
-                            ),
-                          ],
-                        ),
+                        trailing: const Icon(Icons.edit_outlined, size: 18),
                         onTap: _busy ? null : () => _editRule(r),
                       ),
                     );

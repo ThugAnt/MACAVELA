@@ -87,6 +87,67 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     _reload();
   }
 
+  Future<void> _openManage(ManagedUser u) async {
+    final isAdminTarget =
+        u.role == 'admin' || u.role == 'super_admin';
+    final active = u.status == 'active';
+    final canManage = !isAdminTarget || _superAdmin;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'İdarə et · ${u.displayName}',
+                style: Theme.of(ctx)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (canManage)
+              ListTile(
+                leading: Icon(active
+                    ? Icons.lock_outline
+                    : Icons.lock_open_outlined),
+                title: Text(active ? 'Hesabı dondur' : 'Hesabı aktiv et'),
+                subtitle: Text(active
+                    ? 'Hesab deaktiv edilir və giriş bağlanır.'
+                    : 'Hesab yenidən aktiv edilir.'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _toggleStatus(u);
+                },
+              ),
+            if (!isAdminTarget)
+              ListTile(
+                leading: Icon(Icons.delete_forever_outlined,
+                    color: Theme.of(ctx).colorScheme.error),
+                title: Text('Hesabı sil',
+                    style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                subtitle: const Text('Bütün məlumatlar birdəfəlik silinir.'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _delete(u);
+                },
+              ),
+            if (!canManage && isAdminTarget)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Text(
+                    'Admin hesabını yalnız Super Admin idarə edə bilər.'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -202,34 +263,20 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           onSelected: (value) {
                             if (value == 'details') {
                               _openUser(u);
-                            } else if (value == 'status') {
-                              _toggleStatus(u);
-                            } else if (value == 'delete') {
-                              _delete(u);
+                            } else if (value == 'manage') {
+                              _openManage(u);
                             }
                           },
-                          itemBuilder: (_) {
-                            final isAdminTarget =
-                                u.role == 'admin' || u.role == 'super_admin';
-                            return [
-                              const PopupMenuItem(
-                                value: 'details',
-                                child: Text('Məlumatlara bax'),
-                              ),
-                              if (!isAdminTarget || _superAdmin)
-                                PopupMenuItem(
-                                  value: 'status',
-                                  child: Text(u.status == 'active'
-                                      ? 'Hesabı deaktiv et'
-                                      : 'Hesabı aktiv et'),
-                                ),
-                              if (!isAdminTarget)
-                                const PopupMenuItem(
-                                  value: 'delete',
-                                  child: Text('Hesabı sil'),
-                                ),
-                            ];
-                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'details',
+                              child: Text('Məlumatlara bax'),
+                            ),
+                            PopupMenuItem(
+                              value: 'manage',
+                              child: Text('İdarə et'),
+                            ),
+                          ],
                         ),
                         onTap: () => _openUser(u),
                       ),
@@ -372,6 +419,69 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    backgroundImage: _avatarUrl.isNotEmpty
+                        ? NetworkImage(_avatarUrl)
+                        : null,
+                    child: _avatarUrl.isNotEmpty
+                        ? null
+                        : Text(
+                            u.displayName.isEmpty
+                                ? '?'
+                                : u.displayName[0].toUpperCase(),
+                            style: const TextStyle(
+                                fontSize: 22, fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          u.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (u.email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            u.email,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(
+                          '${u.role} · ${u.statusLabel}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.primary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -473,16 +583,23 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                           .titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  Card(
-                    child: Column(
-                      children: [
-                        _row('Qazanılmış komissiya',
-                            '${d.totalEarned.toStringAsFixed(2)} AZN'),
-                        _row('Ödənilmiş çıxarış',
-                            '${d.totalPaidOut.toStringAsFixed(2)} AZN'),
-                        _row('Təsdiqlənmiş əməliyyat', '${d.approvedCount}'),
-                        _row('Gözləyən əməliyyat', '${d.pendingCount}'),
-                      ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
+                        child: Column(
+                          children: [
+                            _row('Qazanılmış komissiya',
+                                '${d.totalEarned.toStringAsFixed(2)} AZN'),
+                            _row('Ödənilmiş çıxarış',
+                                '${d.totalPaidOut.toStringAsFixed(2)} AZN'),
+                            _row('Təsdiqlənmiş əməliyyat', '${d.approvedCount}'),
+                            _row('Gözləyən əməliyyat', '${d.pendingCount}'),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   if (d.businesses.isNotEmpty) ...[
@@ -573,13 +690,20 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
+              flex: 3,
               child: Text(label, style: Theme.of(context).textTheme.bodySmall),
             ),
             const SizedBox(width: 10),
-            Expanded(
-              child: Text(value,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            Flexible(
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(value,
+                    maxLines: 1,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
             ),
           ],
         ),

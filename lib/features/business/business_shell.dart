@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../core/app_settings.dart';
 import '../../models/sb_models.dart';
 import '../map/map_screen.dart';
-import '../profile/settings_screen.dart';
+import 'business_profile_screen.dart';
 import 'business_screen.dart';
 import 'my_store_screen.dart';
 
-/// Mağaza sahibinin alt menyusu: Xəritə, Mağazam, Çek və Ayarlar.
+/// Mağaza sahibinin alt menyusu: Xəritə, Mağazam, Çek və Profil.
 class BusinessShell extends StatefulWidget {
   const BusinessShell({super.key, required this.me});
 
@@ -26,11 +26,7 @@ class _BusinessShellState extends State<BusinessShell> {
       const MapScreen(),
       const MyStoreScreen(),
       BusinessScreen(me: widget.me),
-      SettingsScreen(
-        isBusinessOwner: true,
-        ownerName: widget.me.fullName,
-        canDeleteAccount: true,
-      ),
+      BusinessProfileScreen(me: widget.me),
     ];
 
     return Scaffold(
@@ -55,9 +51,9 @@ class _BusinessShellState extends State<BusinessShell> {
             label: context.tr('nav.receiptsShort'),
           ),
           NavigationDestination(
-            icon: const Icon(Icons.settings_outlined),
-            selectedIcon: const Icon(Icons.settings),
-            label: context.tr('settings.title'),
+            icon: const Icon(Icons.person_outline),
+            selectedIcon: const Icon(Icons.person),
+            label: context.tr('nav.profile'),
           ),
         ],
       ),

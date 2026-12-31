@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ui_kit.dart';
 import '../../data/supabase_api.dart';
+import '../profile/terms_screen.dart';
 import 'password_reset_screen.dart';
 
 /// E-poçt + parol ilə giriş və qeydiyyat.
@@ -15,11 +17,13 @@ class AuthScreen extends StatefulWidget {
 class _AuthScreenState extends State<AuthScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  final _fullName = TextEditingController();
+  final _firstName = TextEditingController();
+  final _lastName = TextEditingController();
   final _phone = TextEditingController();
   final _formKey = GlobalKey<FormState>();
 
   bool _register = false;
+  bool _acceptedPrivacy = false;
   String _role = 'guide';
   bool _busy = false;
   bool _obscure = true;
@@ -30,14 +34,28 @@ class _AuthScreenState extends State<AuthScreen> {
   void dispose() {
     _email.dispose();
     _password.dispose();
-    _fullName.dispose();
+    _firstName.dispose();
+    _lastName.dispose();
     _phone.dispose();
     super.dispose();
+  }
+
+  Future<void> _openPrivacyPolicy() async {
+    final uri = Uri.tryParse(TermsScreen.privacyPolicyUrl);
+    final ok = uri != null &&
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!ok && mounted) {
+      setState(() => _error = context.tr('terms.linkFailed'));
+    }
   }
 
   Future<void> _submit() async {
     // Hər hesab Supabase serverindən yoxlanılır.
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    if (_register && !_acceptedPrivacy) {
+      setState(() => _error = context.tr('auth.privacyRequired'));
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -49,7 +67,8 @@ class _AuthScreenState extends State<AuthScreen> {
         await Api.signUp(
           email: _email.text,
           password: _password.text,
-          fullName: _fullName.text,
+          fullName:
+              '${_firstName.text.trim()} ${_lastName.text.trim()}',
           phone: _phone.text,
           role: _role,
         );
@@ -106,14 +125,28 @@ class _AuthScreenState extends State<AuthScreen> {
                       const SizedBox(height: 28),
                       if (_register) ...[
                         TextFormField(
-                          controller: _fullName,
+                          controller: _firstName,
                           textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Ad, soyad',
-                            prefixIcon: Icon(Icons.person_outline),
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            labelText: context.tr('auth.firstName'),
+                            prefixIcon: const Icon(Icons.person_outline),
                           ),
-                          validator: (v) => (v ?? '').trim().length < 3
-                              ? 'Adınızı yazın'
+                          validator: (v) => (v ?? '').trim().length < 2
+                              ? context.tr('auth.firstNameRequired')
+                              : null,
+                        ),
+                        const SizedBox(height: 14),
+                        TextFormField(
+                          controller: _lastName,
+                          textInputAction: TextInputAction.next,
+                          textCapitalization: TextCapitalization.words,
+                          decoration: InputDecoration(
+                            labelText: context.tr('auth.lastName'),
+                            prefixIcon: const Icon(Icons.badge_outlined),
+                          ),
+                          validator: (v) => (v ?? '').trim().length < 2
+                              ? context.tr('auth.lastNameRequired')
                               : null,
                         ),
                         const SizedBox(height: 14),
@@ -197,6 +230,51 @@ class _AuthScreenState extends State<AuthScreen> {
                             ? 'Parol ən azı 6 simvol olmalıdır'
                             : null,
                       ),
+                      if (_register) ...[
+                        const SizedBox(height: 14),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: Checkbox(
+                                value: _acceptedPrivacy,
+                                onChanged: (v) => setState(() =>
+                                    _acceptedPrivacy = v ?? false),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Wrap(
+                                crossAxisAlignment:
+                                    WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    context.tr('auth.privacyAccept'),
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                  const SizedBox(width: 6),
+                                  InkWell(
+                                    onTap: _openPrivacyPolicy,
+                                    child: Text(
+                                      context.tr('auth.privacyLink'),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                        color: theme.colorScheme.primary,
+                                        fontWeight: FontWeight.w600,
+                                        decoration: TextDecoration.underline,
+                                        decorationColor:
+                                            theme.colorScheme.primary,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
                       if (_error != null) ...[
                         const SizedBox(height: 16),
                         _Note(text: _error!, color: theme.colorScheme.error, icon: Icons.error_outline_rounded),
@@ -249,6 +327,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                       ? null
                                       : () => setState(() {
                                             _register = true;
+                                            _acceptedPrivacy = false;
                                             _error = null;
                                             _info = null;
                                           }),

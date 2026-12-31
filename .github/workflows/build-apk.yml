@@ -227,6 +227,8 @@ jobs:
             node supabase/tests/security_test.mjs
             echo '=== phone_otp_test ==='
             node supabase/tests/phone_otp_test.mjs
+            echo '=== rbac_test ==='
+            node supabase/tests/rbac_test.mjs
           } > "$LOG" 2>&1
           CODE=$?
           rm -rf .tmp_pg

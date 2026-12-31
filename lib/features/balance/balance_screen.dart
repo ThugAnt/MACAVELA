@@ -10,6 +10,7 @@ import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
 import '../../models/guide_balance.dart';
 import 'cash_out_screen.dart';
+import 'payout_screen.dart';
 import 'transactions_screen.dart';
 
 class BalanceScreen extends StatelessWidget {
@@ -135,6 +136,20 @@ class _QuickActions extends StatelessWidget {
             },
             icon: const Icon(Icons.payments_outlined, size: 20),
             label: Text(context.tr('cashout.button')),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: FilledButton.tonalIcon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PayoutScreen(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.account_balance_outlined, size: 20),
+            label: const Text('Çıxarış sorğusu'),
           ),
         ),
       ],

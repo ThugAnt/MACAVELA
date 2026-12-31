@@ -14,6 +14,7 @@ import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../admin/admin_requests_screen.dart';
+import '../admin/admin_shell.dart';
 import '../archive/archive_screen.dart';
 import '../auth/auth_screen.dart';
 import '../balance/balance_screen.dart';
@@ -162,7 +163,10 @@ class _RoleLoaderState extends State<_RoleLoader> with WidgetsBindingObserver {
           return BusinessShell(me: me);
         }
 
-        return AppShell(me: me, isAdmin: isAdmin, onRefreshMe: _reload);
+        if (isAdmin) {
+          return AdminShell(me: me, onRefreshMe: _reload);
+        }
+        return AppShell(me: me, isAdmin: false, onRefreshMe: _reload);
       },
     );
   }

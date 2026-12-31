@@ -4,6 +4,7 @@ import '../../core/app_settings.dart';
 import '../../core/app_theme.dart';
 import '../../data/admin_api.dart';
 import '../../data/supabase_api.dart';
+import '../../models/sb_models.dart';
 import '../profile/manage_stores_screen.dart';
 
 /// Mağaza sahibinin öz mağazalarını idarə etdiyi bölmə.
@@ -19,8 +20,10 @@ class MyStoreScreen extends StatefulWidget {
 class _MyStoreScreenState extends State<MyStoreScreen> {
   late Future<List<AdminBusiness>> _future = _load();
   bool _autoOpened = false;
+  Map<String, CommissionRule> _rules = const <String, CommissionRule>{};
 
   Future<List<AdminBusiness>> _load() async {
+    _rules = await Api.myCommissionRules();
     final mine = await Api.myBusinesses();
     final all = await AdminApi.businesses();
     final ids = mine.map((b) => b.id).toSet();
@@ -236,6 +239,17 @@ class _MyStoreScreenState extends State<MyStoreScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall,
                       ),
+                      if (_rules[store.id] != null)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Text(
+                            'Komissiya: ${_rules[store.id]!.label}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: LuxuryColors.gold,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
                       const SizedBox(height: 8),
                       Container(
                         padding: const EdgeInsets.symmetric(

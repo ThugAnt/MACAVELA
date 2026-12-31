@@ -51,6 +51,7 @@ class ManagedUser {
     this.status = 'active',
     this.validUntil,
     this.avatarUrl = '',
+    this.createdAt,
   });
 
   final String userId;
@@ -65,6 +66,9 @@ class ManagedUser {
 
   /// Profil kartındakı şəkil (admin redaktə edir).
   final String avatarUrl;
+
+  /// Qeydiyyat tarixi (`profiles.created_at`).
+  final DateTime? createdAt;
 
   /// Serverdə dondurulmuş hesab `disabled` statusu ilə saxlanılır.
   bool get frozen => status == 'frozen' || status == 'disabled';
@@ -170,6 +174,10 @@ class AdminBusiness {
     this.photoUrl = '',
     this.status = 'active',
     this.products = const <AdminProduct>[],
+    this.latitude = 0,
+    this.longitude = 0,
+    this.workingHours = '',
+    this.phone = '',
   });
 
   final String id;
@@ -180,6 +188,10 @@ class AdminBusiness {
   final String photoUrl;
   final String status;
   final List<AdminProduct> products;
+  final double latitude;
+  final double longitude;
+  final String workingHours;
+  final String phone;
 
   /// Serverdə dondurulmuş mağaza `disabled` statusu ilə saxlanılır.
   bool get frozen => status == 'frozen' || status == 'disabled';
@@ -220,6 +232,10 @@ class AdminBusiness {
         photoUrl: photoUrl,
         status: status ?? this.status,
         products: products ?? this.products,
+        latitude: latitude,
+        longitude: longitude,
+        workingHours: workingHours,
+        phone: phone,
       );
 }
 
@@ -374,14 +390,13 @@ class AdminApi {
   static Future<List<ManagedUser>> users() async {
     List<dynamic> profileRows;
     try {
-      profileRows = await _db
-          .from('profiles')
-          .select('id, full_name, email, phone, role, status, avatar_url');
+      profileRows = await _db.from('profiles').select(
+          'id, full_name, email, phone, role, status, avatar_url, created_at');
     } catch (_) {
       try {
         profileRows = await _db
             .from('profiles')
-            .select('id, full_name, email, phone, role, status');
+            .select('id, full_name, email, phone, role, status, created_at');
       } catch (_) {
         profileRows = await _db
             .from('profiles')
@@ -424,6 +439,7 @@ class AdminApi {
         status: (row['status'] ?? 'active').toString(),
         validUntil: DateTime.tryParse('${guide?['valid_until'] ?? ''}'),
         avatarUrl: (row['avatar_url'] ?? '').toString(),
+        createdAt: DateTime.tryParse('${row['created_at'] ?? ''}'),
       );
     }).toList()
       ..sort((a, b) =>
@@ -601,6 +617,10 @@ class AdminApi {
         photoUrl: (r['photo_url'] ?? r['image_url'] ?? '').toString(),
         status: (r['status'] ?? 'active').toString(),
         products: products[id] ?? const <AdminProduct>[],
+        latitude: (r['latitude'] as num?)?.toDouble() ?? 0,
+        longitude: (r['longitude'] as num?)?.toDouble() ?? 0,
+        workingHours: (r['working_hours'] ?? '').toString(),
+        phone: (r['phone'] ?? '').toString(),
       );
     }).toList()
       ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));

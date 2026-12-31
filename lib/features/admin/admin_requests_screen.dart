@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_settings.dart';
 import '../../data/admin_api.dart';
+import '../../data/admin_ops_api.dart';
 import '../../data/notifications_api.dart';
 import '../../data/receipt_requests_api.dart';
 import '../../data/supabase_api.dart';
@@ -44,6 +45,15 @@ class AdminRequestsScreen extends StatefulWidget {
 class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
   late Future<_AdminData> _future = _load();
   bool _busy = false;
+  bool _superAdmin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    AdminOpsApi.isSuperAdmin().then((v) {
+      if (mounted) setState(() => _superAdmin = v);
+    });
+  }
 
   Future<_AdminData> _load() async {
     final results = await Future.wait<Object>([
@@ -335,18 +345,19 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                                 ),
                                 child: Text(context.tr('role.business')),
                               ),
-                              FilledButton.tonal(
-                                onPressed: () => _run(
-                                  () => AdminApi.setVerification(
-                                    a.userId,
-                                    approved: true,
-                                    role: 'admin',
+                              if (_superAdmin)
+                                FilledButton.tonal(
+                                  onPressed: () => _run(
+                                    () => AdminApi.setVerification(
+                                      a.userId,
+                                      approved: true,
+                                      role: 'admin',
+                                    ),
+                                    context.tr('admin.accountApproved',
+                                        {'role': context.tr('role.admin')}),
                                   ),
-                                  context.tr('admin.accountApproved',
-                                      {'role': context.tr('role.admin')}),
+                                  child: Text(context.tr('role.admin')),
                                 ),
-                                child: Text(context.tr('role.admin')),
-                              ),
                             ],
                           ),
                           onReject: () => _run(

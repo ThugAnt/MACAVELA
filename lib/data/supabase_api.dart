@@ -480,6 +480,41 @@ class Api {
     await _db.from('businesses').delete().eq('id', businessId);
   }
 
+  /// Cari istifadəçinin obyektlərinə aid aktiv komissiya qaydaları.
+  static Future<Map<String, CommissionRule>> myCommissionRules() async {
+    final uid = userId;
+    if (uid == null) return const <String, CommissionRule>{};
+    try {
+      final links = await _db
+          .from('business_users')
+          .select('business_id')
+          .eq('user_id', uid);
+      final ids = links
+          .map((e) => (e['business_id'] ?? '').toString())
+          .where((e) => e.isNotEmpty)
+          .toList();
+      if (ids.isEmpty) return const <String, CommissionRule>{};
+      final rows = await _db
+          .from('commission_rules')
+          .select()
+          .inFilter('business_id', ids)
+          .eq('is_active', true);
+      final out = <String, CommissionRule>{};
+      for (final r in rows) {
+        final rule = CommissionRule.fromJson(r);
+        if (!rule.isActiveNow) continue;
+        final bizId = (r['business_id'] ?? '').toString();
+        final current = out[bizId];
+        if (current == null || rule.version >= current.version) {
+          out[bizId] = rule;
+        }
+      }
+      return out;
+    } catch (_) {
+      return const <String, CommissionRule>{};
+    }
+  }
+
   /// Cari istifadəçinin ikinci mağaza üçün etdiyi sorğular.
   static Future<List<Map<String, dynamic>>> myStoreRequests() async {
     final uid = userId;

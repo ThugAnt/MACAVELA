@@ -883,6 +883,21 @@ class AppStrings {
       AppLanguage.en: 'Privacy policy',
       AppLanguage.ru: 'Политика конфиденциальности',
     },
+    'terms.legalHeading': {
+      AppLanguage.az: 'Hüquqi sənədlər',
+      AppLanguage.en: 'Legal documents',
+      AppLanguage.ru: 'Правовые документы',
+    },
+    'terms.deleteAccountLink': {
+      AppLanguage.az: 'Hesabın silinməsi',
+      AppLanguage.en: 'Account deletion',
+      AppLanguage.ru: 'Удаление аккаунта',
+    },
+    'terms.linkFailed': {
+      AppLanguage.az: 'Linki açmaq alınmadı.',
+      AppLanguage.en: 'Could not open the link.',
+      AppLanguage.ru: 'Не удалось открыть ссылку.',
+    },
     'terms.privacyBody': {
       AppLanguage.az:
           'MACAVELA bələdçilərə tərəfdaş mağazalardan qazandıqları komissiyanı izləməyə, mağaza sahiblərinə isə çekləri təsdiqləməyə imkan verir. Məlumatların idarə edicisi MACAVELA komandasıdır. Əlaqə: admin@macavela.az.\n\n1. Topladığımız məlumatlar: hesab məlumatları (ad, e-poçt, telefon, rol, qorunan parol), profil məlumatları (şəkil, bələdçi kodu, müddət), əməliyyat məlumatları (çeklər, məbləğlər, mağaza adı, turistin adı və kartın yalnız son 8 rəqəmi), yalnız xəritə üçün cihazın yeri (tarixçə saxlanılmır), QR və şəkil üçün kamera, push bildirişi üçün cihaz tokeni. Tam kart məlumatları saxlanılmır.\n\n2. İstifadə: məlumatlar yalnız hesabı idarə etmək, komissiyanı hesablamaq və göstərmək, çekləri təsdiqləmək, bildiriş göndərmək və təhlükəsizliyi təmin etmək üçün istifadə olunur. Məlumatlar satılmır və reklam üçün üçüncü tərəflərə verilmir.\n\n3. Xidmət təminatçıları: Supabase (hesab, baza, fayl saxlama) və Google Firebase Cloud Messaging (push bildirişləri).\n\n4. Saxlama və təhlükəsizlik: hesab məlumatları hesab silinənə qədər saxlanılır. Bağlantılar HTTPS ilə şifrələnir, sessiya cihazın təhlükəsiz yaddaşında saxlanılır.\n\n5. Hüquqlarınız: hesabı istənilən vaxt Ayarlar → Hesabımı sil vasitəsi ilə silə bilərsiniz və ya admin@macavela.az ünvanına yaza bilərsiniz.\n\n6. Tətbiq 18 yaşdan kiçik şəxslər üçün nəzərdə tutulmayıb. Siyasət yenilənə bilər; yeni versiya tarixlə birlikdə yayımlanır.',

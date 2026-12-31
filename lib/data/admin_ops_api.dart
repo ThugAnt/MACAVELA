@@ -29,46 +29,73 @@ class AdminOpsApi {
 
   // ---------------- Dashboard ----------------
 
+  static const int _pageSize = 1000;
+
+  /// 1000 sətir limitini aşmamaq üçün bütün səhifələri oxuyur.
+  /// Xəta baş verərsə istisna yuxarı ötürülür (boş siyahı qaytarılmır).
+  static Future<List<Map<String, dynamic>>> _fetchAll(
+    String table,
+    String columns,
+  ) async {
+    final all = <Map<String, dynamic>>[];
+    var from = 0;
+    while (true) {
+      final rows = await _db
+          .from(table)
+          .select(columns)
+          .range(from, from + _pageSize - 1);
+      all.addAll(rows);
+      if (rows.length < _pageSize) break;
+      from += _pageSize;
+    }
+    return all;
+  }
+
+  /// Dashboard məlumatları. Heç bir sorğu xətası gizlədilmir:
+  /// sorğu uğursuz olsa, Future xəta ilə bitir və ekran sıfır əvəzinə
+  /// «yüklənmədi» vəziyyətini göstərir.
   static Future<AdminDashboard> dashboard() async {
-    final profiles = await _safe(() => _db
-        .from('profiles')
-        .select('id, role, status, created_at')
-        .order('created_at', ascending: false));
-    final businesses =
-        await _safe(() => _db.from('businesses').select('id, status'));
-    final txns = await _safe(() => _db
+    final profiles = await _fetchAll('profiles', 'id, role, status');
+    final businesses = await _fetchAll('businesses', 'id, status');
+    final txns =
+        await _fetchAll('transactions', 'id, status, gross_amount');
+    final entries =
+        await _fetchAll('commission_entries', 'amount, status');
+    final payouts =
+        await _fetchAll('payouts', 'id, status, amount, guide_id');
+    final recentRows = await _db
         .from('transactions')
         .select('id, status, gross_amount, eligible_amount, created_at, '
             'businesses(name)')
         .order('created_at', ascending: false)
-        .limit(1000));
-    final entries =
-        await _safe(() => _db.from('commission_entries').select('amount, status'));
-    final payouts = await _safe(
-        () => _db.from('payouts').select('id, status, amount, created_at, guide_id'));
-    final audit = await _safe(() => _db
+        .limit(10);
+    final audit = await _db
         .from('security_audit_log')
         .select('id, occurred_at, actor_role, action, table_name, row_id')
         .order('occurred_at', ascending: false)
-        .limit(8));
+        .limit(8);
 
     int countPending(List<dynamic> rows) => rows.where((r) {
           final s = (r['status'] ?? '').toString();
           return s == 'pending' || s == 'requested';
         }).length;
 
-    final appeals = await _safe(() =>
-        _db.from('admin_appeals').select('id').eq('status', 'pending'));
-    final receipts = await _safe(() =>
-        _db.from('receipt_requests').select('id').eq('status', 'pending'));
-    final ext = await _safe(() => _db
+    final appeals = await _db
+        .from('admin_appeals')
+        .select('id')
+        .eq('status', 'pending');
+    final receipts = await _db
+        .from('receipt_requests')
+        .select('id')
+        .eq('status', 'pending');
+    final ext = await _db
         .from('guide_extension_requests')
         .select('id')
-        .eq('status', 'pending'));
-    final storeReq = await _safe(() => _db
+        .eq('status', 'pending');
+    final storeReq = await _db
         .from('business_store_requests')
         .select('id')
-        .eq('status', 'pending'));
+        .eq('status', 'pending');
 
     double sum(List<dynamic> rows, String key) => rows.fold<double>(
         0, (s, r) => s + asDouble(r[key]));
@@ -86,7 +113,8 @@ class AdminOpsApi {
         })
         .toList();
 
-    final recent = txns.take(10).map<AdminTxn>(AdminTxn.fromJson).toList();
+    final recent =
+        recentRows.map<AdminTxn>(AdminTxn.fromJson).toList();
 
     return AdminDashboard(
       totalUsers: profiles.length,

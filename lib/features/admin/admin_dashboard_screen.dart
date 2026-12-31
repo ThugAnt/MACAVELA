@@ -52,6 +52,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    const Icon(Icons.error_outline, size: 40),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Dashboard məlumatları yüklənmədi.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
                     Text(Api.errorText(snap.error!),
                         textAlign: TextAlign.center),
                     const SizedBox(height: 12),

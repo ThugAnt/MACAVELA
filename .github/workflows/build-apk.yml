@@ -229,6 +229,8 @@ jobs:
             node supabase/tests/phone_otp_test.mjs
             echo '=== rbac_test ==='
             node supabase/tests/rbac_test.mjs
+            echo '=== ledger_payout_test ==='
+            node supabase/tests/ledger_payout_test.mjs
           } > "$LOG" 2>&1
           CODE=$?
           rm -rf .tmp_pg

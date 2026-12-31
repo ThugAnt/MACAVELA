@@ -40,6 +40,7 @@ const migrations = [
   '../migrations/20261226000001_admin_delete_account.sql',
   '../migrations/20261227000001_self_delete_account.sql',
   '../migrations/20261228000001_rbac_and_admin_ops.sql',
+  '../migrations/20261229000001_commission_ledger_payout_fixes.sql',
 ].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
 
 const baseSchema = makeBaseSchema({

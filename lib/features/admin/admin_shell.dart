@@ -31,7 +31,10 @@ class _AdminShellState extends State<AdminShell> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      const AdminDashboardScreen(),
+      AdminDashboardScreen(
+        onOpenUsers: () => setState(() => _index = 2),
+        onOpenBusinesses: () => setState(() => _index = 3),
+      ),
       const AdminRequestsScreen(),
       const AdminUsersScreen(),
       const AdminBusinessesScreen(),

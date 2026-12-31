@@ -7,13 +7,25 @@ import 'admin_commissions_screen.dart';
 import 'admin_finance_screen.dart';
 import 'admin_notifications_screen.dart';
 import 'admin_operations_screen.dart';
+import 'admin_users_screen.dart';
 
 /// Admin panelinin əsas ekranı. Bütün rəqəmlər real Supabase məlumatıdır.
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key, this.loader});
+  const AdminDashboardScreen({
+    super.key,
+    this.loader,
+    this.onOpenUsers,
+    this.onOpenBusinesses,
+  });
 
   /// Məlumat yükləyicisi; verilməzsə `AdminOpsApi.dashboard` istifadə olunur.
   final Future<AdminDashboard> Function()? loader;
+
+  /// «İstifadəçi» kartına basanda İstifadəçilər bölməsini açır.
+  final VoidCallback? onOpenUsers;
+
+  /// «Aktiv obyekt» kartına basanda Obyektlər bölməsini açır.
+  final VoidCallback? onOpenBusinesses;
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
@@ -112,14 +124,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   childAspectRatio: 1.9,
                   children: [
                     _StatCard('İstifadəçi', '${d.totalUsers}',
-                        Icons.people_outline),
-                    _StatCard('Aktiv bələdçi', '${d.activeGuides}',
-                        Icons.badge_outlined),
-                    _StatCard('Business hesabı', '${d.businessAccounts}',
-                        Icons.storefront_outlined),
+                        Icons.people_outline,
+                        onTap: widget.onOpenUsers),
+                    _StatCard(
+                      'Aktiv bələdçi',
+                      '${d.activeGuides}',
+                      Icons.badge_outlined,
+                      onTap: () => _open(const AdminUsersScreen(
+                        title: 'Aktiv bələdçilər',
+                        lockedRole: 'guide',
+                        lockedStatus: 'active',
+                      )),
+                    ),
+                    _StatCard(
+                      'Business hesabı',
+                      '${d.businessAccounts}',
+                      Icons.storefront_outlined,
+                      onTap: () => _open(const AdminUsersScreen(
+                        title: 'Biznes hesabları',
+                        lockedRole: 'business',
+                        lockedStatus: 'active',
+                      )),
+                    ),
                     _StatCard('Aktiv obyekt',
                         '${d.activeBusinesses} / ${d.totalBusinesses}',
-                        Icons.place_outlined),
+                        Icons.place_outlined,
+                        onTap: widget.onOpenBusinesses),
                     _StatCard('Ümumi əməliyyat', '${d.totalTransactions}',
                         Icons.receipt_long_outlined),
                     _StatCard('Gözləyən sorğu', '${d.pendingRequests}',
@@ -251,39 +281,46 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 }
 
 class _StatCard extends StatelessWidget {
-  const _StatCard(this.label, this.value, this.icon);
+  const _StatCard(this.label, this.value, this.icon, {this.onTap});
 
   final String label;
   final String value;
   final IconData icon;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Icon(icon, color: scheme.primary),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(value,
-                      style: const TextStyle(
-                          fontSize: 20, fontWeight: FontWeight.w800)),
-                  Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall),
-                ],
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Icon(icon, color: scheme.primary),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(value,
+                        style: const TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w800)),
+                    Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (onTap != null)
+                Icon(Icons.chevron_right, size: 18, color: scheme.outline),
+            ],
+          ),
         ),
       ),
     );

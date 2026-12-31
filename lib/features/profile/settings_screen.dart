@@ -254,11 +254,11 @@ class SettingsScreen extends StatelessWidget {
             ],
             if (isBusinessOwner) ...[
               const SizedBox(height: 18),
-              FilledButton.tonalIcon(
+              OutlinedButton.icon(
                 onPressed: () => logoutWithConfirm(context),
                 icon: const Icon(Icons.logout),
                 label: Text(context.tr('profile.logout')),
-                style: FilledButton.styleFrom(
+                style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                 ),
               ),
@@ -440,97 +440,99 @@ class _StorePermissionCardState extends State<_StorePermissionCard> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return LuxuryCard(
-      margin: const EdgeInsets.only(bottom: 12),
+    return GlassCard(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: FutureBuilder<_StorePermissionData>(
-          future: _future,
-          builder: (context, snap) {
-            final data = snap.data;
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+        future: _future,
+        builder: (context, snap) {
+          final data = snap.data;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ListTile(
+                leading: const AppIconBadge(icon: Icons.storefront_outlined),
+                title: Text(context.tr('settings.storePermission')),
+                trailing: IconButton(
+                  tooltip: context.tr('common.refresh'),
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ),
+              const Divider(height: 1, indent: 16, endIndent: 16),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.storefront_outlined, color: scheme.primary),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        context.tr('settings.storePermission'),
-                        style: const TextStyle(fontWeight: FontWeight.bold),
+                    if (snap.connectionState == ConnectionState.waiting)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Center(child: CircularProgressIndicator()),
+                      )
+                    else if (snap.hasError)
+                      Text(
+                        Api.errorText(snap.error!),
+                        style: TextStyle(color: scheme.error),
+                      )
+                    else if (data != null) ...[
+                      Text(
+                        context.tr('settings.storeCount', {
+                          'count': '${data.stores.length}',
+                          'slots': '${data.slots}',
+                        }),
+                        style: Theme.of(context).textTheme.bodySmall,
                       ),
-                    ),
-                    IconButton(
-                      tooltip: context.tr('common.refresh'),
-                      onPressed: _reload,
-                      icon: const Icon(Icons.refresh),
-                    ),
+                      const SizedBox(height: 4),
+                      Text(
+                        context.tr('settings.storeRule'),
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                      const SizedBox(height: 10),
+                      if (data.pending)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: scheme.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Text(context.tr('settings.storePending')),
+                        )
+                      else if (data.hasFreeSlot)
+                        Text(
+                          context.tr(data.stores.isEmpty
+                              ? 'settings.storeFirst'
+                              : 'settings.storeAllowed'),
+                          style: TextStyle(color: scheme.primary),
+                        )
+                      else
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : _request,
+                            icon: _busy
+                                ? const SizedBox(
+                                    height: 16,
+                                    width: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.send_outlined, size: 18),
+                            label: Text(context.tr('settings.storeAsk')),
+                          ),
+                        ),
+                    ],
                   ],
                 ),
-                if (snap.connectionState == ConnectionState.waiting)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (snap.hasError)
-                  Text(
-                    Api.errorText(snap.error!),
-                    style: TextStyle(color: scheme.error),
-                  )
-                else if (data != null) ...[
-                  Text(
-                    context.tr('settings.storeCount', {
-                      'count': '${data.stores.length}',
-                      'slots': '${data.slots}',
-                    }),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    context.tr('settings.storeRule'),
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 10),
-                  if (data.pending)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(context.tr('settings.storePending')),
-                    )
-                  else if (data.hasFreeSlot)
-                    Text(
-                      context.tr(data.stores.isEmpty
-                          ? 'settings.storeFirst'
-                          : 'settings.storeAllowed'),
-                      style: TextStyle(color: scheme.primary),
-                    )
-                  else
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton.icon(
-                        onPressed: _busy ? null : _request,
-                        icon: _busy
-                            ? const SizedBox(
-                                height: 16,
-                                width: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.send_outlined, size: 18),
-                        label: Text(context.tr('settings.storeAsk')),
-                      ),
-                    ),
-                ],
-              ],
-            );
-          },
-        ),
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 }

@@ -8,8 +8,20 @@ import '../../models/sb_models.dart';
 import '../map/image_picker_field.dart';
 
 /// Admin istifadəçi idarəetməsi: axtarış, filtr, detallar, rol/status.
+///
+/// [lockedRole] və [lockedStatus] verildikdə filtr çipləri gizlənir və
+/// siyahı yalnız həmin rol/statuslu istifadəçiləri göstərir.
 class AdminUsersScreen extends StatefulWidget {
-  const AdminUsersScreen({super.key});
+  const AdminUsersScreen({
+    super.key,
+    this.title = 'İstifadəçilər',
+    this.lockedRole,
+    this.lockedStatus,
+  });
+
+  final String title;
+  final String? lockedRole;
+  final String? lockedStatus;
 
   @override
   State<AdminUsersScreen> createState() => _AdminUsersScreenState();
@@ -18,9 +30,12 @@ class AdminUsersScreen extends StatefulWidget {
 class _AdminUsersScreenState extends State<AdminUsersScreen> {
   late Future<List<ManagedUser>> _future = AdminApi.users();
   final _search = TextEditingController();
-  String _role = '';
-  String _status = '';
+  late String _role = widget.lockedRole ?? '';
+  late String _status = widget.lockedStatus ?? '';
   bool _superAdmin = false;
+
+  bool get _locked =>
+      widget.lockedRole != null || widget.lockedStatus != null;
 
   @override
   void initState() {
@@ -152,7 +167,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('İstifadəçilər'),
+        title: Text(widget.title),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
@@ -172,53 +187,55 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               ),
             ),
           ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final e in const [
-                  ['', 'Hamısı'],
-                  ['guide', 'Guide'],
-                  ['business', 'Business'],
-                  ['admin', 'Admin'],
-                  ['super_admin', 'Super Admin'],
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(e[1]),
-                      selected: _role == e[0],
-                      onSelected: (_) => setState(() => _role = e[0]),
+          if (!_locked) ...[
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final e in const [
+                    ['', 'Hamısı'],
+                    ['guide', 'Guide'],
+                    ['business', 'Business'],
+                    ['admin', 'Admin'],
+                    ['super_admin', 'Super Admin'],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(e[1]),
+                        selected: _role == e[0],
+                        onSelected: (_) => setState(() => _role = e[0]),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final e in const [
-                  ['', 'Bütün statuslar'],
-                  ['active', 'Aktiv'],
-                  ['disabled', 'Deaktiv'],
-                  ['restricted', 'Məhdud'],
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(e[1]),
-                      selected: _status == e[0],
-                      onSelected: (_) => setState(() => _status = e[0]),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final e in const [
+                    ['', 'Bütün statuslar'],
+                    ['active', 'Aktiv'],
+                    ['disabled', 'Deaktiv'],
+                    ['restricted', 'Məhdud'],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(e[1]),
+                        selected: _status == e[0],
+                        onSelected: (_) => setState(() => _status = e[0]),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
           Expanded(
             child: FutureBuilder<List<ManagedUser>>(
               future: _future,

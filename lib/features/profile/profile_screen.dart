@@ -12,7 +12,6 @@ import '../../data/guide_profile.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
-import 'manage_stores_screen.dart';
 import 'phone_verify_screen.dart';
 import 'settings_screen.dart';
 
@@ -221,30 +220,6 @@ class ProfileScreen extends StatelessWidget {
                 },
               ),
             ),
-            if (isAdmin) ...[
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.storefront_outlined, color: scheme.primary),
-                  title: const Text(
-                    'Mağazaları idarə et',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ManageStoresScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
             const SizedBox(height: 8),
             ListTile(
               leading: const Icon(Icons.info_outline),

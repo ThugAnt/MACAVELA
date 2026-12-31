@@ -792,12 +792,6 @@ class _IdentityCard extends StatelessWidget {
                       labelColor: muted,
                       valueColor: white,
                     ),
-                    _CardLine(
-                      label: context.tr('profile.email'),
-                      value: me.email.isEmpty ? '—' : me.email,
-                      labelColor: muted,
-                      valueColor: white,
-                    ),
                   ],
                 ),
               ),
@@ -816,6 +810,12 @@ class _IdentityCard extends StatelessWidget {
                     size: 16,
                   )
                 : null,
+          ),
+          _CardLine(
+            label: context.tr('profile.email'),
+            value: me.email.isEmpty ? '—' : me.email,
+            labelColor: muted,
+            valueColor: white,
           ),
           const SizedBox(height: 14),
           Container(
@@ -1081,6 +1081,7 @@ class _CardLine extends StatelessWidget {
                 Flexible(
                   child: Text(
                     value,
+                    softWrap: true,
                     style: TextStyle(
                       color: valueColor,
                       fontSize: 12.5,

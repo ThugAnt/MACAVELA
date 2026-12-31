@@ -279,9 +279,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               : u.displayName[0].toUpperCase()),
                         ),
                         title: Text(u.displayName),
-                        subtitle: Text(
-                          '${u.role} · ${u.statusLabel}'
-                          '${u.email.isEmpty ? '' : ' · ${u.email}'}',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${u.role} · ${u.statusLabel}'),
+                            if (u.email.isNotEmpty)
+                              Text(u.email, softWrap: true),
+                          ],
                         ),
                         trailing: PopupMenuButton<String>(
                           onSelected: (value) {
@@ -480,8 +484,7 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                           const SizedBox(height: 2),
                           Text(
                             u.email,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            softWrap: true,
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],
@@ -559,21 +562,6 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                   child: Text(u.status == 'active'
                       ? 'Hesabı deaktiv et'
                       : 'Hesabı aktiv et'),
-                ),
-              if (widget.isSuperAdmin && u.role != 'super_admin')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('super_admin'),
-                  child: const Text('Super Admin et'),
-                ),
-              if (widget.isSuperAdmin && u.role == 'super_admin')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('admin'),
-                  child: const Text('Super Admin səlahiyyətini al'),
-                ),
-              if (widget.isSuperAdmin && u.role == 'guide')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('admin'),
-                  child: const Text('Admin et'),
                 ),
               if (widget.isSuperAdmin && u.role == 'admin')
                 FilledButton.tonal(

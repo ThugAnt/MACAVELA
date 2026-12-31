@@ -76,6 +76,15 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
     setState(() => _future = _load());
   }
 
+  /// Keçmiş (cavablandırılmış) çek sorğuları tarixçəsini açır.
+  Future<void> _openReceiptHistory(List<ReceiptRequest> items) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => _ReceiptHistoryScreen(items: items),
+      ),
+    );
+  }
+
   void _snack(String text) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -219,8 +228,8 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
 
             final pendingReceipts =
                 data.receipts.where((r) => r.isPending).toList();
-            final otherReceipts =
-                data.receipts.where((r) => !r.isPending).take(20).toList();
+            final pastReceipts =
+                data.receipts.where((r) => !r.isPending).toList();
 
             return RefreshIndicator(
               onRefresh: () async => _reload(),
@@ -260,6 +269,11 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                   _Section(
                     title: context.tr('admin.receiptRequests'),
                     icon: Icons.receipt_long_outlined,
+                    trailing: IconButton(
+                      tooltip: context.tr('admin.receiptHistory'),
+                      onPressed: () => _openReceiptHistory(pastReceipts),
+                      icon: const Icon(Icons.history, size: 20),
+                    ),
                     empty: context.tr('admin.noReceiptRequests'),
                     children: [
                       for (final r in pendingReceipts)
@@ -280,26 +294,6 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
                             context.tr('admin.receiptApproved'),
                           ),
                           onReject: () => _rejectReceipt(r),
-                        ),
-                      for (final r in otherReceipts)
-                        ListTile(
-                          dense: true,
-                          leading: Icon(
-                            r.isRejected
-                                ? Icons.cancel_outlined
-                                : Icons.check_circle_outline,
-                            color: r.isRejected
-                                ? LuxuryColors.danger
-                                : LuxuryColors.success,
-                          ),
-                          title: Text(
-                            '${r.guideName.isEmpty ? context.tr('profile.guide') : r.guideName}'
-                            ' · ${r.businessName}',
-                          ),
-                          subtitle: Text(
-                            '${moneyText(r.amount)} · ${r.statusLabel}'
-                            '${r.rejectReason.isEmpty ? '' : ' · ${r.rejectReason}'}',
-                          ),
                         ),
                     ],
                   ),
@@ -435,18 +429,64 @@ class _AdminRequestsScreenState extends State<AdminRequestsScreen> {
   }
 }
 
+/// Çek sorğuları tarixçəsi: cavab verilmiş (təsdiq / rədd) çeklər.
+class _ReceiptHistoryScreen extends StatelessWidget {
+  const _ReceiptHistoryScreen({required this.items});
+
+  final List<ReceiptRequest> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('admin.receiptHistoryTitle'))),
+      body: items.isEmpty
+          ? Center(child: Text(context.tr('admin.noReceiptHistory')))
+          : ListView.builder(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+              itemCount: items.length,
+              itemBuilder: (context, i) {
+                final r = items[i];
+                return Card(
+                  child: ListTile(
+                    leading: Icon(
+                      r.isRejected
+                          ? Icons.cancel_outlined
+                          : Icons.check_circle_outline,
+                      color: r.isRejected
+                          ? LuxuryColors.danger
+                          : LuxuryColors.success,
+                    ),
+                    title: Text(
+                      '${r.guideName.isEmpty ? context.tr('profile.guide') : r.guideName}'
+                      ' · ${r.businessName}',
+                    ),
+                    subtitle: Text(
+                      '${moneyText(r.amount)} · ${r.statusLabel}'
+                      '${r.rejectReason.isEmpty ? '' : ' · ${r.rejectReason}'}'
+                      '${r.createdAt == null ? '' : ' · ${dateText(r.createdAt)}'}',
+                    ),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+}
+
 class _Section extends StatelessWidget {
   const _Section({
     required this.title,
     required this.icon,
     required this.empty,
     required this.children,
+    this.trailing,
   });
 
   final String title;
   final IconData icon;
   final String empty;
   final List<Widget> children;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -468,6 +508,7 @@ class _Section extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
+                if (trailing != null) trailing!,
               ],
             ),
             const SizedBox(height: 6),

@@ -41,6 +41,7 @@ const migrations = [
   '../migrations/20261227000001_self_delete_account.sql',
   '../migrations/20261228000001_rbac_and_admin_ops.sql',
   '../migrations/20261229000001_commission_ledger_payout_fixes.sql',
+  '../migrations/20261231000001_protect_super_admin.sql',
 ].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
 
 const baseSchema = makeBaseSchema({
@@ -232,35 +233,73 @@ try {
     /Öz hesab statusunuzu/i,
   )
 
-  // ---------------- 3. Son Super Admin qoruması ----------------
-  // İki active super admin var (SUPER1, SUPER2). SUPER1 SUPER2-ni deaktiv edir.
+  // ---------------- 3. Super Admin qoruması ----------------
+  // İki active super admin var (SUPER1, SUPER2). Super admin heç vaxt
+  // dondurulmur və silinmir.
   await asPostgres()
   await db.exec(`update public.profiles set status = 'active' where id in ('${SUPER1}', '${SUPER2}')`)
   await asUser(SUPER1)
-  await ok(
-    'İki super admin varkən biri digərini deaktiv edir',
+  await expectFail(
+    'İki super admin varkən biri digərini dondurа bilmir (RPC)',
     `select public.admin_set_user_status($1, 'disabled')`,
     [SUPER2],
+    /Super Admin hesabı dondurula bilməz/i,
   )
-  // İndi yalnız SUPER1 aktiv super admindir.
+  await expectFail(
+    'İki super admin varkən biri digərini restricted edə bilmir (RPC)',
+    `select public.admin_set_user_status($1, 'restricted')`,
+    [SUPER2],
+    /Super Admin hesabı dondurula bilməz/i,
+  )
+  await expectFail(
+    'İki super admin varkən biri digərini silə bilmir (RPC)',
+    `select public.admin_delete_account($1)`,
+    [SUPER2],
+    /Super Admin hesabı silinə bilməz/i,
+  )
+  await expectFail(
+    'Super Admin öz hesabını dondurа bilmir (birbaşa update)',
+    `update public.profiles set status = 'disabled' where id = $1`,
+    [SUPER1],
+    /Super Admin hesabı dondurula bilməz/i,
+  )
+  await asPostgres()
+  await expectFail(
+    'Super Admin profili birbaşa dondurula bilmir (iki aktiv varkən)',
+    `update public.profiles set status = 'disabled' where id = $1`,
+    [SUPER2],
+    /Super Admin hesabı dondurula bilməz/i,
+  )
+  await expectFail(
+    'Super Admin profili birbaşa silinə bilmir (iki aktiv varkən)',
+    `delete from public.profiles where id = $1`,
+    [SUPER2],
+    /Super Admin hesabı silinə bilməz/i,
+  )
+  let supers = await db.query(
+    `select count(*)::int n from public.profiles where role = 'super_admin' and status = 'active'`,
+  )
+  check('İki Super Admin hesabı yerindədir və aktivdir', supers.rows[0]?.n === 2)
+  await asUser(SUPER1)
+  // SUPER2 hələ də aktivdir.
   await expectFail(
     'Son aktiv super admin deaktiv edilə bilmir',
     `update public.profiles set status = 'disabled' where id = $1`,
     [SUPER1],
-    /Son aktiv Super Admin/i,
+    /Super Admin hesabı dondurula bilməz/i,
   )
   await expectFail(
     'Son aktiv super admin restricted edilə bilmir',
     `update public.profiles set status = 'restricted' where id = $1`,
     [SUPER1],
-    /Son aktiv Super Admin/i,
+    /Super Admin hesabı dondurula bilməz/i,
   )
   await asPostgres()
   await expectFail(
     'Son aktiv super admin silinə bilmir (birbaşa)',
     `delete from public.profiles where id = $1`,
     [SUPER1],
-    /Son aktiv Super Admin/i,
+    /Super Admin hesabı silinə bilməz/i,
   )
   await asUser(ADMIN)
   await expectFail(
@@ -270,9 +309,6 @@ try {
     /Super Admin/i,
   )
 
-  // SUPER2-ni yenidən aktiv edirik: 2 super admin olsun
-  await asPostgres()
-  await db.exec(`update public.profiles set status = 'active' where id = '${SUPER2}'`)
   await asUser(SUPER2)
   await ok(
     'İkinci super admin digərini silə bilir (iki aktiv varkən)',

@@ -103,10 +103,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   Future<void> _openManage(ManagedUser u) async {
-    final isAdminTarget =
-        u.role == 'admin' || u.role == 'super_admin';
+    final isSuperTarget = u.role == 'super_admin';
+    final isAdminTarget = u.role == 'admin' || isSuperTarget;
     final active = u.status == 'active';
     final canManage = !isAdminTarget || _superAdmin;
+    final canFreeze = canManage && !isSuperTarget;
     await showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -125,7 +126,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
-            if (canManage)
+            if (canFreeze)
               ListTile(
                 leading: Icon(active
                     ? Icons.lock_outline
@@ -151,7 +152,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   _delete(u);
                 },
               ),
-            if (!canManage && isAdminTarget)
+            if (isSuperTarget)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Text(
+                    'Super Admin hesabı dondurula və silinə bilməz.'),
+              )
+            else if (!canManage && isAdminTarget)
               const Padding(
                 padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
                 child: Text(
@@ -545,7 +552,8 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (!isAdminTarget || widget.isSuperAdmin)
+              if (!isAdminTarget ||
+                  (widget.isSuperAdmin && u.role != 'super_admin'))
                 FilledButton.tonal(
                   onPressed: _busy ? null : _toggleStatus,
                   child: Text(u.status == 'active'

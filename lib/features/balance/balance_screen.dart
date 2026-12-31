@@ -10,7 +10,6 @@ import '../../data/guide_profile.dart';
 import '../../data/repository.dart';
 import '../../models/guide_balance.dart';
 import 'cash_out_screen.dart';
-import 'payout_screen.dart';
 import 'transactions_screen.dart';
 
 class BalanceScreen extends StatelessWidget {
@@ -123,36 +122,19 @@ class _QuickActions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: <Widget>[
-        Expanded(
-          child: FilledButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => CashOutScreen(available: available),
-                ),
-              );
-            },
-            icon: const Icon(Icons.payments_outlined, size: 20),
-            label: Text(context.tr('cashout.button')),
-          ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: FilledButton.tonalIcon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const PayoutScreen(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.account_balance_outlined, size: 20),
-            label: const Text('Çıxarış sorğusu'),
-          ),
-        ),
-      ],
+    return SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => CashOutScreen(available: available),
+            ),
+          );
+        },
+        icon: const Icon(Icons.payments_outlined, size: 20),
+        label: Text(context.tr('cashout.button')),
+      ),
     );
   }
 }

@@ -10,16 +10,34 @@ import 'admin_operations_screen.dart';
 
 /// Admin panelinin əsas ekranı. Bütün rəqəmlər real Supabase məlumatıdır.
 class AdminDashboardScreen extends StatefulWidget {
-  const AdminDashboardScreen({super.key});
+  const AdminDashboardScreen({super.key, this.loader});
+
+  /// Məlumat yükləyicisi; verilməzsə `AdminOpsApi.dashboard` istifadə olunur.
+  final Future<AdminDashboard> Function()? loader;
 
   @override
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  late Future<AdminDashboard> _future = AdminOpsApi.dashboard();
+  Future<AdminDashboard> Function() get _load =>
+      widget.loader ?? AdminOpsApi.dashboard;
 
-  void _reload() => setState(() => _future = AdminOpsApi.dashboard());
+  late Future<AdminDashboard> _future = _load();
+
+  /// Yeni sorğu başladır və onun bitməsini gözləyir (RefreshIndicator üçün).
+  /// Xəta FutureBuilder tərəfindən göstərilir.
+  Future<void> _reload() async {
+    final future = _load();
+    setState(() {
+      _future = future;
+    });
+    try {
+      await future;
+    } catch (_) {
+      // Xəta ekranı FutureBuilder-də göstərilir.
+    }
+  }
 
   void _open(Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
@@ -42,7 +60,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       body: FutureBuilder<AdminDashboard>(
         future: _future,
         builder: (context, snap) {
-          if (snap.connectionState == ConnectionState.waiting) {
+          if (snap.connectionState == ConnectionState.waiting &&
+              !snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snap.hasError) {
@@ -74,7 +93,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           }
           final d = snap.data ?? const AdminDashboard();
           return RefreshIndicator(
-            onRefresh: () async => _reload(),
+            onRefresh: _reload,
             child: ListView(
               padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
               children: [

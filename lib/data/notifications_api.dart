@@ -79,11 +79,17 @@ class NotificationsApi {
   }
 
   static Future<void> markAllRead() async {
-    if (!await _ready()) return;
+    if (!await _ready()) {
+      unread.value = 0;
+      return;
+    }
+    final uid = _db.auth.currentUser?.id;
     try {
-      await _db.from('notifications').update({
+      var query = _db.from('notifications').update({
         'read_at': DateTime.now().toUtc().toIso8601String(),
-      }).filter('read_at', 'is', null);
+      });
+      if (uid != null && uid.isNotEmpty) query = query.eq('user_id', uid);
+      await query.filter('read_at', 'is', null);
     } catch (_) {
       // Cədvəl hələ yaradılmayıb — bildirişlər sadəcə oxunmamış qalır.
     }

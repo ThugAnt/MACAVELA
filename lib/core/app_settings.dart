@@ -34,7 +34,7 @@ class AppSettings {
   final ValueNotifier<AppLanguage> language =
       ValueNotifier<AppLanguage>(AppLanguage.az);
   final ValueNotifier<ThemeMode> themeMode =
-      ValueNotifier<ThemeMode>(ThemeMode.system);
+      ValueNotifier<ThemeMode>(ThemeMode.light);
   final ValueNotifier<bool> notifications = ValueNotifier<bool>(true);
 
   /// Saxlanmış seçimləri oxuyur. `Prefs.init()`-dan sonra çağırılmalıdır.
@@ -44,10 +44,8 @@ class AppSettings {
       if (value.name == languageCode) language.value = value;
     }
     final storedTheme = Prefs.getString(_themeKey);
-    themeMode.value = ThemeMode.values.firstWhere(
-      (m) => m.name == storedTheme,
-      orElse: () => ThemeMode.system,
-    );
+    // Açılışda standart ağ (açıq) rejim; qaranlıq yalnız seçildikdə açılır.
+    themeMode.value = storedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
     notifications.value = Prefs.getBool(_notificationsKey, fallback: true);
   }
 
@@ -879,6 +877,19 @@ class AppStrings {
           'The MACAVELA app lets guides track the commission they earn from partner stores.\n\n1. The balance and receipt data shown in the app are informational; official settlements are handled on the server.\n\n2. A guide account is activated only after administrator approval. Protecting and correctly using personal data is the user’s responsibility.\n\n3. Only the last 8 digits of the tourist’s payment card are shown; full card details are not stored.\n\n4. By using the app you agree to the payment, commission and privacy rules.',
       AppLanguage.ru:
           'Приложение MACAVELA позволяет гидам отслеживать комиссию, полученную от партнёрских магазинов.\n\n1. Баланс и данные чеков в приложении носят информационный характер; официальные расчёты выполняются на сервере.\n\n2. Аккаунт гида активируется только после одобрения администратором. Защита и правильное использование личных данных — обязанность пользователя.\n\n3. Показываются только последние 8 цифр платёжной карты туриста; полные данные карты не хранятся.\n\n4. Используя приложение, вы соглашаетесь с правилами оплаты, комиссии и конфиденциальности.',
+    },
+    'terms.privacyHeading': {
+      AppLanguage.az: 'Gizlilik siyasəti',
+      AppLanguage.en: 'Privacy policy',
+      AppLanguage.ru: 'Политика конфиденциальности',
+    },
+    'terms.privacyBody': {
+      AppLanguage.az:
+          'MACAVELA bələdçilərə tərəfdaş mağazalardan qazandıqları komissiyanı izləməyə, mağaza sahiblərinə isə çekləri təsdiqləməyə imkan verir. Məlumatların idarə edicisi MACAVELA komandasıdır. Əlaqə: admin@macavela.az.\n\n1. Topladığımız məlumatlar: hesab məlumatları (ad, e-poçt, telefon, rol, qorunan parol), profil məlumatları (şəkil, bələdçi kodu, müddət), əməliyyat məlumatları (çeklər, məbləğlər, mağaza adı, turistin adı və kartın yalnız son 8 rəqəmi), yalnız xəritə üçün cihazın yeri (tarixçə saxlanılmır), QR və şəkil üçün kamera, push bildirişi üçün cihaz tokeni. Tam kart məlumatları saxlanılmır.\n\n2. İstifadə: məlumatlar yalnız hesabı idarə etmək, komissiyanı hesablamaq və göstərmək, çekləri təsdiqləmək, bildiriş göndərmək və təhlükəsizliyi təmin etmək üçün istifadə olunur. Məlumatlar satılmır və reklam üçün üçüncü tərəflərə verilmir.\n\n3. Xidmət təminatçıları: Supabase (hesab, baza, fayl saxlama) və Google Firebase Cloud Messaging (push bildirişləri).\n\n4. Saxlama və təhlükəsizlik: hesab məlumatları hesab silinənə qədər saxlanılır. Bağlantılar HTTPS ilə şifrələnir, sessiya cihazın təhlükəsiz yaddaşında saxlanılır.\n\n5. Hüquqlarınız: hesabı istənilən vaxt Ayarlar → Hesabımı sil vasitəsi ilə silə bilərsiniz və ya admin@macavela.az ünvanına yaza bilərsiniz.\n\n6. Tətbiq 18 yaşdan kiçik şəxslər üçün nəzərdə tutulmayıb. Siyasət yenilənə bilər; yeni versiya tarixlə birlikdə yayımlanır.',
+      AppLanguage.en:
+          'MACAVELA helps guides track commissions from partner stores and helps store owners approve receipts. Data controller: MACAVELA team. Contact: admin@macavela.az.\n\n1. Data we collect: account data (name, email, phone, role, protected password), profile data (avatar, guide code, validity), transaction data (receipts, amounts, store name, tourist name and only the last 8 card digits), device location only to show the map (no location history), camera only for QR and photos, device token for push notifications. Full card data is never stored.\n\n2. Use: to operate the account, calculate and show commissions, approve receipts, send notifications and keep the service secure. We do not sell data or share it for advertising.\n\n3. Processors: Supabase (accounts, database, file storage) and Google Firebase Cloud Messaging (push notifications).\n\n4. Retention and security: account data is kept until the account is deleted. Data is sent over HTTPS and sessions are stored in secure device storage.\n\n5. Your rights: you can delete your account at any time in Settings → Delete my account or email admin@macavela.az.\n\n6. The app is not intended for users under 18. The policy may be updated; a new version is published with its date.',
+      AppLanguage.ru:
+          'MACAVELA помогает гидам отслеживать комиссию от партнёрских магазинов, а владельцам магазинов — подтверждать чеки. Контролёр данных: команда MACAVELA. Контакт: admin@macavela.az.\n\n1. Какие данные мы собираем: данные аккаунта (имя, эл. почта, телефон, роль, защищённый пароль), данные профиля (фото, код гида, срок действия), данные операций (чеки, суммы, название магазина, имя туриста и только последние 8 цифр карты), местоположение устройства только для карты (история не хранится), камера только для QR и фото, токен устройства для push-уведомлений. Полные данные карты не хранятся.\n\n2. Использование: данные нужны только для работы аккаунта, расчёта и показа комиссии, подтверждения чеков, отправки уведомлений и безопасности. Данные не продаются и не передаются для рекламы.\n\n3. Поставщики услуг: Supabase (аккаунты, база, файлы) и Google Firebase Cloud Messaging (push-уведомления).\n\n4. Хранение и безопасность: данные аккаунта хранятся до его удаления. Соединения защищены HTTPS, сессия хранится в защищённой памяти устройства.\n\n5. Ваши права: аккаунт можно удалить в любое время в Настройки → Удалить мой аккаунт или написать на admin@macavela.az.\n\n6. Приложение не предназначено для лиц младше 18 лет. Политика может обновляться; новая версия публикуется с датой.',
     },
 
     // Nağdlaşdırma

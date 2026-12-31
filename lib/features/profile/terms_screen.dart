@@ -16,6 +16,21 @@ class TermsScreen extends StatelessWidget {
             context.tr('terms.body'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
           ),
+          const SizedBox(height: 24),
+          const Divider(),
+          const SizedBox(height: 16),
+          Text(
+            context.tr('terms.privacyHeading'),
+            style: Theme.of(context)
+                .textTheme
+                .titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            context.tr('terms.privacyBody'),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(height: 1.5),
+          ),
         ],
       ),
     );

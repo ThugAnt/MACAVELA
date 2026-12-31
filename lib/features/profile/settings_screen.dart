@@ -1,20 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
-import '../../core/app_theme.dart';
+import '../../core/confirm_dialog.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/ui_kit.dart';
 import '../../core/map_pin_size.dart';
-import '../../core/ui_kit.dart';
 import '../../data/notifications_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import 'terms_screen.dart';
-
-/// Xarici gizlilik siyasəti səhifəsi (Google Play tələbi).
-const String privacyPolicyUrl =
-    'https://macavela-legal-yfa20k.freebuff.site/privacy';
 
 String _pinSizeTitle(AppLanguage language) => switch (language) {
       AppLanguage.az => 'Mağaza stikerlərinin ölçüsü',
@@ -38,11 +33,40 @@ class SettingsScreen extends StatelessWidget {
     super.key,
     this.isBusinessOwner = false,
     this.ownerName = '',
+    this.canDeleteAccount = true,
   });
 
   /// Mağaza sahibinə ikinci mağaza üçün müraciət bölməsi göstərilir.
   final bool isBusinessOwner;
   final String ownerName;
+
+  /// Admin hesabında «Hesabımı sil» göstərilmir.
+  final bool canDeleteAccount;
+
+  /// İstifadəçi öz hesabını birdəfəlik silir (Google Play tələbi).
+  Future<void> _deleteAccount(BuildContext context) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hesabı silmək istədiyinizdən əminsiniz?',
+      message:
+          'Hesab və bütün məlumatlar (profil, bələdçi kodu, mağaza '
+          'bağlantıları, bildirişlər) birdəfəlik silinəcək. Bu əməliyyat geri '
+          'qaytarıla bilməz.',
+      cancelLabel: 'Qal',
+      confirmLabel: 'Sil',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await Api.deleteMyAccount();
+      await ApiClient.instance.logout();
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(Api.errorText(e))),
+      );
+    }
+  }
 
   Future<void> _chooseLanguage(BuildContext context) async {
     final settings = AppSettings.instance;
@@ -201,20 +225,6 @@ class SettingsScreen extends StatelessWidget {
                     },
                   ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
-                  ListTile(
-                    leading: const AppIconBadge(
-                      icon: Icons.shield_outlined,
-                    ),
-                    title: Text(context.tr('settings.privacy')),
-                    subtitle: Text(context.tr('settings.privacyHint')),
-                    trailing: const Icon(Icons.open_in_new_rounded),
-                    onTap: () async {
-                      await launchUrl(
-                        Uri.parse(privacyPolicyUrl),
-                        mode: LaunchMode.externalApplication,
-                      );
-                    },
-                  ),
                   const Divider(height: 1, indent: 16, endIndent: 16),
                   ListTile(
                     leading: const AppIconBadge(
@@ -230,6 +240,18 @@ class SettingsScreen extends StatelessWidget {
             ),
             const SizedBox(height: 14),
             _AdminAppealCard(ownerName: ownerName),
+            if (canDeleteAccount) ...[
+              const SizedBox(height: 18),
+              OutlinedButton.icon(
+                onPressed: () => _deleteAccount(context),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                  foregroundColor: const Color(0xFFC92A2A),
+                ),
+                icon: const Icon(Icons.delete_forever_outlined),
+                label: const Text('Hesabımı sil'),
+              ),
+            ],
             if (isBusinessOwner) ...[
               const SizedBox(height: 18),
               FilledButton.tonalIcon(

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../../data/admin_api.dart';
 import '../../data/admin_ops_api.dart';
 import '../../data/supabase_api.dart';
+import '../map/add_store_screen.dart';
 import '../profile/manage_stores_screen.dart';
 
 /// Admin obyekt idarəetməsi: axtarış, yeni obyekt, redaktə, sahib, məhsullar.
@@ -26,7 +28,19 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
 
   void _reload() => setState(() => _future = AdminApi.businesses());
 
-  Future<void> _edit([AdminBusiness? store]) async {
+  /// Yeni obyekt köhnə sistemlə: xəritədə yerləşdirmə, stiker və məhsullarla.
+  Future<void> _newBusiness() async {
+    final added = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => const AddStoreScreen(
+          initialCenter: LatLng(40.4093, 49.8671),
+        ),
+      ),
+    );
+    if (added == true) _reload();
+  }
+
+  Future<void> _edit(AdminBusiness store) async {
     final owners = (await AdminApi.users())
         .where((u) => u.role == 'business' || u.role == 'guide')
         .toList();
@@ -47,7 +61,7 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
           IconButton(
             tooltip: 'Yeni obyekt',
-            onPressed: () => _edit(),
+            onPressed: _newBusiness,
             icon: const Icon(Icons.add),
           ),
         ],
@@ -149,7 +163,7 @@ class _AdminBusinessesScreenState extends State<AdminBusinessesScreen> {
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _edit(),
+        onPressed: _newBusiness,
         icon: const Icon(Icons.add),
         label: const Text('Yeni obyekt'),
       ),

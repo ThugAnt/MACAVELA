@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../core/confirm_dialog.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_ops_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
+import '../map/image_picker_field.dart';
 
 /// Admin istifadəçi idarəetməsi: axtarış, filtr, detallar, rol/status.
 class AdminUsersScreen extends StatefulWidget {
@@ -35,6 +37,55 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   void _reload() => setState(() => _future = AdminApi.users());
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _toggleStatus(ManagedUser u) async {
+    final active = u.status == 'active';
+    try {
+      await AdminApi.setAccountStatus(u.userId,
+          status: active ? 'disabled' : 'active');
+      _snack(active ? 'Hesab deaktiv edildi.' : 'Hesab aktiv edildi.');
+      _reload();
+    } catch (e) {
+      _snack(Api.errorText(e));
+    }
+  }
+
+  Future<void> _delete(ManagedUser u) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hesabı sil',
+      message:
+          '${u.displayName} hesabı və şəxsi məlumatları birdəfəlik silinsin? Bu əməliyyat geri qaytarıla bilməz.',
+      cancelLabel: 'Ləğv et',
+      confirmLabel: 'Sil',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await AdminApi.deleteAccount(u.userId);
+      _snack('Hesab silindi.');
+      _reload();
+    } catch (e) {
+      _snack(Api.errorText(e));
+    }
+  }
+
+  Future<void> _openUser(ManagedUser u) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminUserDetailScreen(
+          user: u,
+          isSuperAdmin: _superAdmin,
+        ),
+      ),
+    );
+    _reload();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -147,18 +198,40 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                           '${u.role} · ${u.statusLabel}'
                           '${u.email.isEmpty ? '' : ' · ${u.email}'}',
                         ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => AdminUserDetailScreen(
-                                user: u,
-                                isSuperAdmin: _superAdmin,
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'details') {
+                              _openUser(u);
+                            } else if (value == 'status') {
+                              _toggleStatus(u);
+                            } else if (value == 'delete') {
+                              _delete(u);
+                            }
+                          },
+                          itemBuilder: (_) {
+                            final isAdminTarget =
+                                u.role == 'admin' || u.role == 'super_admin';
+                            return [
+                              const PopupMenuItem(
+                                value: 'details',
+                                child: Text('Məlumatlara bax'),
                               ),
-                            ),
-                          );
-                          _reload();
-                        },
+                              if (!isAdminTarget || _superAdmin)
+                                PopupMenuItem(
+                                  value: 'status',
+                                  child: Text(u.status == 'active'
+                                      ? 'Hesabı deaktiv et'
+                                      : 'Hesabı aktiv et'),
+                                ),
+                              if (!isAdminTarget)
+                                const PopupMenuItem(
+                                  value: 'delete',
+                                  child: Text('Hesabı sil'),
+                                ),
+                            ];
+                          },
+                        ),
+                        onTap: () => _openUser(u),
                       ),
                     );
                   },
@@ -189,6 +262,7 @@ class AdminUserDetailScreen extends StatefulWidget {
 class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
   late Future<AdminUserDetail> _detail =
       AdminOpsApi.userDetail(widget.user.userId);
+  late String _avatarUrl = widget.user.avatarUrl;
   bool _busy = false;
 
   void _snack(String text) {
@@ -237,6 +311,22 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           status: active ? 'disabled' : 'active'),
       active ? 'Hesab deaktiv edildi.' : 'Hesab aktiv edildi.',
     );
+  }
+
+  Future<void> _setAvatar(String url) async {
+    setState(() => _busy = true);
+    try {
+      await AdminApi.setUserAvatar(widget.user.userId, url);
+      if (!mounted) return;
+      setState(() => _avatarUrl = url);
+      _snack(url.isEmpty
+          ? 'Profil şəkli silindi.'
+          : 'Profil şəkli yeniləndi.');
+    } catch (e) {
+      _snack(Api.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _delete() async {
@@ -298,6 +388,30 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 10),
+          if (!isAdminTarget || widget.isSuperAdmin) ...[
+            Text('Profil şəkli',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            ImagePickerField(
+              key: ValueKey('user-avatar-${u.userId}-$_avatarUrl'),
+              label: 'Profil şəkli',
+              initialUrl: _avatarUrl,
+              onChanged: _setAvatar,
+            ),
+            if (_avatarUrl.isNotEmpty)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => _setAvatar(''),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Şəkli sil'),
+                ),
+              ),
+          ],
           const SizedBox(height: 10),
           if (_busy) const SizedBox.shrink(),
           Wrap(

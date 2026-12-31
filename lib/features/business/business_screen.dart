@@ -54,6 +54,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         builder: (_) => SettingsScreen(
           isBusinessOwner: true,
           ownerName: widget.me.fullName,
+          canDeleteAccount: true,
         ),
       ),
     );

@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
-import '../../data/admin_api.dart';
 import '../../data/admin_ops_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 
 /// Komissiya qaydaları: faiz/sabit məbləğ, tarixlər, versiyalar.
-/// Yeni qayda yalnız gələcək əməliyyatlara tətbiq olunur.
+/// Obyektin qaydasına toxunanda birbaşa redaktə açılır.
 class AdminCommissionsScreen extends StatefulWidget {
   const AdminCommissionsScreen({super.key});
 
@@ -40,28 +39,22 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
     }
   }
 
-  Future<void> _addRule() async {
-    final businesses = await AdminApi.businesses();
-    if (!mounted) return;
-    if (businesses.isEmpty) {
-      _snack('Əvvəlcə obyekt yaradın.');
-      return;
-    }
+  Future<void> _editRule(AdminCommissionRule rule) async {
     final result = await showDialog<_RuleDraft>(
       context: context,
-      builder: (_) => _RuleDialog(businesses: businesses),
+      builder: (_) => _RuleDialog(rule: rule),
     );
     if (result == null) return;
     await _run(
       () => AdminOpsApi.addCommissionRule(
-        businessId: result.businessId,
+        businessId: rule.businessId,
         type: result.type,
         value: result.value,
         validFrom: result.validFrom,
         validTo: result.validTo,
         label: result.label,
       ),
-      'Komissiya qaydası yaradıldı.',
+      'Komissiya yeniləndi.',
     );
   }
 
@@ -82,11 +75,6 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
             tooltip: 'Yenilə',
             onPressed: _reload,
             icon: const Icon(Icons.refresh),
-          ),
-          IconButton(
-            tooltip: 'Yeni qayda',
-            onPressed: _addRule,
-            icon: const Icon(Icons.add),
           ),
         ],
       ),
@@ -139,10 +127,18 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
                           '${r.validTo == null ? '' : 'Bitmə: ${dateText(r.validTo)}'}',
                         ),
                         isThreeLine: true,
-                        trailing: Switch(
-                          value: r.isActive,
-                          onChanged: (_) => _toggle(r),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.edit_outlined, size: 18),
+                            const SizedBox(width: 4),
+                            Switch(
+                              value: r.isActive,
+                              onChanged: (_) => _toggle(r),
+                            ),
+                          ],
                         ),
+                        onTap: _busy ? null : () => _editRule(r),
                       ),
                     );
                   },
@@ -152,18 +148,12 @@ class _AdminCommissionsScreenState extends State<AdminCommissionsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _addRule,
-        icon: const Icon(Icons.add),
-        label: const Text('Yeni qayda'),
-      ),
     );
   }
 }
 
 class _RuleDraft {
   const _RuleDraft({
-    required this.businessId,
     required this.type,
     required this.value,
     this.validFrom,
@@ -171,7 +161,6 @@ class _RuleDraft {
     this.label = '',
   });
 
-  final String businessId;
   final String type;
   final double value;
   final DateTime? validFrom;
@@ -180,21 +169,24 @@ class _RuleDraft {
 }
 
 class _RuleDialog extends StatefulWidget {
-  const _RuleDialog({required this.businesses});
+  const _RuleDialog({required this.rule});
 
-  final List<AdminBusiness> businesses;
+  final AdminCommissionRule rule;
 
   @override
   State<_RuleDialog> createState() => _RuleDialogState();
 }
 
 class _RuleDialogState extends State<_RuleDialog> {
-  String? _businessId;
-  String _type = 'percent';
-  final _value = TextEditingController(text: '10');
-  final _label = TextEditingController();
-  DateTime? _from = DateTime.now();
-  DateTime? _to;
+  late String _type = widget.rule.type;
+  late final _value = TextEditingController(
+    text: widget.rule.value == widget.rule.value.roundToDouble()
+        ? widget.rule.value.toStringAsFixed(0)
+        : widget.rule.value.toString(),
+  );
+  late final _label = TextEditingController(text: widget.rule.label);
+  late DateTime? _from = widget.rule.validFrom;
+  late DateTime? _to = widget.rule.validTo;
 
   @override
   void dispose() {
@@ -221,28 +213,18 @@ class _RuleDialogState extends State<_RuleDialog> {
     });
   }
 
+  String _dateLabel(DateTime? d) => d == null
+      ? '—'
+      : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('Yeni komissiya qaydası'),
+      title: Text('Komissiya: ${widget.rule.businessName}'),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            DropdownButtonFormField<String>(
-              value: _businessId,
-              isExpanded: true,
-              decoration: const InputDecoration(
-                labelText: 'Obyekt',
-                border: OutlineInputBorder(),
-              ),
-              items: [
-                for (final b in widget.businesses)
-                  DropdownMenuItem(value: b.id, child: Text(b.name)),
-              ],
-              onChanged: (v) => setState(() => _businessId = v),
-            ),
-            const SizedBox(height: 10),
             DropdownButtonFormField<String>(
               value: _type,
               decoration: const InputDecoration(
@@ -278,21 +260,21 @@ class _RuleDialogState extends State<_RuleDialog> {
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => _pickDate(true),
-                    child: Text('Başlama: ${_from == null ? '—' : '${_from!.year}-${_from!.month.toString().padLeft(2, '0')}-${_from!.day.toString().padLeft(2, '0')}'}'),
+                    child: Text('Başlama: ${_dateLabel(_from)}'),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton(
                     onPressed: () => _pickDate(false),
-                    child: Text('Bitmə: ${_to == null ? '—' : '${_to!.year}-${_to!.month.toString().padLeft(2, '0')}-${_to!.day.toString().padLeft(2, '0')}'}'),
+                    child: Text('Bitmə: ${_dateLabel(_to)}'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
             const Text(
-              'Qeyd: köhnə qayda deaktiv olur, keçmiş əməliyyatların komissiyası dəyişmir.',
+              'Qeyd: yeni ayar köhnə qaydanı deaktiv edir, keçmiş əməliyyatların komissiyası dəyişmir.',
               style: TextStyle(fontSize: 12),
             ),
           ],
@@ -306,11 +288,10 @@ class _RuleDialogState extends State<_RuleDialog> {
         FilledButton(
           onPressed: () {
             final v = double.tryParse(_value.text.trim().replaceAll(',', '.'));
-            if (_businessId == null || v == null || v <= 0) return;
+            if (v == null || v <= 0) return;
             Navigator.pop(
               context,
               _RuleDraft(
-                businessId: _businessId!,
                 type: _type,
                 value: v,
                 validFrom: _from,
@@ -319,7 +300,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               ),
             );
           },
-          child: const Text('Yarat'),
+          child: const Text('Saxla'),
         ),
       ],
     );

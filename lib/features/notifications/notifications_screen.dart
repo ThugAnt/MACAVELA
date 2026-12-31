@@ -21,9 +21,18 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
   Future<List<AppNotification>> _load() async {
     final items = await NotificationsApi.list();
-    // Ekran açılanda bildirişlər oxunmuş sayılır.
+    // Ekran açılanda bütün bildirişlər (server və cihaz) oxunmuş sayılır.
     await NotificationsApi.markAllRead();
+    await AppEvents.markAllRead();
     return items;
+  }
+
+  @override
+  void dispose() {
+    // Ekrandan çıxanda oxunmamış bildiriş qalmasın.
+    NotificationsApi.markAllRead();
+    AppEvents.markAllRead();
+    super.dispose();
   }
 
   void _reload() => setState(() => _future = _load());

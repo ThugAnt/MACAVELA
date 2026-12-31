@@ -29,6 +29,7 @@ class _BusinessShellState extends State<BusinessShell> {
       SettingsScreen(
         isBusinessOwner: true,
         ownerName: widget.me.fullName,
+        canDeleteAccount: true,
       ),
     ];
 

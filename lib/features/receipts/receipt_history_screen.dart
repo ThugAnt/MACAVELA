@@ -5,6 +5,7 @@ import '../../core/app_theme.dart';
 import '../../core/ui_kit.dart';
 import '../../models/receipt_request.dart';
 import '../../models/sb_models.dart';
+import 'receipt_slip.dart';
 
 /// Cavablandırılmış çek sorğuları tarixçəsi: axtarış, təkliflər və
 /// qısa yollar (təsdiqlənmiş / rədd edilmiş).
@@ -215,6 +216,11 @@ class _ReceiptHistoryScreenState extends State<ReceiptHistoryScreen> {
                     itemBuilder: (context, i) => ReceiptHistoryTile(
                       request: filtered[i],
                       showGuideName: widget.showGuideName,
+                      onTap: () => openReceiptRequestDetail(
+                        context,
+                        filtered[i],
+                        showGuideName: widget.showGuideName,
+                      ),
                     ),
                   ),
           ),
@@ -224,6 +230,22 @@ class _ReceiptHistoryScreenState extends State<ReceiptHistoryScreen> {
   }
 }
 
+/// Çek sorğusunun geniş məlumat ekranını açır.
+Future<void> openReceiptRequestDetail(
+  BuildContext context,
+  ReceiptRequest request, {
+  bool showGuideName = true,
+}) {
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ReceiptRequestDetailScreen(
+        request: request,
+        showGuideName: showGuideName,
+      ),
+    ),
+  );
+}
+
 /// Tarixçədə bir çek sorğusu kartı (kiçik və tam görünüş).
 class ReceiptHistoryTile extends StatelessWidget {
   const ReceiptHistoryTile({
@@ -231,11 +253,13 @@ class ReceiptHistoryTile extends StatelessWidget {
     required this.request,
     this.showGuideName = true,
     this.compact = false,
+    this.onTap,
   });
 
   final ReceiptRequest request;
   final bool showGuideName;
   final bool compact;
+  final VoidCallback? onTap;
 
   Color _statusColor() {
     switch (request.status) {
@@ -273,6 +297,7 @@ class ReceiptHistoryTile extends StatelessWidget {
       radius: compact ? 14 : LuxuryRadii.lg,
       shadow: !compact,
       blur: compact ? 8 : 16,
+      onTap: onTap,
       child: ListTile(
         dense: compact,
         visualDensity: compact ? VisualDensity.compact : null,
@@ -305,6 +330,83 @@ class ReceiptHistoryTile extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Çek sorğusunun geniş görünüşü: çekin şəkillə məlumatları.
+class ReceiptRequestDetailScreen extends StatelessWidget {
+  const ReceiptRequestDetailScreen({
+    super.key,
+    required this.request,
+    this.showGuideName = true,
+  });
+
+  final ReceiptRequest request;
+  final bool showGuideName;
+
+  Color _statusColor() {
+    switch (request.status) {
+      case 'approved':
+      case 'completed':
+        return LuxuryColors.success;
+      case 'paid':
+        return LuxuryColors.info;
+      case 'rejected':
+      case 'overdue':
+        return LuxuryColors.danger;
+      default:
+        return LuxuryColors.warning;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final r = request;
+    return Scaffold(
+      appBar: AppBar(title: Text(context.tr('receipt.title'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 28),
+        children: [
+          ReceiptSlip(
+            businessName: r.businessName,
+            fiscalId: r.fiscalId,
+            amount: r.amount,
+            guideName: r.guideName,
+            guidePhone: r.guidePhone,
+            createdAt: r.createdAt,
+            imageUrl: r.imageUrl,
+            statusLabel: r.statusLabel,
+            statusColor: _statusColor(),
+            note: r.note,
+            footer: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (r.isRejected && r.rejectReason.isNotEmpty)
+                  Text(
+                    context.tr('requests.reason', {'reason': r.rejectReason}),
+                    style: TextStyle(color: scheme.error),
+                  ),
+                if (r.dueAt != null && !r.isCompleted)
+                  Text(
+                    context.tr('requests.dueDate',
+                        {'date': dateText(r.dueAt)}),
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                if (r.isOverdue)
+                  Text(
+                    context.tr('requests.overdue'),
+                    style: TextStyle(
+                      color: scheme.error,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

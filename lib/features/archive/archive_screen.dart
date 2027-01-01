@@ -510,6 +510,11 @@ class _ArchiveScreenState extends State<ArchiveScreen> {
                                       request: r,
                                       showGuideName: false,
                                       compact: true,
+                                      onTap: () => openReceiptRequestDetail(
+                                        context,
+                                        r,
+                                        showGuideName: false,
+                                      ),
                                     ),
                                   ),
                             ],

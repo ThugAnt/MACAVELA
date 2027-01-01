@@ -359,6 +359,11 @@ class _BusinessScreenState extends State<BusinessScreen> {
                                           request: r,
                                           showGuideName: true,
                                           compact: true,
+                                          onTap: () =>
+                                              openReceiptRequestDetail(
+                                            context,
+                                            r,
+                                          ),
                                         ),
                                     ],
                                   ),

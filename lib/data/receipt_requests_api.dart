@@ -105,6 +105,14 @@ class ReceiptRequestsApi {
   static Future<void> approve(String id) =>
       _db.rpc('receipt_request_approve', params: {'p_id': id});
 
+  /// Sahib: pul köçürməsini tamamlayır. Yalnız sorğunu göndərən
+  /// bələdçi hesabına köçürülə bilər. Köçürmə tamamlanmasa çek
+  /// təsdiqlənmir və sorğularda qalır.
+  static Future<void> transfer(String id) async {
+    await approve(id);
+    await markPaid(id);
+  }
+
   static Future<void> reject(String id, String reason) =>
       _db.rpc('receipt_request_reject', params: {
         'p_id': id,

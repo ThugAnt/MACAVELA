@@ -71,6 +71,13 @@ class _MacavelaAppState extends State<MacavelaApp> {
           theme: AppTheme.light(),
           darkTheme: AppTheme.dark(),
           themeMode: mode,
+          builder: (context, child) => ColoredBox(
+            color: AppPalette.of(context).background,
+            child: SafeArea(
+              top: false,
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
           themeAnimationDuration: const Duration(milliseconds: 280),
           themeAnimationCurve: Curves.easeOutCubic,
           home: const HomeGate(),

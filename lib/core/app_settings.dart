@@ -34,7 +34,7 @@ class AppSettings {
   final ValueNotifier<AppLanguage> language =
       ValueNotifier<AppLanguage>(AppLanguage.az);
   final ValueNotifier<ThemeMode> themeMode =
-      ValueNotifier<ThemeMode>(ThemeMode.system);
+      ValueNotifier<ThemeMode>(ThemeMode.light);
   final ValueNotifier<bool> notifications = ValueNotifier<bool>(true);
 
   /// Saxlanmış seçimləri oxuyur. `Prefs.init()`-dan sonra çağırılmalıdır.
@@ -44,10 +44,8 @@ class AppSettings {
       if (value.name == languageCode) language.value = value;
     }
     final storedTheme = Prefs.getString(_themeKey);
-    themeMode.value = ThemeMode.values.firstWhere(
-      (m) => m.name == storedTheme,
-      orElse: () => ThemeMode.system,
-    );
+    // Açılışda standart ağ (açıq) rejim; qaranlıq yalnız seçildikdə açılır.
+    themeMode.value = storedTheme == 'dark' ? ThemeMode.dark : ThemeMode.light;
     notifications.value = Prefs.getBool(_notificationsKey, fallback: true);
   }
 
@@ -874,11 +872,39 @@ class AppStrings {
     },
     'terms.body': {
       AppLanguage.az:
-          'MACAVELA tətbiqi bələdçilərə tərəfdaş mağazalardan qazandıqları komissiyanı izləmək imkanı verir.\n\n1. Tətbiqdə göstərilən balans və çek məlumatları məlumat xarakteri daşıyır; rəsmi hesablaşma serverdə aparılır.\n\n2. Bələdçi hesabı yalnız administrator təsdiqindən sonra aktivləşir. Şəxsi məlumatların qorunması və düzgün istifadəsi istifadəçinin öhdəliyidir.\n\n3. Turistin ödəniş kartı barədə yalnız son 8 rəqəm göstərilir; tam kart məlumatları saxlanılmır.\n\n4. Tətbiqdən istifadə etməklə siz ödəniş, komissiya və məxfilik qaydaları ilə razılaşırsınız.',
+          'MACAVELA — bələdçilər, mağaza sahibləri və adminlər üçün tətbiqdir. Tətbiqdən istifadə etməklə aşağıdakı şərtləri qəbul edirsiniz.\n\n1. Hesablar. Qeydiyyat zamanı ad, soyad, telefon və e-poçt göstərilir. Bələdçi və mağaza sahibi hesabları yalnız administrator təsdiqindən sonra aktivləşir. Giriş məlumatlarının təhlükəsizliyi və məlumatların düzgünlüyü istifadəçinin öhdəliyidir.\n\n2. Bələdçi hesabı. Bələdçi xəritədə tərəfdaş mağazaları görür, QR kod və ya kamera ilə çek sorğusu göndərir, komissiya balansını izləyir və nağdlaşdırma sorğusu yarada bilər. Tətbiqdə göstərilən balans və çek məlumatları məlumat xarakteri daşıyır; rəsmi hesablaşma serverdə aparılır.\n\n3. Mağaza sahibi hesabı. Mağaza sahibi öz mağazasını və məhsullarını idarə edir, bələdçilərin çek sorğularını təsdiqləyir və ya rədd edir, ödənişi qeyd edir. Hər hesaba standart olaraq 1 mağaza verilir; əlavə mağaza yalnız administrator icazəsi ilə yaradılır.\n\n4. Komissiya və ödənişlər. Komissiya qaydaları administrator tərəfindən müəyyən edilir və yalnız təsdiqlənmiş əməliyyatlara tətbiq olunur. Turistin ödəniş kartı barədə yalnız son 8 rəqəm göstərilir; tam kart məlumatları saxlanılmır.\n\n5. Hesabın məhdudlaşdırılması. Qaydalar pozulduqda administrator hesabı məhdudlaşdıra, dondurun və ya silə bilər. İstifadəçi öz hesabını istənilən vaxt Ayarlar → Hesabımı sil vasitəsi ilə silə bilər.\n\n6. Məxfilik. Məlumatların toplanması, istifadəsi və qorunması Gizlilik siyasəti ilə tənzimlənir.\n\n7. Dəyişikliklər. Tətbiq yenilənə və funksiyalar dəyişə bilər. Şərtlərin yeni versiyası tətbiqdə yayımlanır; sonrakı istifadə yeni şərtlərin qəbulu sayılır.\n\n8. Tətbiq 18 yaşdan kiçik şəxslər üçün nəzərdə tutulmayıb. Sual və müraciətlər üçün: admin@macavela.az.',
       AppLanguage.en:
-          'The MACAVELA app lets guides track the commission they earn from partner stores.\n\n1. The balance and receipt data shown in the app are informational; official settlements are handled on the server.\n\n2. A guide account is activated only after administrator approval. Protecting and correctly using personal data is the user’s responsibility.\n\n3. Only the last 8 digits of the tourist’s payment card are shown; full card details are not stored.\n\n4. By using the app you agree to the payment, commission and privacy rules.',
+          'MACAVELA is an app for guides, store owners and administrators. By using the app you accept the following terms.\n\n1. Accounts. Registration requires a first name, surname, phone and email. Guide and store owner accounts become active only after administrator approval. Keeping login details safe and providing correct information is the user’s responsibility.\n\n2. Guide account. A guide can see partner stores on the map, send receipt requests by QR code or camera, track the commission balance and create cash out requests. Balance and receipt data in the app are informational; official settlements are handled on the server.\n\n3. Store owner account. A store owner manages their store and products, approves or rejects guide receipt requests and marks payments. Each account gets 1 store by default; an additional store can be created only with administrator permission.\n\n4. Commission and payments. Commission rules are set by the administrator and apply only to approved transactions. Only the last 8 digits of the tourist’s payment card are shown; full card details are not stored.\n\n5. Account restrictions. If the rules are violated, the administrator may restrict, freeze or delete the account. A user can delete their account at any time in Settings → Delete my account.\n\n6. Privacy. Collection, use and protection of data are governed by the Privacy policy.\n\n7. Changes. The app may be updated and features may change. A new version of the terms is published in the app; continued use means acceptance of the new terms.\n\n8. The app is not intended for users under 18. For questions and requests: admin@macavela.az.',
       AppLanguage.ru:
-          'Приложение MACAVELA позволяет гидам отслеживать комиссию, полученную от партнёрских магазинов.\n\n1. Баланс и данные чеков в приложении носят информационный характер; официальные расчёты выполняются на сервере.\n\n2. Аккаунт гида активируется только после одобрения администратором. Защита и правильное использование личных данных — обязанность пользователя.\n\n3. Показываются только последние 8 цифр платёжной карты туриста; полные данные карты не хранятся.\n\n4. Используя приложение, вы соглашаетесь с правилами оплаты, комиссии и конфиденциальности.',
+          'MACAVELA — приложение для гидов, владельцев магазинов и администраторов. Используя приложение, вы принимаете следующие условия.\n\n1. Аккаунты. При регистрации указываются имя, фамилия, телефон и эл. почта. Аккаунты гида и владельца магазина активируются только после одобрения администратором. Безопасность данных для входа и корректность информации — обязанность пользователя.\n\n2. Аккаунт гида. Гид видит партнёрские магазины на карте, отправляет запросы чеков по QR-коду или через камеру, отслеживает баланс комиссии и может запросить вывод средств. Баланс и данные чеков в приложении носят информационный характер; официальные расчёты выполняются на сервере.\n\n3. Аккаунт владельца магазина. Владелец управляет своим магазином и товарами, подтверждает или отклоняет запросы чеков от гидов и отмечает оплату. По умолчанию каждому аккаунту доступен 1 магазин; дополнительный магазин создаётся только с разрешения администратора.\n\n4. Комиссия и платежи. Правила комиссии устанавливает администратор; они применяются только к подтверждённым операциям. Показываются только последние 8 цифр платёжной карты туриста; полные данные карты не хранятся.\n\n5. Ограничения аккаунта. При нарушении правил администратор может ограничить, заморозить или удалить аккаунт. Пользователь может удалить аккаунт в любое время в Настройки → Удалить мой аккаунт.\n\n6. Конфиденциальность. Сбор, использование и защита данных регулируются Политикой конфиденциальности.\n\n7. Изменения. Приложение может обновляться, функции могут меняться. Новая версия условий публикуется в приложении; дальнейшее использование означает принятие новых условий.\n\n8. Приложение не предназначено для лиц младше 18 лет. Вопросы и обращения: admin@macavela.az.',
+    },
+    'terms.privacyHeading': {
+      AppLanguage.az: 'Gizlilik siyasəti',
+      AppLanguage.en: 'Privacy policy',
+      AppLanguage.ru: 'Политика конфиденциальности',
+    },
+    'terms.legalHeading': {
+      AppLanguage.az: 'Hüquqi sənədlər',
+      AppLanguage.en: 'Legal documents',
+      AppLanguage.ru: 'Правовые документы',
+    },
+    'terms.deleteAccountLink': {
+      AppLanguage.az: 'Hesabın silinməsi',
+      AppLanguage.en: 'Account deletion',
+      AppLanguage.ru: 'Удаление аккаунта',
+    },
+    'terms.linkFailed': {
+      AppLanguage.az: 'Linki açmaq alınmadı.',
+      AppLanguage.en: 'Could not open the link.',
+      AppLanguage.ru: 'Не удалось открыть ссылку.',
+    },
+    'terms.privacyBody': {
+      AppLanguage.az:
+          'MACAVELA bələdçilərə tərəfdaş mağazalardan qazandıqları komissiyanı izləməyə, mağaza sahiblərinə isə çekləri təsdiqləməyə imkan verir. Məlumatların idarə edicisi MACAVELA komandasıdır. Əlaqə: admin@macavela.az.\n\n1. Topladığımız məlumatlar: hesab məlumatları (ad, e-poçt, telefon, rol, qorunan parol), profil məlumatları (şəkil, bələdçi kodu, müddət), əməliyyat məlumatları (çeklər, məbləğlər, mağaza adı, turistin adı və kartın yalnız son 8 rəqəmi), yalnız xəritə üçün cihazın yeri (tarixçə saxlanılmır), QR və şəkil üçün kamera, push bildirişi üçün cihaz tokeni. Tam kart məlumatları saxlanılmır.\n\n2. İstifadə: məlumatlar yalnız hesabı idarə etmək, komissiyanı hesablamaq və göstərmək, çekləri təsdiqləmək, bildiriş göndərmək və təhlükəsizliyi təmin etmək üçün istifadə olunur. Məlumatlar satılmır və reklam üçün üçüncü tərəflərə verilmir.\n\n3. Xidmət təminatçıları: Supabase (hesab, baza, fayl saxlama) və Google Firebase Cloud Messaging (push bildirişləri).\n\n4. Saxlama və təhlükəsizlik: hesab məlumatları hesab silinənə qədər saxlanılır. Bağlantılar HTTPS ilə şifrələnir, sessiya cihazın təhlükəsiz yaddaşında saxlanılır.\n\n5. Hüquqlarınız: hesabı istənilən vaxt Ayarlar → Hesabımı sil vasitəsi ilə silə bilərsiniz və ya admin@macavela.az ünvanına yaza bilərsiniz.\n\n6. Tətbiq 18 yaşdan kiçik şəxslər üçün nəzərdə tutulmayıb. Siyasət yenilənə bilər; yeni versiya tarixlə birlikdə yayımlanır.',
+      AppLanguage.en:
+          'MACAVELA helps guides track commissions from partner stores and helps store owners approve receipts. Data controller: MACAVELA team. Contact: admin@macavela.az.\n\n1. Data we collect: account data (name, email, phone, role, protected password), profile data (avatar, guide code, validity), transaction data (receipts, amounts, store name, tourist name and only the last 8 card digits), device location only to show the map (no location history), camera only for QR and photos, device token for push notifications. Full card data is never stored.\n\n2. Use: to operate the account, calculate and show commissions, approve receipts, send notifications and keep the service secure. We do not sell data or share it for advertising.\n\n3. Processors: Supabase (accounts, database, file storage) and Google Firebase Cloud Messaging (push notifications).\n\n4. Retention and security: account data is kept until the account is deleted. Data is sent over HTTPS and sessions are stored in secure device storage.\n\n5. Your rights: you can delete your account at any time in Settings → Delete my account or email admin@macavela.az.\n\n6. The app is not intended for users under 18. The policy may be updated; a new version is published with its date.',
+      AppLanguage.ru:
+          'MACAVELA помогает гидам отслеживать комиссию от партнёрских магазинов, а владельцам магазинов — подтверждать чеки. Контролёр данных: команда MACAVELA. Контакт: admin@macavela.az.\n\n1. Какие данные мы собираем: данные аккаунта (имя, эл. почта, телефон, роль, защищённый пароль), данные профиля (фото, код гида, срок действия), данные операций (чеки, суммы, название магазина, имя туриста и только последние 8 цифр карты), местоположение устройства только для карты (история не хранится), камера только для QR и фото, токен устройства для push-уведомлений. Полные данные карты не хранятся.\n\n2. Использование: данные нужны только для работы аккаунта, расчёта и показа комиссии, подтверждения чеков, отправки уведомлений и безопасности. Данные не продаются и не передаются для рекламы.\n\n3. Поставщики услуг: Supabase (аккаунты, база, файлы) и Google Firebase Cloud Messaging (push-уведомления).\n\n4. Хранение и безопасность: данные аккаунта хранятся до его удаления. Соединения защищены HTTPS, сессия хранится в защищённой памяти устройства.\n\n5. Ваши права: аккаунт можно удалить в любое время в Настройки → Удалить мой аккаунт или написать на admin@macavela.az.\n\n6. Приложение не предназначено для лиц младше 18 лет. Политика может обновляться; новая версия публикуется с датой.',
     },
 
     // Nağdlaşdırma
@@ -1531,6 +1557,9 @@ class AppStrings {
     'admin.reasonEmpty': {AppLanguage.az: 'Səbəbi yazın.', AppLanguage.en: 'Enter a reason.', AppLanguage.ru: 'Напишите причину.'},
     'admin.reasonRequired': {AppLanguage.az: 'Səbəb (məcburidir)', AppLanguage.en: 'Reason (required)', AppLanguage.ru: 'Причина (обязательно)'},
     'admin.receiptApproved': {AppLanguage.az: 'Çek təsdiqləndi.', AppLanguage.en: 'The receipt was approved.', AppLanguage.ru: 'Чек одобрен.'},
+    'admin.receiptHistory': {AppLanguage.az: 'Tarixçə', AppLanguage.en: 'History', AppLanguage.ru: 'История'},
+    'admin.receiptHistoryTitle': {AppLanguage.az: 'Çek sorğuları tarixçəsi', AppLanguage.en: 'Receipt request history', AppLanguage.ru: 'История запросов чеков'},
+    'admin.noReceiptHistory': {AppLanguage.az: 'Keçmiş çek sorğusu yoxdur.', AppLanguage.en: 'No past receipt requests.', AppLanguage.ru: 'Прошлых запросов чеков нет.'},
     'admin.receiptRejected': {AppLanguage.az: 'Çek rədd edildi.', AppLanguage.en: 'The receipt was rejected.', AppLanguage.ru: 'Чек отклонён.'},
     'admin.receiptRequests': {AppLanguage.az: 'Çek sorğuları', AppLanguage.en: 'Receipt requests', AppLanguage.ru: 'Запросы чеков'},
     'admin.regRole': {AppLanguage.az: 'Qeydiyyat: {role}', AppLanguage.en: 'Registered as: {role}', AppLanguage.ru: 'Регистрация: {role}'},
@@ -1541,10 +1570,10 @@ class AppStrings {
     'admin.replySent': {AppLanguage.az: 'Cavab göndərildi.', AppLanguage.en: 'The reply was sent.', AppLanguage.ru: 'Ответ отправлен.'},
     'admin.sessionRequired': {AppLanguage.az: 'Admin sessiyası tələb olunur.', AppLanguage.en: 'An admin session is required.', AppLanguage.ru: 'Требуется сессия администратора.'},
     'admin.storeApproved': {AppLanguage.az: 'Mağaza icazəsi verildi.', AppLanguage.en: 'Store permission was granted.', AppLanguage.ru: 'Разрешение на магазин выдано.'},
-    'admin.storeMessage': {AppLanguage.az: '"{name}" ikinci mağaza yaratmaq istəyir.', AppLanguage.en: '"{name}" wants to create a second store.', AppLanguage.ru: '«{name}» хочет создать второй магазин.'},
+    'admin.storeMessage': {AppLanguage.az: '"{name}" əlavə mağaza yaratmaq istəyir.', AppLanguage.en: '"{name}" wants to create an additional store.', AppLanguage.ru: '«{name}» хочет создать дополнительный магазин.'},
     'admin.storeRejected': {AppLanguage.az: 'Mağaza sorğusu rədd edildi.', AppLanguage.en: 'The store request was rejected.', AppLanguage.ru: 'Запрос магазина отклонён.'},
     'admin.storeRequests': {AppLanguage.az: 'Mağaza sorğuları', AppLanguage.en: 'Store requests', AppLanguage.ru: 'Запросы магазинов'},
-    'admin.storeRequestsHint': {AppLanguage.az: 'Mağaza sahibləri ikinci mağaza üçün icazə istəyir. Təsdiqdən sonra bir mağaza yaratmaq hüququ açılır.', AppLanguage.en: 'Store owners ask for permission for a second store. After approval, the right to create one store opens.', AppLanguage.ru: 'Владельцы магазинов просят разрешение на второй магазин. После одобрения открывается право создать один магазин.'},
+    'admin.storeRequestsHint': {AppLanguage.az: 'Mağaza sahibləri əlavə mağaza üçün icazə istəyir. Təsdiqdən sonra bir mağaza yaratmaq hüququ açılır.', AppLanguage.en: 'Store owners ask for permission for an additional store. After approval, the right to create one store opens.', AppLanguage.ru: 'Владельцы магазинов просят разрешение на дополнительный магазин. После одобрения открывается право создать один магазин.'},
     'admin.storeRequestsLoginNeeded': {AppLanguage.az: 'Mağaza sorğularını görmək üçün server admin girişi tələb olunur (Supabase).', AppLanguage.en: 'Server admin sign-in is required to see store requests (Supabase).', AppLanguage.ru: 'Для просмотра запросов магазинов нужен вход администратора сервера (Supabase).'},
     'api.badCredentials': {AppLanguage.az: 'İstifadəçi adı və ya parol yanlışdır.', AppLanguage.en: 'Wrong username or password.', AppLanguage.ru: 'Неверное имя пользователя или пароль.'},
     'api.badResponse': {AppLanguage.az: 'Serverdən gözlənilməz cavab gəldi.', AppLanguage.en: 'The server returned an unexpected response.', AppLanguage.ru: 'Сервер вернул неожиданный ответ.'},
@@ -1577,6 +1606,13 @@ class AppStrings {
     'auth.registerTitle': {AppLanguage.az: 'Yeni hesab yaradın', AppLanguage.en: 'Create a new account', AppLanguage.ru: 'Создайте новый аккаунт'},
     'auth.businessNote': {AppLanguage.az: 'Mağaza sahibi hesabı admin təsdiqindən sonra açılır.', AppLanguage.en: 'A store owner account opens after admin approval.', AppLanguage.ru: 'Аккаунт владельца магазина открывается после одобрения администратора.'},
     'auth.checkEmail': {AppLanguage.az: 'Qeydiyyat alındı. E-poçtunuza gələn təsdiq linkinə basın, sonra daxil olun.', AppLanguage.en: 'Registration received. Click the confirmation link in your email, then sign in.', AppLanguage.ru: 'Регистрация получена. Нажмите ссылку подтверждения в письме, затем войдите.'},
+    'auth.firstName': {AppLanguage.az: 'Ad', AppLanguage.en: 'First name', AppLanguage.ru: 'Имя'},
+    'auth.lastName': {AppLanguage.az: 'Soyad', AppLanguage.en: 'Surname', AppLanguage.ru: 'Фамилия'},
+    'auth.firstNameRequired': {AppLanguage.az: 'Adınızı yazın', AppLanguage.en: 'Enter your first name', AppLanguage.ru: 'Введите имя'},
+    'auth.lastNameRequired': {AppLanguage.az: 'Soyadınızı yazın', AppLanguage.en: 'Enter your surname', AppLanguage.ru: 'Введите фамилию'},
+    'auth.privacyAccept': {AppLanguage.az: 'Gizlilik siyasətini oxudum və qəbul edirəm', AppLanguage.en: 'I have read and accept the Privacy policy', AppLanguage.ru: 'Я прочитал(а) и принимаю Политику конфиденциальности'},
+    'auth.privacyLink': {AppLanguage.az: 'Gizlilik siyasəti', AppLanguage.en: 'Privacy policy', AppLanguage.ru: 'Политика конфиденциальности'},
+    'auth.privacyRequired': {AppLanguage.az: 'Qeydiyyat üçün gizlilik siyasətini qəbul edin.', AppLanguage.en: 'Accept the Privacy policy to register.', AppLanguage.ru: 'Для регистрации примите Политику конфиденциальности.'},
     'auth.fullName': {AppLanguage.az: 'Ad, soyad', AppLanguage.en: 'Full name', AppLanguage.ru: 'Имя, фамилия'},
     'auth.invalidEmail': {AppLanguage.az: 'Düzgün e-poçt yazın', AppLanguage.en: 'Enter a valid email', AppLanguage.ru: 'Введите правильный адрес почты'},
     'auth.nameRequired': {AppLanguage.az: 'Adınızı yazın', AppLanguage.en: 'Enter your name', AppLanguage.ru: 'Введите имя'},
@@ -1603,7 +1639,7 @@ class AppStrings {
     'biz.receiptApproved': {AppLanguage.az: 'Çek təsdiqləndi. Ödənişi gün sonuna qədər edin.', AppLanguage.en: 'The receipt was approved. Make the payment by the end of the day.', AppLanguage.ru: 'Чек одобрен. Оплатите до конца дня.'},
     'biz.receiptRef': {AppLanguage.az: 'Qəbz: {ref}', AppLanguage.en: 'Receipt: {ref}', AppLanguage.ru: 'Чек: {ref}'},
     'biz.receiptRequests': {AppLanguage.az: 'Çek sorğuları ({count})', AppLanguage.en: 'Receipt requests ({count})', AppLanguage.ru: 'Запросы чеков ({count})'},
-    'biz.secondStoreAsk': {AppLanguage.az: 'İkinci mağaza üçün ayarlardan adminə müraciət et', AppLanguage.en: 'Ask the admin for a second store in Settings', AppLanguage.ru: 'Запросите у администратора второй магазин в настройках'},
+    'biz.secondStoreAsk': {AppLanguage.az: 'Əlavə mağaza üçün ayarlardan adminə müraciət et', AppLanguage.en: 'Ask the admin for an additional store in Settings', AppLanguage.ru: 'Запросите у администратора дополнительный магазин в настройках'},
     'biz.storeDeleted': {AppLanguage.az: 'Mağaza silindi.', AppLanguage.en: 'The store was deleted.', AppLanguage.ru: 'Магазин удалён.'},
     'biz.txnApproved': {AppLanguage.az: 'Əməliyyat təsdiqləndi.', AppLanguage.en: 'The transaction was approved.', AppLanguage.ru: 'Операция подтверждена.'},
     'biz.txnRejected': {AppLanguage.az: 'Əməliyyat rədd edildi.', AppLanguage.en: 'The transaction was rejected.', AppLanguage.ru: 'Операция отклонена.'},
@@ -1729,13 +1765,13 @@ class AppStrings {
     'settings.pinSizeSame': {AppLanguage.az: 'Mağaza stikerləri xəritənin öz ikonları ilə eynidir.', AppLanguage.en: 'Store stickers are the same size as the map’s own icons.', AppLanguage.ru: 'Стикеры магазинов такого же размера, как собственные иконки карты.'},
     'settings.pinSizeSmaller': {AppLanguage.az: 'Mağaza stikerləri xəritənin öz ikonlarından {amount}% kiçikdir.', AppLanguage.en: 'Store stickers are {amount}% smaller than the map’s own icons.', AppLanguage.ru: 'Стикеры магазинов на {amount}% меньше собственных иконок карты.'},
     'settings.requestSent': {AppLanguage.az: 'Sorğu adminə göndərildi.', AppLanguage.en: 'The request was sent to the admin.', AppLanguage.ru: 'Запрос отправлен администратору.'},
-    'settings.storeAllowed': {AppLanguage.az: 'İkinci mağaza üçün icazəniz var. Mağaza panelindən yeni mağaza əlavə edin.', AppLanguage.en: 'You have permission for a second store. Add a new store from the store panel.', AppLanguage.ru: 'У вас есть разрешение на второй магазин. Добавьте новый магазин в панели магазина.'},
-    'settings.storeAsk': {AppLanguage.az: 'İkinci mağaza üçün adminə müraciət et', AppLanguage.en: 'Ask the admin for a second store', AppLanguage.ru: 'Запросить у администратора второй магазин'},
+    'settings.storeAllowed': {AppLanguage.az: 'Əlavə mağaza üçün icazəniz var. Mağaza panelindən yeni mağaza əlavə edin.', AppLanguage.en: 'You have permission for an additional store. Add a new store from the store panel.', AppLanguage.ru: 'У вас есть разрешение на дополнительный магазин. Добавьте новый магазин в панели магазина.'},
+    'settings.storeAsk': {AppLanguage.az: 'Əlavə mağaza üçün adminə müraciət et', AppLanguage.en: 'Ask the admin for an additional store', AppLanguage.ru: 'Запросить у администратора дополнительный магазин'},
     'settings.storeCount': {AppLanguage.az: 'Mağazalarınız: {count}. İcazə verilən mağaza sayı: {slots}.', AppLanguage.en: 'Your stores: {count}. Allowed stores: {slots}.', AppLanguage.ru: 'Ваши магазины: {count}. Разрешено магазинов: {slots}.'},
     'settings.storeFirst': {AppLanguage.az: 'Əvvəlcə ilk mağazanızı yaradın.', AppLanguage.en: 'Create your first store first.', AppLanguage.ru: 'Сначала создайте первый магазин.'},
     'settings.storePending': {AppLanguage.az: 'Sorğunuz admin tərəfindən yoxlanılır.', AppLanguage.en: 'Your request is being reviewed by the admin.', AppLanguage.ru: 'Ваш запрос проверяется администратором.'},
     'settings.storePermission': {AppLanguage.az: 'Mağaza icazəsi', AppLanguage.en: 'Store permission', AppLanguage.ru: 'Разрешение на магазин'},
-    'settings.storeRule': {AppLanguage.az: 'Hər mağaza sahibi 1 mağaza yarada bilər. İkinci mağaza üçün adminə müraciət edin.', AppLanguage.en: 'Each store owner can create 1 store. Ask the admin for a second store.', AppLanguage.ru: 'Каждый владелец может создать 1 магазин. Для второго магазина обратитесь к администратору.'},
+    'settings.storeRule': {AppLanguage.az: 'Hər mağaza sahibi 1 mağaza yarada bilər. Əlavə mağaza üçün adminə müraciət edin.', AppLanguage.en: 'Each store owner can create 1 store. Ask the admin for an additional store.', AppLanguage.ru: 'Каждый владелец может создать 1 магазин. Для дополнительного магазина обратитесь к администратору.'},
     'sheet.commissionNotSet': {AppLanguage.az: 'Komissiya təyin olunmayıb', AppLanguage.en: 'Commission not set', AppLanguage.ru: 'Комиссия не назначена'},
     'sheet.commissionPercent': {AppLanguage.az: 'Komissiya: {value}%', AppLanguage.en: 'Commission: {value}%', AppLanguage.ru: 'Комиссия: {value}%'},
     'sheet.commissionValue': {AppLanguage.az: 'Komissiya: {value} AZN', AppLanguage.en: 'Commission: {value} AZN', AppLanguage.ru: 'Комиссия: {value} AZN'},
@@ -1792,5 +1828,21 @@ class AppStrings {
     'biz.noOwnedStoresHint': {AppLanguage.az: 'Yeni mağaza əlavə etmək üçün Çek bölməsindən istifadə edin.', AppLanguage.en: 'Use the Receipts section to add a new store.', AppLanguage.ru: 'Используйте раздел чеков, чтобы добавить магазин.'},
     'biz.storeType': {AppLanguage.az: 'Növ', AppLanguage.en: 'Type', AppLanguage.ru: 'Тип'},
     'verify.pending': {AppLanguage.az: 'Təsdiq gözləyir', AppLanguage.en: 'Pending approval', AppLanguage.ru: 'Ожидает подтверждения'},
+    'receipts.pendingRequests': {AppLanguage.az: 'Cavab gözləyən çek sorğuları', AppLanguage.en: 'Receipt requests awaiting a reply', AppLanguage.ru: 'Запросы чеков, ожидающие ответа'},
+    'receipts.answeredRequests': {AppLanguage.az: 'Cavalandırılmış çek sorğuları', AppLanguage.en: 'Answered receipt requests', AppLanguage.ru: 'Отвеченные запросы чеков'},
+    'receipts.history': {AppLanguage.az: 'Çek tarixçəsi', AppLanguage.en: 'Receipt history', AppLanguage.ru: 'История чеков'},
+    'receipts.historyTitle': {AppLanguage.az: 'Çek tarixçəsi', AppLanguage.en: 'Receipt history', AppLanguage.ru: 'История чеков'},
+    'receipts.historyEmpty': {AppLanguage.az: 'Keçmiş çek sorğusu yoxdur.', AppLanguage.en: 'No past receipt requests.', AppLanguage.ru: 'Прошлых запросов чеков нет.'},
+    'receipts.quickApproved': {AppLanguage.az: 'Təsdiqlənmiş', AppLanguage.en: 'Approved', AppLanguage.ru: 'Подтверждённые'},
+    'receipts.quickRejected': {AppLanguage.az: 'Rədd edilmiş', AppLanguage.en: 'Rejected', AppLanguage.ru: 'Отклонённые'},
+    'receipts.searchEmpty': {AppLanguage.az: 'Uyğun nəticə yoxdur.', AppLanguage.en: 'No matches.', AppLanguage.ru: 'Нет совпадений.'},
+    'biz.transferTitle': {AppLanguage.az: 'Pul köçürməsi', AppLanguage.en: 'Money transfer', AppLanguage.ru: 'Денежный перевод'},
+    'biz.transferRecipient': {AppLanguage.az: 'Alan hesab (çeki göndərən)', AppLanguage.en: 'Recipient account (receipt sender)', AppLanguage.ru: 'Счёт получателя (отправитель чека)'},
+    'biz.transferAmount': {AppLanguage.az: 'Köçürülən məbləğ', AppLanguage.en: 'Transfer amount', AppLanguage.ru: 'Сумма перевода'},
+    'biz.transferNote': {AppLanguage.az: 'Köçürmə yalnız çeki göndərən hesaba edilir. Köçürməni tamamlamasanız, çek təsdiqlənmir və sorğularda qalır.', AppLanguage.en: 'The transfer goes only to the account that sent the receipt. If you do not complete the transfer, the receipt is not approved and stays in requests.', AppLanguage.ru: 'Перевод выполняется только на счёт, отправивший чек. Если не завершить перевод, чек не будет подтверждён и останется в запросах.'},
+    'biz.transferConfirm': {AppLanguage.az: 'Köçürməni təsdiqlə', AppLanguage.en: 'Confirm the transfer', AppLanguage.ru: 'Подтвердить перевод'},
+    'biz.transferDone': {AppLanguage.az: 'Köçürmə edildi. Çek təsdiqləndi.', AppLanguage.en: 'Transfer done. The receipt was approved.', AppLanguage.ru: 'Перевод выполнен. Чек подтверждён.'},
+    'biz.rejectNote': {AppLanguage.az: 'Qeyd (istəyə bağlı)', AppLanguage.en: 'Note (optional)', AppLanguage.ru: 'Примечание (необязательно)'},
+    'biz.rejectDefault': {AppLanguage.az: 'Rədd edildi', AppLanguage.en: 'Rejected', AppLanguage.ru: 'Отклонено'},
   };
 }

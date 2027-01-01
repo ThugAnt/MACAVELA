@@ -1,13 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import '../../core/api_client.dart';
 import '../../core/app_settings.dart';
-import '../../core/confirm_dialog.dart';
 import '../../core/logout_confirm.dart';
 import '../../core/ui_kit.dart';
 import '../../core/money.dart';
-import '../../core/ui_kit.dart';
 import '../../data/admin_api.dart';
 import '../../data/app_events.dart';
 import '../../data/notifications_api.dart';
@@ -15,8 +12,6 @@ import '../../data/guide_profile.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
 import '../notifications/notifications_screen.dart';
-import 'manage_stores_screen.dart';
-import 'manage_users_screen.dart';
 import 'phone_verify_screen.dart';
 import 'settings_screen.dart';
 
@@ -36,31 +31,6 @@ class ProfileScreen extends StatelessWidget {
 
   Future<void> _signOut(BuildContext context) async {
     await logoutWithConfirm(context);
-  }
-
-  /// İstifadəçi öz hesabını birdəfəlik silir (Google Play tələbi).
-  Future<void> _deleteAccount(BuildContext context) async {
-    final ok = await showConfirmDialog(
-      context,
-      title: 'Hesabı silmək istədiyinizdən əminsiniz?',
-      message:
-          'Hesab və bütün məlumatlar (profil, bələdçi kodu, mağaza '
-          'bağlantıları, bildirişlər) birdəfəlik silinəcək. Bu əməliyyat geri '
-          'qaytarıla bilməz.',
-      cancelLabel: 'Qal',
-      confirmLabel: 'Sil',
-      destructive: true,
-    );
-    if (!ok) return;
-    try {
-      await Api.deleteMyAccount();
-      await ApiClient.instance.logout();
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Api.errorText(e))),
-      );
-    }
   }
 
   /// +1 il uzatma sorğusunu adminə göndərir (müddət avtomatik uzadılmır).
@@ -243,64 +213,13 @@ class ProfileScreen extends StatelessWidget {
                       builder: (_) => SettingsScreen(
                         isBusinessOwner: me.role == 'business',
                         ownerName: me.fullName,
+                        canDeleteAccount: !isAdmin,
                       ),
                     ),
                   );
                 },
               ),
             ),
-            if (isAdmin) ...[
-              const SizedBox(height: 8),
-              _AccountRequestsCard(onRefreshMe: onRefreshMe),
-              const SizedBox(height: 8),
-              const _StoreRequestsCard(),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.people_alt_outlined, color: scheme.primary),
-                  title: const Text(
-                    'İstifadəçiləri idarə et',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Hesabı dondur, hesabı sil, məlumatlara bax',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ManageUsersScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              Card(
-                child: ListTile(
-                  leading:
-                      Icon(Icons.storefront_outlined, color: scheme.primary),
-                  title: const Text(
-                    'Mağazaları idarə et',
-                    style: TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  subtitle: const Text(
-                    'Mağazanı dondur, mağazanı sil, məhsulları redaktə et',
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const ManageStoresScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 8),
-              const _ExtensionRequestsCard(),
-            ],
             const SizedBox(height: 8),
             ListTile(
               leading: const Icon(Icons.info_outline),
@@ -309,18 +228,6 @@ class ProfileScreen extends StatelessWidget {
                 context.tr('profile.version', {'version': '0.1.0'}),
               ),
             ),
-            if (!isAdmin) ...[
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: () => _deleteAccount(context),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                  foregroundColor: const Color(0xFFC92A2A),
-                ),
-                icon: const Icon(Icons.delete_forever_outlined),
-                label: const Text('Hesabımı sil'),
-              ),
-            ],
             const SizedBox(height: 16),
             FilledButton.tonal(
               onPressed: () => _signOut(context),
@@ -885,12 +792,6 @@ class _IdentityCard extends StatelessWidget {
                       labelColor: muted,
                       valueColor: white,
                     ),
-                    _CardLine(
-                      label: context.tr('profile.email'),
-                      value: me.email.isEmpty ? '—' : me.email,
-                      labelColor: muted,
-                      valueColor: white,
-                    ),
                   ],
                 ),
               ),
@@ -909,6 +810,12 @@ class _IdentityCard extends StatelessWidget {
                     size: 16,
                   )
                 : null,
+          ),
+          _CardLine(
+            label: context.tr('profile.email'),
+            value: me.email.isEmpty ? '—' : me.email,
+            labelColor: muted,
+            valueColor: white,
           ),
           const SizedBox(height: 14),
           Container(
@@ -1174,6 +1081,7 @@ class _CardLine extends StatelessWidget {
                 Flexible(
                   child: Text(
                     value,
+                    softWrap: true,
                     style: TextStyle(
                       color: valueColor,
                       fontSize: 12.5,

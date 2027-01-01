@@ -1,13 +1,27 @@
 import 'package:flutter/material.dart';
 
+import '../../core/confirm_dialog.dart';
 import '../../data/admin_api.dart';
 import '../../data/admin_ops_api.dart';
 import '../../data/supabase_api.dart';
 import '../../models/sb_models.dart';
+import '../map/image_picker_field.dart';
 
 /// Admin istifadəçi idarəetməsi: axtarış, filtr, detallar, rol/status.
+///
+/// [lockedRole] və [lockedStatus] verildikdə filtr çipləri gizlənir və
+/// siyahı yalnız həmin rol/statuslu istifadəçiləri göstərir.
 class AdminUsersScreen extends StatefulWidget {
-  const AdminUsersScreen({super.key});
+  const AdminUsersScreen({
+    super.key,
+    this.title = 'İstifadəçilər',
+    this.lockedRole,
+    this.lockedStatus,
+  });
+
+  final String title;
+  final String? lockedRole;
+  final String? lockedStatus;
 
   @override
   State<AdminUsersScreen> createState() => _AdminUsersScreenState();
@@ -16,9 +30,12 @@ class AdminUsersScreen extends StatefulWidget {
 class _AdminUsersScreenState extends State<AdminUsersScreen> {
   late Future<List<ManagedUser>> _future = AdminApi.users();
   final _search = TextEditingController();
-  String _role = '';
-  String _status = '';
+  late String _role = widget.lockedRole ?? '';
+  late String _status = widget.lockedStatus ?? '';
   bool _superAdmin = false;
+
+  bool get _locked =>
+      widget.lockedRole != null || widget.lockedStatus != null;
 
   @override
   void initState() {
@@ -36,11 +53,128 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
 
   void _reload() => setState(() => _future = AdminApi.users());
 
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<void> _toggleStatus(ManagedUser u) async {
+    final active = u.status == 'active';
+    try {
+      await AdminApi.setAccountStatus(u.userId,
+          status: active ? 'disabled' : 'active');
+      _snack(active ? 'Hesab deaktiv edildi.' : 'Hesab aktiv edildi.');
+      _reload();
+    } catch (e) {
+      _snack(Api.errorText(e));
+    }
+  }
+
+  Future<void> _delete(ManagedUser u) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Hesabı sil',
+      message:
+          '${u.displayName} hesabı və şəxsi məlumatları birdəfəlik silinsin? Bu əməliyyat geri qaytarıla bilməz.',
+      cancelLabel: 'Ləğv et',
+      confirmLabel: 'Sil',
+      destructive: true,
+    );
+    if (!ok) return;
+    try {
+      await AdminApi.deleteAccount(u.userId);
+      _snack('Hesab silindi.');
+      _reload();
+    } catch (e) {
+      _snack(Api.errorText(e));
+    }
+  }
+
+  Future<void> _openUser(ManagedUser u) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminUserDetailScreen(
+          user: u,
+          isSuperAdmin: _superAdmin,
+        ),
+      ),
+    );
+    _reload();
+  }
+
+  Future<void> _openManage(ManagedUser u) async {
+    final isSuperTarget = u.role == 'super_admin';
+    final isAdminTarget = u.role == 'admin' || isSuperTarget;
+    final active = u.status == 'active';
+    final canManage = !isAdminTarget || _superAdmin;
+    final canFreeze = canManage && !isSuperTarget;
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'İdarə et · ${u.displayName}',
+                style: Theme.of(ctx)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ),
+            if (canFreeze)
+              ListTile(
+                leading: Icon(active
+                    ? Icons.lock_outline
+                    : Icons.lock_open_outlined),
+                title: Text(active ? 'Hesabı dondur' : 'Hesabı aktiv et'),
+                subtitle: Text(active
+                    ? 'Hesab deaktiv edilir və giriş bağlanır.'
+                    : 'Hesab yenidən aktiv edilir.'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _toggleStatus(u);
+                },
+              ),
+            if (!isAdminTarget)
+              ListTile(
+                leading: Icon(Icons.delete_forever_outlined,
+                    color: Theme.of(ctx).colorScheme.error),
+                title: Text('Hesabı sil',
+                    style: TextStyle(color: Theme.of(ctx).colorScheme.error)),
+                subtitle: const Text('Bütün məlumatlar birdəfəlik silinir.'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _delete(u);
+                },
+              ),
+            if (isSuperTarget)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Text(
+                    'Super Admin hesabı dondurula və silinə bilməz.'),
+              )
+            else if (!canManage && isAdminTarget)
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 4, 16, 16),
+                child: Text(
+                    'Admin hesabını yalnız Super Admin idarə edə bilər.'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('İstifadəçilər'),
+        title: Text(widget.title),
         actions: [
           IconButton(onPressed: _reload, icon: const Icon(Icons.refresh)),
         ],
@@ -60,53 +194,55 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
               ),
             ),
           ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final e in const [
-                  ['', 'Hamısı'],
-                  ['guide', 'Guide'],
-                  ['business', 'Business'],
-                  ['admin', 'Admin'],
-                  ['super_admin', 'Super Admin'],
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(e[1]),
-                      selected: _role == e[0],
-                      onSelected: (_) => setState(() => _role = e[0]),
+          if (!_locked) ...[
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final e in const [
+                    ['', 'Hamısı'],
+                    ['guide', 'Guide'],
+                    ['business', 'Business'],
+                    ['admin', 'Admin'],
+                    ['super_admin', 'Super Admin'],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(e[1]),
+                        selected: _role == e[0],
+                        onSelected: (_) => setState(() => _role = e[0]),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
-          SizedBox(
-            height: 44,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final e in const [
-                  ['', 'Bütün statuslar'],
-                  ['active', 'Aktiv'],
-                  ['disabled', 'Deaktiv'],
-                  ['restricted', 'Məhdud'],
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(e[1]),
-                      selected: _status == e[0],
-                      onSelected: (_) => setState(() => _status = e[0]),
+            SizedBox(
+              height: 44,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                children: [
+                  for (final e in const [
+                    ['', 'Bütün statuslar'],
+                    ['active', 'Aktiv'],
+                    ['disabled', 'Deaktiv'],
+                    ['restricted', 'Məhdud'],
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(e[1]),
+                        selected: _status == e[0],
+                        onSelected: (_) => setState(() => _status = e[0]),
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
-          ),
+          ],
           Expanded(
             child: FutureBuilder<List<ManagedUser>>(
               future: _future,
@@ -143,22 +279,34 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                               : u.displayName[0].toUpperCase()),
                         ),
                         title: Text(u.displayName),
-                        subtitle: Text(
-                          '${u.role} · ${u.statusLabel}'
-                          '${u.email.isEmpty ? '' : ' · ${u.email}'}',
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('${u.role} · ${u.statusLabel}'),
+                            if (u.email.isNotEmpty)
+                              Text(u.email, softWrap: true),
+                          ],
                         ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: () async {
-                          await Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) => AdminUserDetailScreen(
-                                user: u,
-                                isSuperAdmin: _superAdmin,
-                              ),
+                        trailing: PopupMenuButton<String>(
+                          onSelected: (value) {
+                            if (value == 'details') {
+                              _openUser(u);
+                            } else if (value == 'manage') {
+                              _openManage(u);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: 'details',
+                              child: Text('Məlumatlara bax'),
                             ),
-                          );
-                          _reload();
-                        },
+                            PopupMenuItem(
+                              value: 'manage',
+                              child: Text('İdarə et'),
+                            ),
+                          ],
+                        ),
+                        onTap: () => _openUser(u),
                       ),
                     );
                   },
@@ -189,6 +337,7 @@ class AdminUserDetailScreen extends StatefulWidget {
 class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
   late Future<AdminUserDetail> _detail =
       AdminOpsApi.userDetail(widget.user.userId);
+  late String _avatarUrl = widget.user.avatarUrl;
   bool _busy = false;
 
   void _snack(String text) {
@@ -239,6 +388,22 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
     );
   }
 
+  Future<void> _setAvatar(String url) async {
+    setState(() => _busy = true);
+    try {
+      await AdminApi.setUserAvatar(widget.user.userId, url);
+      if (!mounted) return;
+      setState(() => _avatarUrl = url);
+      _snack(url.isEmpty
+          ? 'Profil şəkli silindi.'
+          : 'Profil şəkli yeniləndi.');
+    } catch (e) {
+      _snack(Api.errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _delete() async {
     final ok = await showDialog<bool>(
       context: context,
@@ -282,6 +447,68 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           Card(
             child: Padding(
               padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 30,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    backgroundImage: _avatarUrl.isNotEmpty
+                        ? NetworkImage(_avatarUrl)
+                        : null,
+                    child: _avatarUrl.isNotEmpty
+                        ? null
+                        : Text(
+                            u.displayName.isEmpty
+                                ? '?'
+                                : u.displayName[0].toUpperCase(),
+                            style: const TextStyle(
+                                fontSize: 22, fontWeight: FontWeight.w700),
+                          ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          u.displayName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (u.email.isNotEmpty) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            u.email,
+                            softWrap: true,
+                            style: Theme.of(context).textTheme.bodySmall,
+                          ),
+                        ],
+                        const SizedBox(height: 6),
+                        Text(
+                          '${u.role} · ${u.statusLabel}',
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelMedium
+                              ?.copyWith(
+                                  color:
+                                      Theme.of(context).colorScheme.primary),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -299,32 +526,42 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
             ),
           ),
           const SizedBox(height: 10),
+          if (!isAdminTarget || widget.isSuperAdmin) ...[
+            Text('Profil şəkli',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            ImagePickerField(
+              key: ValueKey('user-avatar-${u.userId}-$_avatarUrl'),
+              label: 'Profil şəkli',
+              initialUrl: _avatarUrl,
+              onChanged: _setAvatar,
+            ),
+            if (_avatarUrl.isNotEmpty)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => _setAvatar(''),
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Şəkli sil'),
+                ),
+              ),
+          ],
+          const SizedBox(height: 10),
           if (_busy) const SizedBox.shrink(),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (!isAdminTarget || widget.isSuperAdmin)
+              if (!isAdminTarget ||
+                  (widget.isSuperAdmin && u.role != 'super_admin'))
                 FilledButton.tonal(
                   onPressed: _busy ? null : _toggleStatus,
                   child: Text(u.status == 'active'
                       ? 'Hesabı deaktiv et'
                       : 'Hesabı aktiv et'),
-                ),
-              if (widget.isSuperAdmin && u.role != 'super_admin')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('super_admin'),
-                  child: const Text('Super Admin et'),
-                ),
-              if (widget.isSuperAdmin && u.role == 'super_admin')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('admin'),
-                  child: const Text('Super Admin səlahiyyətini al'),
-                ),
-              if (widget.isSuperAdmin && u.role == 'guide')
-                FilledButton.tonal(
-                  onPressed: _busy ? null : () => _changeRole('admin'),
-                  child: const Text('Admin et'),
                 ),
               if (widget.isSuperAdmin && u.role == 'admin')
                 FilledButton.tonal(
@@ -359,16 +596,23 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
                           .titleMedium
                           ?.copyWith(fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
-                  Card(
-                    child: Column(
-                      children: [
-                        _row('Qazanılmış komissiya',
-                            '${d.totalEarned.toStringAsFixed(2)} AZN'),
-                        _row('Ödənilmiş çıxarış',
-                            '${d.totalPaidOut.toStringAsFixed(2)} AZN'),
-                        _row('Təsdiqlənmiş əməliyyat', '${d.approvedCount}'),
-                        _row('Gözləyən əməliyyat', '${d.pendingCount}'),
-                      ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: Card(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 6),
+                        child: Column(
+                          children: [
+                            _row('Qazanılmış komissiya',
+                                '${d.totalEarned.toStringAsFixed(2)} AZN'),
+                            _row('Ödənilmiş çıxarış',
+                                '${d.totalPaidOut.toStringAsFixed(2)} AZN'),
+                            _row('Təsdiqlənmiş əməliyyat', '${d.approvedCount}'),
+                            _row('Gözləyən əməliyyat', '${d.pendingCount}'),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   if (d.businesses.isNotEmpty) ...[
@@ -459,13 +703,20 @@ class _AdminUserDetailScreenState extends State<AdminUserDetailScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
+              flex: 3,
               child: Text(label, style: Theme.of(context).textTheme.bodySmall),
             ),
             const SizedBox(width: 10),
-            Expanded(
-              child: Text(value,
-                  textAlign: TextAlign.end,
-                  style: const TextStyle(fontWeight: FontWeight.w600)),
+            Flexible(
+              flex: 2,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(value,
+                    maxLines: 1,
+                    textAlign: TextAlign.end,
+                    style: const TextStyle(fontWeight: FontWeight.w600)),
+              ),
             ),
           ],
         ),

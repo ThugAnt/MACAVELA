@@ -17,6 +17,7 @@ const ADMIN = '00000000-0000-0000-0000-0000000000a1'
 const ADMIN2 = '00000000-0000-0000-0000-0000000000a4'
 const SUPER1 = '00000000-0000-0000-0000-0000000000a5'
 const SUPER2 = '00000000-0000-0000-0000-0000000000a6'
+const NEWBIE = '00000000-0000-0000-0000-0000000000a7'
 const GUIDE_A = '00000000-0000-0000-0000-0000000000a2'
 const GUIDE_B = '00000000-0000-0000-0000-0000000000a3'
 const OWNER_A = '00000000-0000-0000-0000-0000000000b1'
@@ -41,6 +42,8 @@ const migrations = [
   '../migrations/20261227000001_self_delete_account.sql',
   '../migrations/20261228000001_rbac_and_admin_ops.sql',
   '../migrations/20261229000001_commission_ledger_payout_fixes.sql',
+  '../migrations/20261231000001_protect_super_admin.sql',
+  '../migrations/20261231000002_super_admin_only_owner_and_admin_creation.sql',
 ].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n')
 
 const baseSchema = makeBaseSchema({
@@ -120,11 +123,14 @@ try {
   await asPostgres()
   await db.exec(`
     insert into auth.users (id) values
-      ('${ADMIN2}'), ('${SUPER1}'), ('${SUPER2}');
+      ('${ADMIN2}'), ('${SUPER1}'), ('${SUPER2}'), ('${NEWBIE}');
     insert into public.profiles (id, full_name, email, role, status) values
       ('${ADMIN2}', 'Admin 2', 'admin2@example.test', 'admin', 'active'),
-      ('${SUPER1}', 'Super 1', 'super1@example.test', 'super_admin', 'active'),
-      ('${SUPER2}', 'Super 2', 'super2@example.test', 'super_admin', 'active');
+      ('${SUPER1}', 'Super 1', 'admin@macavela.az', 'super_admin', 'active'),
+      ('${SUPER2}', 'Admin 3', 'super2@example.test', 'admin', 'active'),
+      ('${NEWBIE}', 'Newbie', 'newbie@example.test', 'guide', 'active');
+    insert into public.guides (user_id, guide_code, verification) values
+      ('${NEWBIE}', 'MAC-NEWB01', 'pending');
   `)
 
   // ---------------- 1. Adi admin özünü Super Admin edə bilmir ----------------
@@ -208,16 +214,28 @@ try {
   // ---------------- 2. Super Admin səlahiyyətləri ----------------
   await asUser(SUPER1)
   await ok(
-    'Super Admin guide-i admin edir',
+    'Super Admin yeni hesabı admin edir',
     `select public.admin_set_role($1, 'admin')`,
-    [GUIDE_B],
+    [NEWBIE],
   )
-  let r = await db.query(`select role from public.profiles where id = $1`, [GUIDE_B])
+  let r = await db.query(`select role from public.profiles where id = $1`, [NEWBIE])
   check('Rol dəyişikliyi tətbiq olundu', r.rows[0]?.role === 'admin')
   await ok(
     'Super Admin admini guide edir',
     `select public.admin_set_role($1, 'guide')`,
+    [NEWBIE],
+  )
+  await expectFail(
+    'Aktiv (təsdiqlənmiş) hesaba admin verilə bilmir',
+    `select public.admin_set_role($1, 'admin')`,
     [GUIDE_B],
+    /yalnız yeni hesaba/i,
+  )
+  await expectFail(
+    'Super Admin başqasına super_admin verə bilmir (RPC)',
+    `select public.admin_set_role($1, 'super_admin')`,
+    [GUIDE_A],
+    /Super Admin rolu verilə bilməz/i,
   )
   await expectFail(
     'Super Admin öz rolunu dəyişə bilmir',
@@ -232,35 +250,55 @@ try {
     /Öz hesab statusunuzu/i,
   )
 
-  // ---------------- 3. Son Super Admin qoruması ----------------
-  // İki active super admin var (SUPER1, SUPER2). SUPER1 SUPER2-ni deaktiv edir.
-  await asPostgres()
-  await db.exec(`update public.profiles set status = 'active' where id in ('${SUPER1}', '${SUPER2}')`)
+  // ---------------- 3. Super Admin qoruması ----------------
+  // Yalnız bir Super Admin var: admin@macavela.az (SUPER1).
   await asUser(SUPER1)
-  await ok(
-    'İki super admin varkən biri digərini deaktiv edir',
-    `select public.admin_set_user_status($1, 'disabled')`,
-    [SUPER2],
-  )
-  // İndi yalnız SUPER1 aktiv super admindir.
   await expectFail(
-    'Son aktiv super admin deaktiv edilə bilmir',
+    'Super Admin öz hesabını dondurа bilmir (birbaşa update)',
     `update public.profiles set status = 'disabled' where id = $1`,
     [SUPER1],
-    /Son aktiv Super Admin/i,
-  )
-  await expectFail(
-    'Son aktiv super admin restricted edilə bilmir',
-    `update public.profiles set status = 'restricted' where id = $1`,
-    [SUPER1],
-    /Son aktiv Super Admin/i,
+    /Super Admin hesabı dondurula bilməz/i,
   )
   await asPostgres()
   await expectFail(
-    'Son aktiv super admin silinə bilmir (birbaşa)',
+    'Super Admin profili birbaşa dondurula bilmir',
+    `update public.profiles set status = 'disabled' where id = $1`,
+    [SUPER1],
+    /Super Admin hesabı dondurula bilməz/i,
+  )
+  await expectFail(
+    'Super Admin profili birbaşa silinə bilmir',
     `delete from public.profiles where id = $1`,
     [SUPER1],
-    /Son aktiv Super Admin/i,
+    /Super Admin hesabı silinə bilməz/i,
+  )
+  await expectFail(
+    'admin@macavela.az Super Admin rolundan məhrum edilə bilmir',
+    `update public.profiles set role = 'admin' where id = $1`,
+    [SUPER1],
+    /məhrum edilə bilməz/i,
+  )
+  await expectFail(
+    'Başqa e-poçta super_admin verilə bilmir (birbaşa insert)',
+    `insert into public.profiles (id, full_name, email, role, status)
+     values ('00000000-0000-0000-0000-0000000000f1', 'Fake', 'fake@example.test', 'super_admin', 'active')`,
+    [],
+    /yalnız admin@macavela.az/i,
+  )
+  let supers = await db.query(
+    `select count(*)::int n from public.profiles where role = 'super_admin' and status = 'active'`,
+  )
+  check('Yalnız bir Super Admin hesabı var və aktivdir', supers.rows[0]?.n === 1)
+  r = await db.query(
+    `select count(*)::int n from public.profiles where role = 'super_admin' and lower(email) = 'admin@macavela.az'`,
+  )
+  check('Super Admin admin@macavela.az hesabıdır', r.rows[0]?.n === 1)
+  await asUser(SUPER1)
+  await expectFail(
+    'Super Admin öz rolunu birbaşa dəyişə bilmir',
+    `update public.profiles set role = 'admin' where id = $1`,
+    [SUPER1],
+    /məhrum edilə bilməz/i,
   )
   await asUser(ADMIN)
   await expectFail(
@@ -269,13 +307,16 @@ try {
     [SUPER1],
     /Super Admin/i,
   )
-
-  // SUPER2-ni yenidən aktiv edirik: 2 super admin olsun
-  await asPostgres()
-  await db.exec(`update public.profiles set status = 'active' where id = '${SUPER2}'`)
   await asUser(SUPER2)
+  await expectFail(
+    'Başqa admin də Super Admini silə bilmir (RPC)',
+    `select public.admin_delete_account($1)`,
+    [SUPER1],
+    /Super Admin/i,
+  )
+  await asUser(SUPER1)
   await ok(
-    'İkinci super admin digərini silə bilir (iki aktiv varkən)',
+    'Super Admin adi istifadəçinin statusunu dəyişə bilir',
     `select public.admin_set_user_status($1, 'restricted')`,
     [GUIDE_B],
   )
